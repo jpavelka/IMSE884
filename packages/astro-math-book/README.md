@@ -1046,7 +1046,14 @@ The `pdfs/` directory is listed in `.gitignore` — generated PDFs are not commi
 
 ### Requirements
 
-Chromium or Google Chrome must be installed and on `PATH`. The script checks for `google-chrome`, `google-chrome-stable`, `chromium`, and `chromium-browser` in that order.
+The script looks for `google-chrome`, `google-chrome-stable`, `chromium`, and `chromium-browser` on `PATH`, in that order. If none is found it falls back to the Chrome that Puppeteer downloads into its cache (`~/.cache/puppeteer`); if that is missing too, install it with `npx puppeteer browsers install chrome`.
+
+On a minimal Linux machine (e.g. a Codespace) Puppeteer's Chrome also needs some system libraries. On Ubuntu 24.04:
+
+```bash
+sudo apt-get install -y libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libxkbcommon0 \
+  libasound2t64 libgbm1 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libatspi2.0-0t64
+```
 
 ---
 

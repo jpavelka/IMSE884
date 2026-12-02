@@ -369,7 +369,7 @@ async function collectChapters(dir: string): Promise<Array<{ slug: string; title
     .map(({ slug, title, chapterNum, bookPart }) => ({ slug, title, chapterNum, bookPart }));
 }
 
-function findChrome(): string {
+async function findChrome(): Promise<string> {
   const candidates = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'];
   for (const bin of candidates) {
     try {
@@ -377,7 +377,15 @@ function findChrome(): string {
       if (p) return p;
     } catch {}
   }
-  throw new Error('No Chrome/Chromium found. Install chromium or google-chrome.');
+  // Fall back to the browser Puppeteer downloads into its cache.
+  try {
+    const p = await puppeteer.executablePath();
+    if (p && existsSync(p)) return p;
+  } catch {}
+  throw new Error(
+    'No Chrome/Chromium found. Install chromium or google-chrome, ' +
+    'or run `npx puppeteer browsers install chrome`.'
+  );
 }
 
 function findAstroBin(startDir: string): string {
@@ -919,13 +927,19 @@ async function main() {
   console.log('Starting preview server…');
   const { process: server, base: BASE } = await startPreviewServer();
 
-  const browser = await puppeteer.launch({
-    executablePath: findChrome(),
-    args: [
-      '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu',
-      '--run-all-compositor-stages-before-draw',
-    ],
-  });
+  let browser: Awaited<ReturnType<typeof puppeteer.launch>>;
+  try {
+    browser = await puppeteer.launch({
+      executablePath: await findChrome(),
+      args: [
+        '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu',
+        '--run-all-compositor-stages-before-draw',
+      ],
+    });
+  } catch (err) {
+    server.kill();  // don't leave the preview server running if Chrome can't start
+    throw err;
+  }
 
   try {
     console.log(`Printing ${chapters.length} chapter(s)…\n`);
