@@ -2,6 +2,11 @@
   "name": "IMSE884",
   // Same image GitHub Codespaces uses by default.
   "image": "mcr.microsoft.com/devcontainers/universal:2",
+  // The image's bundled Node 22 is older than Astro 7 requires (>=22.23.4);
+  // "22" installs the latest 22.x and makes it the default.
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "forwardPorts": [4321],
   "portsAttributes": {

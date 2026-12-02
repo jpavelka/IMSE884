@@ -18,7 +18,7 @@ npm run dev
 
 ## Installation
 
-To add `astro-math-book` to an existing Astro project:
+To add `astro-math-book` to an existing Astro project (Astro 7+, Node ≥ 22.23.4):
 
 ```bash
 npm install astro-math-book

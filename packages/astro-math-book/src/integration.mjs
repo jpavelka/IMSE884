@@ -1,5 +1,6 @@
 import mdx from '@astrojs/mdx';
 import react from '@astrojs/react';
+import { unified } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { readFileSync } from 'node:fs';
@@ -116,20 +117,26 @@ export function mathBook(options = {}) {
           integrations: [
             registryIntegration({ katexMacros, environments, symbols, symbolsSlug, bookSlug, contentDir, chapterBase: urlBase }),
             bibliographyIntegration(),
+            // Astro 7's default Markdown processor (satteri) ignores remark/rehype
+            // plugins, so the numbering pipeline must run on the unified processor.
             mdx({
-              remarkPlugins: [
-                ...(isDev ? [pipelineStart] : []),
-                wrap('section-refs',  remarkSectionRefs),
-                [wrap('heading-texts', remarkHeadingTexts), { getRegistryPath }],
-                wrap('remark-math',   remarkMath),
-                [wrap('equations',    remarkEquations),    { getRegistryPath }],
-                [wrap('number-envs',  remarkNumberEnvs),   { getRegistryPath, getChaptersDir, numberedEnvironments, environments }],
-              ],
-              rehypePlugins: [
-                [wrap('katex',     rehypeKatex), { macros: katexMacros, strict: (code) => code === 'newLineInDisplayMode' ? 'ignore' : 'warn' }],
-                wrap('code-copy',  rehypeCodeCopy),
-                ...(isDev ? [pipelineEnd] : []),
-              ],
+              processor: unified({
+                // Keep straight quotes / "..." as written (matches pre-Astro-7 output).
+                smartypants: false,
+                remarkPlugins: [
+                  ...(isDev ? [pipelineStart] : []),
+                  wrap('section-refs',  remarkSectionRefs),
+                  [wrap('heading-texts', remarkHeadingTexts), { getRegistryPath }],
+                  wrap('remark-math',   remarkMath),
+                  [wrap('equations',    remarkEquations),    { getRegistryPath }],
+                  [wrap('number-envs',  remarkNumberEnvs),   { getRegistryPath, getChaptersDir, numberedEnvironments, environments }],
+                ],
+                rehypePlugins: [
+                  [wrap('katex',     rehypeKatex), { macros: katexMacros, strict: (code) => code === 'newLineInDisplayMode' ? 'ignore' : 'warn' }],
+                  wrap('code-copy',  rehypeCodeCopy),
+                  ...(isDev ? [pipelineEnd] : []),
+                ],
+              }),
             }),
             react(),
           ],

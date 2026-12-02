@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "@fontsource/source-serif-4": "^5.2.9",
-    "astro": "^6.2.2",
+    "astro": "^7.4.14",
     "astro-math-book": "*",
-    "katex": "^0.16.45",
+    "katex": "^0.19.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "rehype-katex": "^7.0.1",
