@@ -18,10 +18,32 @@ function serveManifest(req, res, next) {
   res.end(buf);
 }
 
+// Dev server only: send the bare root to the base path instead of Astro's
+// "your base path is set to …" 404 page. Astro puts its own base-path check at
+// the front of the middleware stack, so ours is put ahead of it once the server
+// is listening (after every plugin has registered its middleware).
+// (`astro preview` ignores user Vite plugins, so this can't apply there.)
+function redirectRootToBase(req, res, next) {
+  const path = req.url.split('?')[0];
+  if (path !== '/' && path !== '/index.html') return next();
+  res.writeHead(302, { Location: `${BASE_PATH}/` });
+  res.end();
+}
+
+function addRootRedirect(server) {
+  if (!BASE_PATH) return;
+  const install = () => server.middlewares.stack.unshift({ route: '', handle: redirectRootToBase });
+  if (server.httpServer?.listening) install();
+  else server.httpServer?.once('listening', install);
+}
+
 function manifestPlugin() {
   return {
     name: 'manifest-json',
-    configureServer(server) { server.middlewares.use(serveManifest); },
+    configureServer(server) {
+      addRootRedirect(server);
+      server.middlewares.use(serveManifest);
+    },
     configurePreviewServer(server) { server.middlewares.use(serveManifest); },
   };
 }
