@@ -72,6 +72,7 @@ interface PFData {
 
 interface PFInstance {
   init: () => Promise<void>;
+  options?: (opts: { baseUrl?: string }) => Promise<void>;
   search: (q: string) => Promise<{ results: Array<{ data: () => Promise<PFData> }> }>;
 }
 
@@ -80,7 +81,9 @@ let pfInstance: PFInstance | null = null;
 async function loadPagefind(): Promise<PFInstance | null> {
   if (pfInstance) return pfInstance;
   try {
-    pfInstance = await (new Function('return import("/pagefind/pagefind.js")')()) as PFInstance;
+    const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+    pfInstance = await (new Function('url', 'return import(url)')(`${base}/pagefind/pagefind.js`)) as PFInstance;
+    await pfInstance.options?.({ baseUrl: `${base}/` });
     await pfInstance.init();
     return pfInstance;
   } catch {

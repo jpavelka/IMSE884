@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BookLayout from 'astro-math-book/BookLayout.astro';
-import { SITE_TITLE, SITE_TITLE_SHORT } from '../../config.ts';
+import { SITE_TITLE, SITE_TITLE_SHORT, BASE_PATH } from '../../config.ts';
 
 export async function getStaticPaths() {
   const entries = await getCollection('sample');
@@ -25,11 +25,11 @@ const headingTexts: string[] = remarkPluginFrontmatter.headingTexts ?? [];
   headingTexts={headingTexts}
   currentChapterId={entry.id}
   bookSlug="sample"
-  chapterBase=""
+  chapterBase={BASE_PATH}
   pagefind={entry.data.pagefind ?? true}
 >
   <Fragment slot="head">
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href={`${BASE_PATH}/manifest.webmanifest`} />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)" />
   </Fragment>

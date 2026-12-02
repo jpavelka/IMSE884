@@ -3,6 +3,7 @@ import { mathBook } from 'astro-math-book';
 import { katexMacros } from './katex-macros.ts';
 import { symbols } from './symbols.ts';
 import { manifest as siteManifest } from './src/manifest.ts';
+import { SITE_URL, BASE_PATH } from './config.ts';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,7 +12,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const MANIFEST = JSON.stringify(siteManifest);
 
 function serveManifest(req, res, next) {
-  if (req.url !== '/manifest.webmanifest') return next();
+  if (req.url !== `${BASE_PATH}/manifest.webmanifest`) return next();
   const buf = Buffer.from(MANIFEST);
   res.writeHead(200, { 'Content-Type': 'application/manifest+json', 'Content-Length': buf.length });
   res.end(buf);
@@ -26,6 +27,8 @@ function manifestPlugin() {
 }
 
 export default defineConfig({
+  site: SITE_URL,
+  base: BASE_PATH || '/',
   markdown: {
     shikiConfig: {
       themes: { light: 'github-light', dark: 'github-dark' },
@@ -42,6 +45,6 @@ export default defineConfig({
     ],
   },
   integrations: [
-    mathBook({ katexMacros, symbols, bookSlug: 'sample', contentDir: 'content', urlBase: '', symbolsSlug: 'notation', bibliographyHref: '/references' }),
+    mathBook({ katexMacros, symbols, bookSlug: 'sample', contentDir: 'content', urlBase: BASE_PATH, symbolsSlug: 'notation', bibliographyHref: `${BASE_PATH}/references` }),
   ],
 });
