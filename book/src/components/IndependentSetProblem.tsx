@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { NODE_STYLES, EDGE_STYLES, DIMMED_OPACITY } from './graphStyles';
 
 type Node = { id: string; weight: number };
 type Edge = { from: string; to: string };
@@ -167,16 +168,11 @@ export function IndependentSetProblem({
     reset();
   }
 
-  function nodeColors(id: string) {
-    if (conflictingNodes.has(id))
-      return { fill: '#fee2e2', stroke: '#dc2626', text: '#dc2626' };
-    if (selected.has(id) && optimal?.has(id))
-      return { fill: '#1d4ed8', stroke: '#4ade80', text: 'white' };
-    if (selected.has(id))
-      return { fill: '#1d4ed8', stroke: '#1e40af', text: 'white' };
-    if (optimal?.has(id))
-      return { fill: 'var(--bg)', stroke: '#4ade80', text: 'var(--text)' };
-    return { fill: 'var(--bg)', stroke: 'var(--text)', text: 'var(--text)' };
+  function nodeStyle(id: string) {
+    if (conflictingNodes.has(id)) return NODE_STYLES.wrong;
+    if (optimal?.has(id)) return NODE_STYLES.optimal;
+    if (selected.has(id)) return NODE_STYLES.active;
+    return NODE_STYLES.plain;
   }
 
   const isBestCurrent = best !== null
@@ -204,12 +200,13 @@ export function IndependentSetProblem({
           const conflicting =
             conflictingEdges.has(`${edge.from},${edge.to}`) ||
             conflictingEdges.has(`${edge.to},${edge.from}`);
+          const { stroke, sw } = conflicting ? EDGE_STYLES.wrong : EDGE_STYLES.plain;
           return (
             <line
               key={conflicting ? `${shakeKey}-e${i}` : `e${i}`}
               x1={s.x} y1={s.y} x2={t.x} y2={t.y}
-              stroke={conflicting ? '#dc2626' : 'var(--text)'}
-              strokeWidth={conflicting ? 2.5 : 1.5}
+              stroke={stroke}
+              strokeWidth={sw}
               className={conflicting ? 'isp-shake' : undefined}
             />
           );
@@ -218,21 +215,21 @@ export function IndependentSetProblem({
         {/* Nodes */}
         {nodes.map(node => {
           const p = posMap.get(node.id)!;
-          const { fill, stroke, text } = nodeColors(node.id);
+          const { fill, stroke, text, sw } = nodeStyle(node.id);
           const conflicting = conflictingNodes.has(node.id);
-          const isOpt = optimal?.has(node.id);
+          const dimmed = optimal !== null && !optimal.has(node.id) && !selected.has(node.id);
           return (
             <g
               key={conflicting ? `${shakeKey}-${node.id}` : node.id}
               onClick={() => toggleNode(node.id)}
-              style={{ cursor: optimal ? 'default' : 'pointer' }}
+              style={{ cursor: optimal ? 'default' : 'pointer', opacity: dimmed ? DIMMED_OPACITY : 1 }}
               className={conflicting ? 'isp-shake' : undefined}
             >
               <circle
                 cx={p.x} cy={p.y} r={nodeRadius}
                 fill={fill}
                 stroke={stroke}
-                strokeWidth={isOpt && !conflicting ? 3 : 1.5}
+                strokeWidth={sw}
               />
               <text
                 x={p.x} y={p.y - nodeRadius * 0.2}

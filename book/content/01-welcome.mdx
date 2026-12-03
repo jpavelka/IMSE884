@@ -5,6 +5,7 @@ chapter: 1
 
 import { Theorem, Definition, Lemma, Corollary, Proof, Remark, Ref, Figure, Table, PrintFallback, PrintExtra, Cite, AnnotatedAlign, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, Revisit } from '@/components';
 import { IndependentSetProblem } from '@/components/IndependentSetProblem';
+import { ShortestPathProblem } from '@/components/ShortestPathProblem';
 
 You're reading the class notes for _IMSE 884: Integer Programming and Combinatorial Optimization_.
 
@@ -136,13 +137,34 @@ Wanna try some more? We have you covered in <Ref id="fig:randIndSet"/>, where yo
   <PrintFallback>_Interactive content not available - see it on the website._</PrintFallback>
 </Figure>
 
-<Revisit>
-Add one more game? Shortest path?
-</Revisit>
+Here's a second game, played on the graph in <Ref id="fig:shortestPathEx"/>. We'll introduce the problem formally as <Ref id="prob:shortestPath"/> in <Ref id="sec:combOptIntro"/>, but the mechanics are simple. Each number is the length of an edge, and your goal is to get from $s$ to $t$ along a path of the shortest total length, following the direction of the arrows. Click vertices one at a time to extend your path, or click a vertex already on your path to back up.
 
-<Revisit reason='one example or 2?'>
-Now, this is just one example. Several of the problems we'll discuss in this class have the same game-like qualities, which was my first hook. But beyond that, you might be wondering what's going on behind that "Reveal optimal" button. Can you trust that it's actually identifying the optimal solution?<Footnote/> And how does it work, anyway?<Footnote/> Is it just trying all the different possibilities and returning the one with the highest weight?<Footnote/> If you find yourself wondering about these kinds of questions, you're in the right place and we'll get along just fine!
-</Revisit>
+<Figure id="fig:shortestPathEx" caption={<>An example <Ref id='prob:shortestPath'/> instance.</>}>
+  <PrintExtra>_Interact with this content on the website_</PrintExtra>
+  <ShortestPathProblem client:load
+    edges={[
+      { from: "s", to: "a", weight: 5 }, { from: "s", to: "b", weight: 2 }, { from: "s", to: "d", weight: 3 },
+      { from: "a", to: "c", weight: 1 }, { from: "a", to: "d", weight: 5 }, { from: "a", to: "e", weight: 4 },
+      { from: "a", to: "f", weight: 6 }, { from: "b", to: "d", weight: 2 }, { from: "c", to: "e", weight: 2 },
+      { from: "c", to: "t", weight: 5 }, { from: "d", to: "f", weight: 5 }, { from: "d", to: "t", weight: 9 },
+      { from: "e", to: "t", weight: 1 }, { from: "f", to: "t", weight: 5 },
+    ]}
+  />
+</Figure>
+
+A natural first attempt is to always take the shortest edge available, which gives the path $s \to b \to d \to f \to t$ of length 14. Can you do better?
+
+When you're ready for more, <Ref id="fig:randShortestPath"/> will generate new instances for you.
+
+<Figure id="fig:randShortestPath" caption={<>Randomly-generated instances of <Ref id='prob:shortestPath'/>.</>}>
+  <ShortestPathProblem client:only="react"
+    randomMinEdges={10}
+    randomMaxEdges={14}
+  />
+  <PrintFallback>_Interactive content not available - see it on the website._</PrintFallback>
+</Figure>
+
+Several of the problems we'll discuss in this class have the same game-like qualities, which was my first hook. But beyond that, you might be wondering what's going on behind that "Reveal optimal" button. Can you trust that it's actually identifying the optimal solution?<Footnote/> And how does it work, anyway?<Footnote/> Is it just trying all the different possibilities and returning the one with the highest weight?<Footnote/> If you find yourself wondering about these kinds of questions, you're in the right place and we'll get along just fine!
 
 <FootnoteBody>Yes, you can.</FootnoteBody>
 
