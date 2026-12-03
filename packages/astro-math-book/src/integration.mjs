@@ -12,6 +12,7 @@ import { remarkEquations } from './plugins/remark-equations.mjs';
 import { remarkNumberEnvs } from './plugins/remark-number-envs.mjs';
 import { registryIntegration } from './plugins/astro-registry.mjs';
 import { bibliographyIntegration } from './plugins/bibliography.mjs';
+import { revisitWarningsIntegration } from './plugins/revisit-warnings.mjs';
 import { rehypeCodeCopy } from './plugins/rehype-code-copy.mjs';
 import './plugins/katex-cache.mjs';
 
@@ -117,6 +118,7 @@ export function mathBook(options = {}) {
           integrations: [
             registryIntegration({ katexMacros, environments, symbols, symbolsSlug, bookSlug, contentDir, chapterBase: urlBase }),
             bibliographyIntegration(),
+            revisitWarningsIntegration({ contentDir: resolvedContentDir }),
             // Astro 7's default Markdown processor (satteri) ignores remark/rehype
             // plugins, so the numbering pipeline must run on the unified processor.
             mdx({

@@ -38,6 +38,7 @@
   --env-remark-border:     #6b7280; --env-remark-bg:     #f9fafb;
   --env-proof-border:      #d1d5db;
   --env-problem-border:    #7c3aed; --env-problem-bg:    #f5f3ff;
+  --revisit-border:        #c2410c; --revisit-bg:        #fff7ed;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -72,6 +73,7 @@
     --env-remark-border:     #6b7280; --env-remark-bg:     rgba(107,114,128,.07);
     --env-proof-border:      #374151;
     --env-problem-border:    #a78bfa; --env-problem-bg:    rgba(124,58,237,.10);
+    --revisit-border:        #fb923c; --revisit-bg:        rgba(251,146,60,.10);
   }
 }
 
@@ -104,6 +106,7 @@
   --env-remark-border:     #6b7280; --env-remark-bg:     rgba(107,114,128,.07);
   --env-proof-border:      #374151;
   --env-problem-border:    #a78bfa; --env-problem-bg:    rgba(124,58,237,.10);
+  --revisit-border:        #fb923c; --revisit-bg:        rgba(251,146,60,.10);
 }
 
 /* ── Default button style ── */
@@ -566,18 +569,22 @@ body {
 .reg-search-body {
   overflow-y: auto;
   flex: 1;
-  padding: 0.3em 0;
 }
 
 .reg-search-item {
   display: flex;
   flex-direction: column;
   gap: 0.3em;
-  padding: 0.55em 1.1em;
+  padding: 0.85em 1.1em;
   cursor: pointer;
   font-family: system-ui, sans-serif;
   font-size: 0.9rem;
   line-height: 1.4;
+}
+
+/* Divider between results — --border alone is too faint here */
+.reg-search-item + .reg-search-item {
+  border-top: 1px solid color-mix(in srgb, var(--text-muted) 45%, transparent);
 }
 
 .reg-search-item--active {
@@ -1051,6 +1058,32 @@ main[data-chapter] h3::before {
 
 #mobile-nav-backdrop.is-open {
   display: block;
+}
+
+/* In dark mode the page is nearly as dark as the sidebar, so raise the open
+   menu to a lighter surface and dim the page behind it more strongly. */
+@media (max-width: 640px) {
+  [data-theme="dark"] .sidebar.is-open {
+    --bg-sidebar: #1e293b;
+    --border:     #475569;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  }
+
+  [data-theme="dark"] #mobile-nav-backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+}
+
+@media (max-width: 640px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sidebar.is-open {
+    --bg-sidebar: #1e293b;
+    --border:     #475569;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  }
+
+  :root:not([data-theme="light"]) #mobile-nav-backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
 }
 
 /* ── Mobile ref bottom sheet ── */

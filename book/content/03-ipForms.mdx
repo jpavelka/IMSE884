@@ -4,7 +4,7 @@ chapter: 3
 chapterId: "sec:ipForms"
 ---
 
-import { Definition, Ref, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, Figure, AnnotatedAlign, Remark, PrintExtra } from '@/components';
+import { Definition, Ref, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, Figure, AnnotatedAlign, Remark, PrintExtra, Revisit } from '@/components';
 import { Graph } from '@/components/Graph';
 import { GrowthChart } from '@/components/GrowthChart';
 
@@ -263,6 +263,11 @@ x=\begin{bmatrix}x_a\\x_o\end{bmatrix}
 $$
 
 will recover the formulation from above. So this is indeed an integer program.
+
+### Logical constraints
+<Revisit>
+e.g. fixed charges, big-M, either/or constraints (variables are not just numeric, with 0/1 we can encode logic)
+</Revisit>
 
 ## Equivalent forms
 

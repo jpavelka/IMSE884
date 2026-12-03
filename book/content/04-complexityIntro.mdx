@@ -3,7 +3,7 @@ title: "Intro to Computational Complexity"
 chapter: 4
 ---
 
-import { Theorem, Definition, Proof, Ref, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, Figure, Algorithm, AlgoStep, AlgoFor, AlgoIf, AlgoElse, Table, PrintExtra } from '@/components';
+import { Theorem, Definition, Proof, Ref, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, Figure, Algorithm, AlgoStep, AlgoFor, AlgoIf, AlgoElse, Table, PrintExtra, Revisit } from '@/components';
 import { Graph } from '@/components/Graph';
 import { CliqueReductionGraph } from '@/components/CliqueReductionGraph';
 
@@ -543,6 +543,12 @@ A problem for which there exists a polynomial reduction from any problem in $\NP
 <FootnoteBody>
 So $\NP$-complete is the intersection of $\NP$ and $\NP$-hard.
 </FootnoteBody>
+
+<Revisit>
+Add some reduction to independent set problem - show that it is hard while shortest path is easy. then ask students to compare their experiences playing those two games in chapter 1. why is one harder than the other? backtracking?
+
+Maybe, since we have clique in NP, we can easily reduce to independent set of size k, then talk about going from existence to optimization with poly equivalence
+</Revisit>
 
 These theoretical notions also back up some rules-of-thumb to keep in mind when deciding if a solution method may scale. Polynomial steps are good. Combinatorial explosions (like we saw in our <Ref id="prob:ip"/> model for <Ref id="prob:tsp"/> in <Ref id="eq:tspIp"/>) are bad.
 

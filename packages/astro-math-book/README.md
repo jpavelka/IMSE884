@@ -310,6 +310,26 @@ import { BlockQuote } from 'astro-math-book/components';
 
 The body supports arbitrary MDX content (multiple paragraphs, inline math, etc.). If `attribution` is omitted the block renders as a plain indented quote with no footer.
 
+### Revisit
+
+Wrap `<Revisit>` around a block you need to come back to. It renders in a dashed, tinted box headed "Revisit", followed by the optional `reason`, above the content.
+
+| Prop | Type | Description |
+|---|---|---|
+| `reason` | `string` | Optional note on why to return; supports inline math with `$...$` |
+
+```mdx
+import { Revisit } from 'astro-math-book/components';
+
+<Revisit reason="Check the bound when $n = 0$">
+
+The sum is at most $n^2$.
+
+</Revisit>
+```
+
+Each `astro build` logs one warning per `<Revisit>` found in the content directory, with its file, line number and reason. The build still succeeds. The dev server does not warn.
+
 ---
 
 ### createMathEnv

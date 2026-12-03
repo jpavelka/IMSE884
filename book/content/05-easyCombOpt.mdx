@@ -102,6 +102,10 @@ $$
 i.e., it is the set of all non-negative linear combinations of $r^1,r^2,\dots r^l$
 </Definition>
 
+<Figure id="fig:cones" caption={<>Visualizations of <Ref id="def:cone" altLabel="cones"/> in $\R^2$ and $\R^3$</>}>
+  _**Interactive figure placeholder.**_
+</Figure>
+
 It is not at all obvious that these two constructions — carving from the outside with halfspaces versus generating from the inside with points and rays — should describe the same family of sets. Remarkably, they do.<Footnote/>
 
 <FootnoteBody>
@@ -114,6 +118,10 @@ $$
 P = \{x + y : x\in\conv(v^1, \ldots, v^k), y\in\cone(r^1, \ldots, r^\ell)\}.
 $$
 </Theorem>
+
+<Figure id="fig:minkowskiWeyl" caption={<>Showing the cones and vertices of a simple polyhedron in $\R^2$</>}>
+  _**Interactive figure placeholder.**_
+</Figure>
 
 This means every polyhedron can be described in two complementary ways: as an intersection of halfspaces — its **H-representation**, the $Ax \leq b$ we started with — or as a sum of finitely many points and rays — its **V-representation**, where the points can always be taken to be its vertices and the rays its unbounded edge-directions. For a _polytope_ the rays drop out, and the V-representation is simply the convex hull of the vertices. Each description earns its keep later on: the H-representation is what we hand to an algorithm, while the V-representation is what ties the geometry back to the combinatorial objects we care about.
 
@@ -397,28 +405,6 @@ These two matrices are not arbitrary examples — they are exactly the structure
 
 - **Bipartite matching.** The constraint matrix of the bipartite matching LP — one degree constraint per vertex, one variable per edge — is the node-edge incidence matrix of a bipartite graph, hence TU. So the relaxation has an integer optimum, which is a genuine matching. Even better, feeding this LP through strong duality (<Ref id="thm:strongDuality"/>) yields a one-line proof of **König's theorem**: in any bipartite graph, the size of a maximum matching equals the size of a minimum vertex cover. This is the duality-in-disguise we promised back in <Ref id="sec:lpDuality"/>.
 
-### Polyhedral combinatorics (a glimpse) {/* sec:polCombo */}
-
-The bipartite matching story suggests a general strategy, and it's worth naming. Suppose the feasible solutions to your problem are subsets of some ground set $E$ — say, sets of edges. Encode each feasible subset as an _incidence vector_ $x \in \{0,1\}^E$. If you can describe the convex hull of all those incidence vectors by a manageable system of linear inequalities, then optimizing any linear objective over your combinatorial problem collapses into solving a single LP, which we know how to do in polynomial time.
-
-For bipartite matching, TU did this for us automatically. The convex hull of all matchings in a bipartite graph $G = (U \cup V, E)$ is exactly the relaxation polytope,
-
-$$
-P_{\text{match}}^=(G) = \left\{ x \in [0,1]^E\ :\ \sum_{e \ni v} x_e \leq 1\quad \forall\, v \in U \cup V \right\}.
-$$
-
-For _general_, non-bipartite graphs, life is not so kind. This same polytope can have fractional vertices: on a triangle $K_3$, setting $x_e = \tfrac12$ on all three edges satisfies every degree constraint and scores $\tfrac32$, even though no actual matching on a triangle uses more than one edge. The degree constraints alone simply don't describe the right polytope. In a landmark 1965 paper, Jack Edmonds <Cite id="edmonds1965matching"/> found the inequalities that do:
-
-$$
-P_{\text{match}}(G) = \left\{ x \in [0,1]^E\ :\ \sum_{e \ni v} x_e \leq 1\ \forall\, v,\quad \sum_{e \in \delta(S)} x_e \leq \floor{\tfrac{|S|}{2}}\ \ \forall\text{ odd } S \subseteq V \right\},
-$$
-
-where $\delta(S)$ is the set of edges with exactly one endpoint in $S$. These extra **odd-set inequalities** are exactly what kills off fractional solutions like the half-edges on a triangle, and Edmonds showed they make the polytope integral.
-
-Notice something, though: there is one odd-set inequality for every odd subset $S \subseteq V$ — exponentially many constraints. We could never even write the LP down in full. And yet matching is solvable in polynomial time. This is precisely the scenario the ellipsoid method was built to handle: as long as we have a separation oracle that can spot a violated odd-set inequality efficiently (and we do), Grötschel–Lovász–Schrijver <Cite id="grotschelLovaszSchrijver1981"/> lets us optimize over $P_{\text{match}}(G)$ without ever listing its constraints. The footnote we left back in <Ref id="sec:lpAlgorithms"/> has come home to roost.
-
-This is the heart of _polyhedral combinatorics_: for each combinatorial problem, search for the "right" inequalities that make the LP relaxation coincide with the integer program. Sometimes, as with bipartite matching, total unimodularity gives them to you for nothing. Other times, as with general matching, it takes a deep and dedicated analysis. As we move through the rest of the course, this is a question we will return to again and again: what does the LP relaxation look like, and is it integral?
-
 ## Network flows {/* sec:networkFlows */}
 
 We promised at the end of the last section that we'd dig into flows, and for good reason: network flow is the single most useful "easy" problem in combinatorial optimization. An astonishing number of problems — including some we've already met — turn out to be flows in disguise, and once you spot the disguise you inherit a polynomial-time algorithm and an integrality guarantee for free.
@@ -606,10 +592,6 @@ We stated the <Ref id="thm:matroidGreedy" altLabel="greedy theorem"/> for _maxim
 </Figure>
 
 We had already shown in <Ref id="thm:prim"/> that <Ref id="algo:prim"/> — another greedy method — solves <Ref id="prob:mst"/>, with a somewhat delicate exchange argument. Matroid theory reveals that this was no fluke specific to Prim's particular rule: the graphic matroid structure is _what makes greedy work at all_, and any greedy that respects it succeeds. The minimum spanning tree is easy for the same fundamental reason that linear algebra has a notion of basis.
-
-<Remark>
-There is a polyhedral footnote to all this, tying the two halves of the chapter back together. The convex hull of the independent sets of a matroid — the _matroid polytope_ — turns out to be integral, cut out by a (large) family of "rank" inequalities, and the greedy algorithm secretly solves the LP over it. So matroids fit the polyhedral-combinatorics program of <Ref id="sec:polCombo"/> after all; greedy is just a shortcut that avoids the LP entirely.
-</Remark>
 
 <Remark>
 Matroids also mark a frontier of tractability worth knowing about. Optimizing over the common independent sets of _two_ matroids at once — **matroid intersection** — is still solvable in polynomial time (a beautiful result of Edmonds), and it generalizes bipartite matching among other things. But push to _three_ matroids and the problem becomes $\NP$-hard. Two is easy, three is hard: a clean reminder that the boundary between easy and hard can be razor-thin.

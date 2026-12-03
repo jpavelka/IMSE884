@@ -3,7 +3,7 @@ title: "Welcome!"
 chapter: 1
 ---
 
-import { Theorem, Definition, Lemma, Corollary, Proof, Remark, Ref, Figure, Table, PrintFallback, PrintExtra, Cite, AnnotatedAlign, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion } from '@/components';
+import { Theorem, Definition, Lemma, Corollary, Proof, Remark, Ref, Figure, Table, PrintFallback, PrintExtra, Cite, AnnotatedAlign, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, Revisit } from '@/components';
 import { IndependentSetProblem } from '@/components/IndependentSetProblem';
 
 You're reading the class notes for _IMSE 884: Integer Programming and Combinatorial Optimization_.
@@ -38,9 +38,17 @@ Two books written by Alexander Schrijver, _Theory of Linear and Integer Programm
 
 ## About the notes {/* sec:aboutTheNotes */}
 
-I have an irrational aversion to paper and think digital formats have so much more to offer. But I couldn't find a digital note-creating system that had the features I wanted, so I built my own. The result is what you're seeing now. These notes will display and generally work better on wider screens (e.g. a computer monitor/laptop/tablet as opposed to your phone), but can be accessed by anything with a web browser. If physical copies are your thing, you can print these notes from your browser. From what I've seen, Chrome and Edge will create a decent PDF through their default print utility, while Firefox was lacking. Your mileage may vary.
+<Revisit reason="better description of note features, possibly expand as features are added">
+These notes were built to be accessible from any device with a web browser (though your best experience will be on devices with larger screens). If physical copies are your thing, you can print [access copies in some way I'll decide later]
 
-Additionally, I'd love to hear your feedback on the notes! That means both content (the notes are almost surely littered with typos and unclear wordings) and user experience. If you find mistakes or have any ideas for how to make the notes better, I'd love to hear about them! (Though I'm only a hack of a web developer, so my ability to deliver on any of your technical suggestions may be limited.) I will be keeping track of who has contributed to improving these notes, and will have a prize at the end of the semester for the student(s) responsible for the most/best improvements.
+Other things to mention:
+ - Searching (content, symbols, etc)
+ - Other options in the menu/sidebar (font size, light/dark)
+
+Additionally, I'd love to hear your feedback on the notes! That means both content (any thing that looks wrong, from false statements to typos or unclear wordings) and user experience. If you find mistakes or have any ideas for how to make the notes better, I'd love to hear about them! (Though my ability to deliver on any of your technical suggestions may be limited.) I will be keeping track of who has contributed to improving these notes, and will have a prize at the end of the semester for the student(s) responsible for the most/best improvements.
+
+Raise an issue on github (automatic way to inject repo name?)
+</Revisit>
 
 These notes were created for educational use. With proper attribution, readers may freely copy, distribute, or produce derivative work from this content, in whole or in part, for any non-commercial use.
 
@@ -83,9 +91,9 @@ Excited yet? No? Well, I wouldn't have been the first time I saw this either. Lu
       { id: "a", weight: 3 },
       { id: "b", weight: 6 },
       { id: "c", weight: 4 },
-      { id: "d", weight: 1 },
+      { id: "d", weight: 6 },
       { id: "e", weight: 2 },
-      { id: "f", weight: 6 },
+      { id: "f", weight: 8 },
       { id: "g", weight: 3 },
       { id: "h", weight: 2 },
     ]}
@@ -111,7 +119,7 @@ The game is to create a so-called **independent set** of vertices:
 
 (If that $G=(V,E)$ language is unfamiliar, see <Ref id="sec:graphTheory"/>.) Importantly, your goal is to have the sum of the weights of vertices in $V'$ as high as possible.
 
-For example, the set $\{b\}$ is an independent set with weight 6. The set $\{b, f\}$ is also an independent set, and a better one in the context of the game since the total weight of that set is 12 (6 for $b$ and 6 for $f$). The set $\{b,f,g\}$ has weight 15, but it doesn't count for our game since $f$ and $g$ are adjacent, and hence the set is not independent.
+For example, the set $\{b\}$ is an independent set with weight 6. The set $\{b, f\}$ is also an independent set, and a better one in the context of the game since the total weight of that set is 14 (6 for $b$ and 8 for $f$). The set $\{b,f,g\}$ has weight 17, but it doesn't count for our game since $f$ and $g$ are adjacent, and hence the set is not independent.
 
 Got the idea? Then go on back to <Ref id="fig:indSetEx"/> and try to find the best independent set you can! Click a vertex to add it to your set — selected vertices turn blue. If you select two adjacent vertices, the conflicting pair shakes and turns red. The total weight of your current selection is shown below the graph. When you're done, hit "Reveal optimal" to see how your solution compares to an optimal solution.
 
@@ -128,7 +136,13 @@ Wanna try some more? We have you covered in <Ref id="fig:randIndSet"/>, where yo
   <PrintFallback>_Interactive content not available - see it on the website._</PrintFallback>
 </Figure>
 
+<Revisit>
+Add one more game? Shortest path?
+</Revisit>
+
+<Revisit reason='one example or 2?'>
 Now, this is just one example. Several of the problems we'll discuss in this class have the same game-like qualities, which was my first hook. But beyond that, you might be wondering what's going on behind that "Reveal optimal" button. Can you trust that it's actually identifying the optimal solution?<Footnote/> And how does it work, anyway?<Footnote/> Is it just trying all the different possibilities and returning the one with the highest weight?<Footnote/> If you find yourself wondering about these kinds of questions, you're in the right place and we'll get along just fine!
+</Revisit>
 
 <FootnoteBody>Yes, you can.</FootnoteBody>
 
@@ -151,6 +165,7 @@ All that for just online order fulfillment. There are several more examples in d
 
 For other examples, we'll turn to some recent finalists for the [Edelman Award](https://www.informs.org/Recognizing-Excellence/INFORMS-Prizes/Franz-Edelman-Award), which is an annual prize given out by the professional society known as [INFORMS](https://www.informs.org) (the Institute for Operations Research and the Management Sciences). The stated goal of the prize is to "recognize excellence in the execution of operations research on the organizational level" and it highlights some great case studies of the use of optimization in companies worldwide. The awarded projects apply operations research principles to business problems; combinatorial optimization and integer programming use cases are often featured. Here's a sample of recent finalists that used techniques we'll discuss in class (check the links in the "Year" column for more project descriptions):
 
+<Revisit reason="get most recent years">
 <Table id="tbl:edelman" caption="A sample of recent Edelman prize finalists using integer programming and/or combinatorial optimization techniques.">
     <table>
         <tr><th>Year</th><th>Company</th><th>Description</th><th>Reported Benefit</th></tr>
@@ -204,5 +219,6 @@ For other examples, we'll turn to some recent finalists for the [Edelman Award](
         </tr>
     </table>
 </Table>
+</Revisit>
 
 As you can see, businesses from a wide range of industries are saving small-country-GDP amounts of money applying the methods we'll discuss here. Understanding these techniques can do wonders for your career.

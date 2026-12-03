@@ -813,6 +813,34 @@ body.is-ref-dragging * { cursor: grabbing !important; }
   font-style: normal;
 }
 
+/* ── Revisit markers ── */
+
+.revisit {
+  margin: 1.5em 0;
+  border: 2px dashed var(--revisit-border);
+  border-radius: 3px;
+  background: var(--revisit-bg);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.revisit-header {
+  padding: 0.4em 1em;
+  border-bottom: 2px dashed var(--revisit-border);
+  font-family: system-ui, sans-serif;
+  font-size: 0.9em;
+}
+
+.revisit-label {
+  margin-right: 0.75em;
+  color: var(--revisit-border);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.revisit-body { padding: 0 1em; }
+
 /* ── Citations & Bibliography ── */
 
 .cite {

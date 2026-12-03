@@ -10,6 +10,7 @@ export { Corollary } from './Corollary';
 export { Proof } from './Proof';
 export { Remark } from './Remark';
 export { BlockQuote } from './BlockQuote';
+export { Revisit } from './Revisit';
 export { NumberingProvider } from './NumberingProvider';
 export { Ref } from './Ref';
 export { Figure } from './Figure';

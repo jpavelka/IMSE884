@@ -1,0 +1,66 @@
+---
+title: "Branch and Bound"
+chapter: 6
+chapterId: branchAndBound
+---
+
+Outline (Wolsey chapter 2 for relaxation and bounds, chapter 7 for branch and bound).
+
+## Proving you've won {/* sec:optimalityProofs */}
+
+- Return to the game: you found a good solution, but how would you convince someone it's the best?
+- **Primal bound**: the value of any feasible solution. **Dual bound**: a limit no feasible solution can beat.
+- For maximization, primal $\leq$ optimal $\leq$ dual. Equal bounds prove optimality.
+- Optimality gap, and stopping early with a guarantee.
+- Primal bounds come from feasible solutions. Finding good ones (heuristics) is deferred to the practice chapter.
+
+## Relaxations {/* sec:relaxationBounds */}
+
+- Recall the definition of relaxation from chapter 3.
+- What a relaxation tells us:
+  - its optimal value is a dual bound;
+  - if it is infeasible, so is the original problem;
+  - if its optimal solution is feasible for the original problem, with the same objective value, that solution is optimal.
+- **LP relaxation**: a tighter formulation can only improve the bound (forward pointer to cutting planes).
+- **Combinatorial relaxations**: drop constraints to leave an easy problem from chapter 5, e.g. TSP to assignment, or TSP to 1-trees.
+- **Lagrangian relaxation**: brief mention only, pointing to decomposition.
+- **Duality**: any feasible dual solution gives a bound without solving to optimality. Example: matching and vertex cover.
+
+## Divide and conquer {/* sec:divideAndConquer */}
+
+- Split the feasible region into pieces. The best of the pieces' optima is the overall optimum.
+- Enumeration trees, and why complete enumeration fails (combinatorial explosion again).
+- Implicit enumeration: use bounds to discard whole subtrees.
+- Pruning rules: by infeasibility, by bound, by optimality.
+
+## LP-based branch and bound {/* sec:lpBranchAndBound */}
+
+- Solve the LP relaxation, pick a fractional variable $x_j = \bar{x}_j$, and branch on $x_j \leq \lfloor \bar{x}_j \rfloor$ or $x_j \geq \lceil \bar{x}_j \rceil$.
+- Incumbent, node list, global dual bound.
+- The algorithm, stated in full, with a correctness and termination argument (bounded feasible region).
+- Reoptimizing child nodes with the dual simplex method.
+
+## Worked example: independent set {/* sec:bnbIndependentSet */}
+
+- Use the chapter 1 instance with the edge formulation $x_u + x_v \leq 1$.
+- The root LP sets every variable to $1/2$ (value 17). The IP optimum is 15, attained only by $\{a,c,f\}$.
+- Picking the heaviest available vertex each time gives $\{b,f\}$, with value 14: a primal bound, but not optimal.
+- Because the weights are integers, a node bound of 15.5 rounds down to 15.
+- Branching choice matters: with an incumbent of 15, branching on $a$, $b$, $c$, $d$, $f$ or $g$ closes the tree immediately, while branching on $e$ or $h$ leaves a child with bound 16.
+- Interactive idea: students choose the branching variable and try to finish with the fewest nodes.
+
+## Second example: knapsack {/* sec:bnbKnapsack */}
+
+- The LP relaxation can be solved by hand: fill in order of value per unit weight, with at most one fractional item.
+- Compare with the dynamic program from chapter 2.
+
+## Design choices {/* sec:bnbChoices */}
+
+- Branching variable: most fractional, pseudo-costs, strong branching.
+- Node selection: depth-first versus best-bound.
+- Better branching than single variables, e.g. branching on constraints or sets of variables.
+- Worst case is still exponential. Connect back to complexity.
+
+## Looking ahead {/* sec:bnbAhead */}
+
+- Tree size depends heavily on bound quality. That motivates cutting planes and, combined, branch-and-cut.
