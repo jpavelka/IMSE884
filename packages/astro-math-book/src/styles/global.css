@@ -838,6 +838,12 @@ body {
   min-width: 0;
 }
 
+/* Center the column between the sidebars. Not on mobile, where .layout stacks
+   vertically and auto margins would shrink .content to fit its contents. */
+@media (min-width: 641px) {
+  .content { margin-inline: auto; }
+}
+
 /* Chapter label above the title */
 .chapter-part-label {
   font-family: system-ui, sans-serif;
