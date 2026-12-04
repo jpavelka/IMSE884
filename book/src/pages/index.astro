@@ -15,6 +15,9 @@ const first = chapters.length > 0 ? `${BASE_PATH}/${chapters[0].id}` : null;
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" href={`${BASE_PATH}/favicon.ico`} sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href={`${BASE_PATH}/favicon.svg`} />
+    <link rel="apple-touch-icon" href={`${BASE_PATH}/apple-touch-icon.png`} />
     <link rel="manifest" href={`${BASE_PATH}/manifest.webmanifest`} />
     {first && <meta http-equiv="refresh" content={`0;url=${first}`} />}
   </head>
