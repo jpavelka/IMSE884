@@ -1,7 +1,10 @@
 import React, { useId } from 'react';
 
 type Node = { id: string; x: number; y: number };
-type Edge = { from: string; to: string; weight?: number };
+type Edge = {
+  from: string; to: string; weight?: number;
+  curve?: number;  // px the edge midpoint bows sideways; positive = to the right when travelling from `from` to `to` on screen
+};
 type EdgeStyle = { stroke?: string; strokeWidth?: number };
 type NodeStyle = { fill?: string; stroke?: string; strokeWidth?: number };
 
@@ -94,14 +97,17 @@ export function Graph({
         const px = -uy, py = ux;
 
         const bidirectional = directed && edgeSet.has(`${edge.to}->${edge.from}`);
+        // Offset of the quadratic control point; the curve's midpoint moves half as far.
+        const bend = edge.curve !== undefined ? 2 * edge.curve : bidirectional ? CURVE_OFFSET : 0;
 
-        if (bidirectional) {
-          const cpx = (s.x + t.x) / 2 + px * CURVE_OFFSET;
-          const cpy = (s.y + t.y) / 2 + py * CURVE_OFFSET;
-          const x1 = s.x + ux * nodeRadius;
-          const y1 = s.y + uy * nodeRadius;
-          const x2 = t.x - ux * nodeRadius;
-          const y2 = t.y - uy * nodeRadius;
+        if (bend !== 0) {
+          const cpx = (s.x + t.x) / 2 + px * bend;
+          const cpy = (s.y + t.y) / 2 + py * bend;
+          const trim = directed ? nodeRadius : 0;
+          const x1 = s.x + ux * trim;
+          const y1 = s.y + uy * trim;
+          const x2 = t.x - ux * trim;
+          const y2 = t.y - uy * trim;
           return (
             <path key={i}
               d={`M ${x1} ${y1} Q ${cpx} ${cpy} ${x2} ${y2}`}
@@ -142,15 +148,18 @@ export function Graph({
         const px = -uy, py = ux;
 
         const bidirectional = directed && edgeSet.has(`${edge.to}->${edge.from}`);
+        // Offset of the quadratic control point; the curve's midpoint moves half as far.
+        const bend = edge.curve !== undefined ? 2 * edge.curve : bidirectional ? CURVE_OFFSET : 0;
 
         let lx: number, ly: number;
-        if (bidirectional) {
-          const cpx = (s.x + t.x) / 2 + px * CURVE_OFFSET;
-          const cpy = (s.y + t.y) / 2 + py * CURVE_OFFSET;
-          const x1 = s.x + ux * nodeRadius;
-          const y1 = s.y + uy * nodeRadius;
-          const x2 = t.x - ux * nodeRadius;
-          const y2 = t.y - uy * nodeRadius;
+        if (bend !== 0) {
+          const cpx = (s.x + t.x) / 2 + px * bend;
+          const cpy = (s.y + t.y) / 2 + py * bend;
+          const trim = directed ? nodeRadius : 0;
+          const x1 = s.x + ux * trim;
+          const y1 = s.y + uy * trim;
+          const x2 = t.x - ux * trim;
+          const y2 = t.y - uy * trim;
           const perpOffset = edgeWeightOnTop ? 0 : 10;
           lx = 0.25 * x1 + 0.5 * cpx + 0.25 * x2 + px * perpOffset;
           ly = 0.25 * y1 + 0.5 * cpy + 0.25 * y2 + py * perpOffset;

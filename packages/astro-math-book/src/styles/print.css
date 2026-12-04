@@ -18,6 +18,7 @@
   .sidebar { display: none !important; }
   .toc-sidebar { display: none !important; }
   .mobile-header { display: none !important; }
+  .chapter-nav { display: none !important; }
   .print-btn { display: none !important; }
   .glossary-filter { display: none !important; }
   .no-print { display: none !important; }

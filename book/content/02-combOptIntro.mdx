@@ -4,7 +4,7 @@ chapter: 2
 chapterId: sec:combOptIntro
 ---
 
-import { Theorem, Definition, Proof, Ref, Figure, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, ProblemVariants, ProblemInEnglish, Algorithm, AlgoStep, AlgoFor, AlgoWhile, AlgoIf, AlgoElse, AlgoReturn, AlgoComment, PrintFallback, PrintExtra } from '@/components';
+import { Theorem, Definition, Proof, Ref, Figure, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, ProblemVariants, ProblemInEnglish, Algorithm, AlgoStep, AlgoFor, AlgoWhile, AlgoIf, AlgoElse, AlgoReturn, AlgoComment, PrintFallback, PrintExtra, Revisit } from '@/components';
 import { Graph } from '@/components/Graph';
 import { DijkstraAlgo } from '@/components/DijkstraAlgo';
 import { PrimAlgo } from '@/components/PrimAlgo';
@@ -12,7 +12,7 @@ import { KnapsackDPAlgo } from '@/components/KnapsackDPAlgo';
 import { TraversalAlgo } from '@/components/TraversalAlgo';
 import { TSP2Approx } from '@/components/TSP2Approx';
 
-In this section, we'll introduce the field of combinatorial optimization. We'll describe several common problems that fall under the combinatorial optimization umbrella. For a few of these problems, we'll also present special-case algorithms used to solve them.
+In this section, we'll introduce the field of combinatorial optimization. We'll describe several common problems that fall under the combinatorial optimization umbrella. We've actually seen a few already, both the games we played in <Ref id="sec:combOptGames"/> were examples. For a few of these problems, we'll also present special-case algorithms used to solve them.
 
 ## Definitions {/* sec:combOptDefs */}
 
@@ -71,7 +71,7 @@ It might take a few examples to really internalize the definition. So, let's go 
 
 ### Shortest paths {/* sec:shortestPathDef */}
 
-We'll start with a basic one:
+We'll start with a basic one (which we already played with in <Ref id="fig:randShortestPath"/>):
 
 <Problem id="prob:shortestPath" title="Shortest Path Problem" label="ShortPath">
 <ProblemInstance>
@@ -152,9 +152,10 @@ $$
 
 with $N$, $c$, and $\mathcal{F}$ as we've just defined them.
 
-While it may not be obvious from the graph theory framing, the <Ref id="prob:shortestPath"/> has [several applications](https://en.wikipedia.org/wiki/Shortest_path_problem#Applications). For example, if you were to model a road network as a graph with edge costs representing travel times or distances, a shortest path problem can be used by a navigation app to decide how to route you from one location to another.
+While it may not be obvious from the mathematical definition, <Ref id="prob:shortestPath"/> has [several applications](https://en.wikipedia.org/wiki/Shortest_path_problem#Applications)<Footnote/>. For example, if you were to model a road network as a graph with edge costs representing travel times or distances, a shortest path problem can be used by a navigation app to decide how to route you from one location to another.
+<FootnoteBody>It's more obvious when you draw one out, though.</FootnoteBody>
 
-Important technical note: You may be wondering why we stated the edge costs $c_{ij}$ must be integers. What would be wrong with, say, an edge cost of 2.1? The answer is that there's really nothing _wrong_ with it. But the requirement stems from an acknowledgement that we solve these problems on computers, and computers can only handle so much precision, and indeed really can't represent irrational numbers like $\pi$. Further, there are technical reasons why some of the algorithmic analysis we do only makes sense if the data being used are integers. Besides, if you want to solve an instance where you have an edge cost of 2.1, it should be safe to multiply all your costs by ten, effectively changing the units so that 2.1 turns into the integer 21 (and so on for other constants as needed).
+Important technical note: You may be wondering why we stated the edge costs $c_{ij}$ must be integers. What would be wrong with, say, an edge cost of 2.1? The answer is that there's really nothing _wrong_ with it. But the requirement stems from an acknowledgement that we solve these problems on computers, and computers can only handle so much precision, and indeed really can't fully represent irrational numbers like $\pi$. Further, there are technical reasons why some of the analysis we do only makes sense if the data being used are integers. Besides, if you want to solve an instance where you have an edge cost of 2.1, it should be safe to multiply all your costs by ten, effectively changing the units so that 2.1 turns into the integer 21 (and so on for other constants as needed).
 
 ### Knapsack {/* sec:knapsackDef */}
 
@@ -162,7 +163,7 @@ Here's another intuitive problem that fits the <Ref id="prob:combOpt"/> framewor
 
 <Problem id="prob:knapsack" title="Knapsack Problem" label="KNAPSACK">
 <ProblemInstance>
-A set $J$, positive integers $w_j$ and $v_j$ for each $j\in J$, positive integer $b$.
+A set $J$, positive integers $w_j$ (weights) and $v_j$ (values) for each $j\in J$, positive integer $b$.
 </ProblemInstance>
 <ProblemQuestion>
 Find a maximum-value subset of items fitting within the weight limit, i.e.
@@ -182,7 +183,7 @@ $$
 \mathcal{F} = \left\{S\subseteq J: \sum_{j\in S}w_j\leq b\right\}
 $$
 
-The stereotypical framing for <Ref id="prob:knapsack"/> is that of a hiker trying to decide what items to bring along on a trip. But the [applications](https://en.wikipedia.org/wiki/Knapsack_problem#Applications) are numerous, with most not involving any type of backpack at all!
+The stereotypical framing for <Ref id="prob:knapsack"/> is that of a hiker trying to decide what items to bring along on a trip. But the [applications](https://en.wikipedia.org/wiki/Knapsack_problem#Applications) are numerous, with most not involving any type of bag at all!
 
 ### Other examples {/* sec:otherExampleDefs */}
 
@@ -204,6 +205,37 @@ There are $n$ people available to carry out $n$ jobs. Each person is assigned to
 </ProblemInEnglish>
 </Problem>
 
+<Revisit reason="give this as an example where greedy doesn't work">
+<Figure id="fig:assignmentExample" caption={<>An example <Ref id='prob:assignment'/> instance, with people $A$, $B$, and $C$ on the left and jobs $1$, $2$, and $3$ on the right. Each edge is labeled with its cost. The optimal (least-cost) assignment is $A\rightarrow 3$, $B\rightarrow 1$, and $C\rightarrow 2$, for a total cost of 11.</>}>
+  <Graph
+    width={400} height={400}
+    nodeRadius={24}
+    labelFontSize={18}
+    edgeWeightFontSize={16}
+    edgeWeightOnTop
+    nodes={[
+      {id: 'A', x: 0, y: 1},
+      {id: 'B', x: 0, y: 0.5},
+      {id: 'C', x: 0, y: 0},
+      {id: '1', x: 1, y: 1},
+      {id: '2', x: 1, y: 0.5},
+      {id: '3', x: 1, y: 0}
+    ]}
+    edges={[
+      {from: 'A', to: '1', weight: 4},
+      {from: 'A', to: '2', weight: 1, curve: -28},
+      {from: 'A', to: '3', weight: 6, curve: -36},
+      {from: 'B', to: '1', weight: 2, curve: 4},
+      {from: 'B', to: '2', weight: 5},
+      {from: 'B', to: '3', weight: 7, curve: 28},
+      {from: 'C', to: '1', weight: 8, curve: 36},
+      {from: 'C', to: '2', weight: 3, curve: -4},
+      {from: 'C', to: '3', weight: 9}
+    ]}
+  />
+</Figure>
+</Revisit>
+
 An example where this might come up: Suppose a ride-hailing app has recently received four ride requests, and there are currently five drivers in the area that can pick them up. The app may decide to assign drivers to riders (with the fifth driver "assigned" to do nothing) by pairing them up in a way that minimizes the sum of distances the drivers travel to pick up their riders.
 
 Here's another graph-centric problem:
@@ -217,7 +249,7 @@ Find a minimum-cost <Ref id="def:spanningTree" useTitle textTransform="lowercase
 </ProblemQuestion>
 </Problem>
 
-An example application here: A utility company is trying to build connections to all the houses in some neighborhood. They need _some_ physical connection from their service to each house, i.e. they need a spanning tree connecting all of the houses.
+<Ref id="fig:exampleSpanningTree"/> gives a visual example of a spanning tree on a graph. An example application here: A utility company is trying to build connections to all the houses in some neighborhood. They need _some_ physical connection from their service to each house, i.e. they need a spanning tree connecting all of the houses.
 
 Here's another common problem. Admittedly, the mathematical definition is a little harder to parse initially. Hopefully the "in English" example helps you work through it.
 

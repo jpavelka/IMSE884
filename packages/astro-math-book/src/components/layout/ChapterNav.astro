@@ -1,0 +1,22 @@
+---
+import { renderInlineMath } from '../math/renderInlineMath';
+
+interface Props {
+  link?: { href: string; title: string; chapter?: number | string };
+  rel: 'prev' | 'next';
+}
+
+const { link, rel } = Astro.props;
+---
+
+{link && (
+  <nav class={`chapter-nav chapter-nav--${rel}`} aria-label={rel === 'prev' ? 'Previous page' : 'Next page'} data-pagefind-ignore>
+    <a href={link.href} rel={rel} class="chapter-nav-link">
+      <span class="chapter-nav-label">{rel === 'prev' ? '← Previous' : 'Next →'}</span>
+      <span class="chapter-nav-title">
+        {link.chapter !== undefined && `${link.chapter}. `}
+        <Fragment set:html={renderInlineMath(link.title)} />
+      </span>
+    </a>
+  </nav>
+)}

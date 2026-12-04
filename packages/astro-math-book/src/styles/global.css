@@ -1530,6 +1530,38 @@ main[data-chapter] h3::before {
   .polytope-viz-obj-slider { display: none; }
 }
 
+/* ── Previous / next chapter links ───────────────────────── */
+.chapter-nav {
+  display: flex;
+  font-family: system-ui, sans-serif;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.chapter-nav--prev { margin-bottom: 2rem; }
+
+.chapter-nav--next {
+  justify-content: flex-end;
+  text-align: right;
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+/* The page footer's own rule is enough separation after the next link */
+.chapter-nav--next + .page-footer { margin-top: 1.5rem; }
+
+.content .chapter-nav a.chapter-nav-link {
+  display: flex;
+  flex-direction: column;
+  color: var(--link);
+  text-decoration: none;
+}
+
+.content .chapter-nav a.chapter-nav-link:hover .chapter-nav-title { text-decoration: underline; }
+
+.chapter-nav-label { color: var(--text-muted); }
+
 /* ── Page footer ─────────────────────────────────────────── */
 .page-footer {
   margin-top: 3rem;

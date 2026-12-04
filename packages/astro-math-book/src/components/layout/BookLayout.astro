@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import type { MarkdownHeading } from 'astro';
 import TOC from './TOC.astro';
+import ChapterNav from './ChapterNav.astro';
 import { RegistrySearch } from '../math/RegistrySearch';
 import { renderInlineMath } from '../math/renderInlineMath';
 import '@fontsource/source-serif-4/400.css';
@@ -79,6 +80,16 @@ for (const ch of chaptersWithSections) {
   }
 }
 const currentChapterPart = currentChapterId ? partMap.get(currentChapterId) : undefined;
+
+// Previous/next follow the sidebar order, skipping back matter (pages with no chapter)
+const navChapters = chaptersWithSections.filter(ch => ch.data.chapter !== undefined);
+const currentIndex = navChapters.findIndex(ch => ch.id === currentChapterId);
+const chapterLink = (i: number) => {
+  const ch = navChapters[i];
+  return ch && { href: `${base}/${ch.id}`, title: ch.data.title, chapter: ch.data.chapter };
+};
+const prevChapter = currentIndex >= 0 ? chapterLink(currentIndex - 1) : undefined;
+const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefined;
 ---
 
 <!doctype html>
@@ -237,6 +248,7 @@ const currentChapterPart = currentChapterId ? partMap.get(currentChapterId) : un
           style: `--chapter-prefix: "${chapter}"; counter-reset: section 0 subsection 0`,
         })}
       >
+        <ChapterNav link={prevChapter} rel="prev" />
         {chapter !== undefined && (<>
           {currentChapterPart && (
             <p class="chapter-part-label">Part {currentChapterPart.roman}{currentChapterPart.title ? ` · ${currentChapterPart.title}` : ''}</p>
@@ -250,6 +262,7 @@ const currentChapterPart = currentChapterId ? partMap.get(currentChapterId) : un
         </span>
         <h1 set:html={renderInlineMath(title)} />
         <slot />
+        <ChapterNav link={nextChapter} rel="next" />
         {Astro.slots.has('footer') && (
           <footer class="page-footer" data-pagefind-ignore>
             <slot name="footer" />
@@ -455,11 +468,34 @@ const currentChapterPart = currentChapterId ? partMap.get(currentChapterId) : un
       }
 
       // ── Figure tooltip upgrade (desktop hover) ───────────────
+      // A cloned figure must not repeat IDs: url(#…) resolves to the first match in
+      // the document, and a marker inside a hidden tooltip does not paint.
+      let cloneCount = 0;
+      function uniquifyIds(root: HTMLElement) {
+        const suffix = `--clone-${++cloneCount}`;
+        const ids = new Map<string, string>();
+        root.querySelectorAll('[id]').forEach(el => {
+          ids.set(el.id, el.id + suffix);
+          el.id += suffix;
+        });
+        root.querySelectorAll('*').forEach(el => {
+          for (const attr of Array.from(el.attributes)) {
+            let value = attr.value.replace(/url\(["']?#([^"')]+)["']?\)/g,
+              (match, id) => ids.has(id) ? `url(#${ids.get(id)})` : match);
+            if ((attr.name === 'href' || attr.name === 'xlink:href') && value.startsWith('#')) {
+              value = `#${ids.get(value.slice(1)) ?? value.slice(1)}`;
+            }
+            if (value !== attr.value) attr.value = value;
+          }
+        });
+      }
+
       function cloneFigureInto(container: HTMLElement, figureId: string): boolean {
         const figureEl = document.getElementById(figureId);
         if (!figureEl) return false;
         const clone = figureEl.cloneNode(true) as HTMLElement;
         clone.removeAttribute('id');
+        uniquifyIds(clone);
         container.innerHTML = '';
         container.appendChild(clone);
         return true;

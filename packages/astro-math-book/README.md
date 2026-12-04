@@ -189,6 +189,8 @@ const { headings, remarkPluginFrontmatter } = Astro.props;
 
 The sidebar has a print button. When both PDF props are set, it is replaced by a **PDF** button that offers the current chapter or the full book as a download. The book must publish those files itself (see [PDF Export](#pdf-export)).
 
+When `currentChapterId` is set, a link to the previous page appears above the content and a link to the next page below it, following sidebar order. Only chapters and appendices take part: pages without a `chapter` have no links and are never linked to. They are hidden in print and excluded from search indexing.
+
 **Slots:** the default slot holds the page content, `head` adds elements to `<head>`, and the optional `footer` slot renders below the content (for a copyright or license notice). The footer is excluded from search indexing.
 
 ### Appendices
@@ -440,17 +442,23 @@ The link text is generated automatically from the registry (e.g. "Theorem 2.3", 
 
 ### Editor autocomplete for `id`
 
-`registryIntegration` generates `.astro/registry-ids.d.ts` alongside `registry.json`. This file declares a global `RegistryId` union type containing every known registry id. Two additional setup steps wire it into VS Code:
+`registryIntegration` generates `.astro/registry-ids.d.ts` alongside `registry.json`. This file declares a global `RegistryId` union type containing every known registry id. With the [MDX extension](https://marketplace.visualstudio.com/items?itemName=unifiedjs.vscode-mdx) installed, a few setup steps wire it into VS Code:
 
-**1. Include the generated type file in `tsconfig.json`:**
+**1. Configure `tsconfig.json`** to include the generated types and the chapter files, load the MDX plugin, and parse math (without `remark-math`, braces inside `$...$` break parsing and the file gets no completions at all):
 
 ```json
 {
-  "include": ["src", ".astro/registry-ids.d.ts"]
+  "compilerOptions": {
+    "plugins": [{ "name": "@mdx-js/typescript-plugin" }]
+  },
+  "include": ["src", "content/**/*.mdx", ".astro/registry-ids.d.ts"],
+  "mdx": {
+    "plugins": ["remark-math"]
+  }
 }
 ```
 
-**2. Declare `Ref` as a globally-provided MDX component in `src/env.d.ts`:**
+**2. For chapters that use `Ref` without importing it**, declare it as a globally-provided MDX component in `src/env.d.ts`:
 
 ```ts
 /// <reference types="astro/client" />
@@ -469,7 +477,17 @@ declare module 'mdx/types' {
 }
 ```
 
-With both in place, VS Code will offer completions for every registry id when you type `<Ref id="`. The `| (string & {})` tail of the generated union means arbitrary strings are still accepted, so unknown ids don't cause type errors — they just don't appear in the completion list.
+**3. For chapters that import `Ref`** (e.g. from `@/components`), the import takes precedence over step 2, so type the re-export in `src/components.ts`:
+
+```ts
+export * from 'astro-math-book/components';
+
+import type { ComponentProps, FC } from 'react';
+import { Ref as BaseRef } from 'astro-math-book/components';
+export const Ref: FC<Omit<ComponentProps<typeof BaseRef>, 'id'> & { id: RegistryId }> = BaseRef;
+```
+
+With these in place, VS Code will offer completions for every registry id when you type `<Ref id="`. The `| (string & {})` tail of the generated union means arbitrary strings are still accepted, so unknown ids don't cause type errors — they just don't appear in the completion list.
 
 The generated file is rebuilt automatically whenever a structural change to any MDX file is detected (new `id=`, label, section ref, etc.), so completions stay in sync during development.
 

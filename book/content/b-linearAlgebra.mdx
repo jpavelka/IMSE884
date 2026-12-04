@@ -4,7 +4,7 @@ chapter: B
 chapterId: "sec:linearAlgebra"
 ---
 
-import { Theorem, Lemma, Corollary, Definition, Proof, Remark, Ref, Figure, Table, AnnotatedAlign } from '@/components';
+import { Theorem, Lemma, Corollary, Definition, Proof, Remark, Ref, Figure, Table, AnnotatedAlign, Revisit } from '@/components';
 
 Linear algebra is the study of math involving matrices, vectors, and linear transformations. A _matrix_ (the basic object of linear algebra) is a rectangular array of numbers. We denote the size of the matrix as $m\times n$ where $m$ is the number of rows and $n$ is the number of columns. For example,
 
@@ -287,3 +287,26 @@ AA\inv = \identity = A\invA.
 
 We call the matrix $$A\inv$$ the **inverse** of $$A$$. Singular matrices do not have inverses.
 */}
+
+<Revisit reason="Linear algebra and convexity background to add, based on the chapter 5 outline and the later chapter outlines. The commented-out Rank and inverse section covers part of this.">
+
+**Needed by chapter 5**
+
+- Transpose.
+- Linear independence and rank, for <Ref id="lem:vertexTight"/> and <Ref id="def:matroidBasis"/>.
+- If the rank of a matrix with $n$ columns is below $n$, some $d \neq 0$ is orthogonal to every row; if it equals $n$, a consistent system has only one solution. Used to prove <Ref id="lem:vertexTight"/> and <Ref id="thm:optimalVertex"/>.
+- Determinants: cofactor expansion, zero columns and dependent rows give determinant zero, the effect of transposing and of negating a row. Used for <Ref id="def:totallyUnimodular" useTitle textTransform="lowercase"/> matrices, <Ref id="thm:directedTU"/> and <Ref id="lem:tuOperations"/>.
+- Inverses: an integer matrix with determinant $\pm 1$ has an integer inverse (via the adjugate), for <Ref id="thm:hoffmanKruskal"/>.
+- Convex combinations and convex sets. <Ref id="def:convexHull"/> assumes them.
+
+**Needed by later chapters**
+
+- Bases, basic solutions and the tableau form $x_B = B^{-1}b - B^{-1}N x_N$, for <Ref id="sec:lpBranchAndBound"/>, <Ref id="sec:generalCuts"/> and <Ref id="sec:columnGeneration"/> (including reduced costs). These could instead follow <Ref id="lem:vertexTight"/> in chapter 5.
+- Affine independence and dimension, for faces and facets in <Ref id="sec:strongInequalities"/>.
+- Maximizing a linear function over a finite set $X$ gives the same value as over $\conv(X)$, for <Ref id="sec:formulationStrength"/>.
+- Floor, ceiling and fractional part: if $a \leq b$ and $a$ is an integer then $a \leq \lfloor b \rfloor$, for <Ref id="sec:generalCuts"/>.
+- A minimum of affine functions is concave and piecewise linear, and the definition of a subgradient, for <Ref id="sec:lagrangian"/>.
+- Block-diagonal matrices and partitioned multiplication, for <Ref id="sec:decompositionStructure"/>.
+- Farkas' lemma with equalities or free variables, if <Ref id="sec:benders"/> needs a form other than <Ref id="thm:farkas"/>. This could also go in chapter 5.
+
+</Revisit>

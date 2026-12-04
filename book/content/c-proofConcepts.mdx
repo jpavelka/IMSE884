@@ -4,7 +4,7 @@ chapter: C
 chapterId: "sec:proofs"
 ---
 
-import { Theorem, Lemma, Corollary, Definition, Proof, Remark, Ref, Figure, Table, AnnotatedAlign } from '@/components';
+import { Theorem, Lemma, Corollary, Definition, Proof, Remark, Ref, Figure, Table, AnnotatedAlign, Revisit } from '@/components';
 
 <Definition id="def:proof" title="Proof">
 A deductive argument for the validity of some mathematical statement.
@@ -151,3 +151,13 @@ There is another form of induction, called _strong_ induction, that works much t
 </Definition>
 
 The difference is that in the inductive step, instead of just assuming that the statement holds for $k-1$, we assume it holds for _all_ the values $k-1, k-2, \dots 0$. This is really no different from the regular style of induction, since iterating the inductive assumption gives you the same thing. But it is sometimes more convenient to frame a proof in this manner.
+
+<Revisit reason="Proof techniques used by chapter 5 or later chapters that are not introduced here.">
+
+- "If and only if" proofs, which need both directions, as in <Ref id="lem:vertexTight"/> and <Ref id="thm:matroidGreedy"/>.
+- Exchange arguments, as in <Ref id="thm:prim"/> and <Ref id="thm:matroidGreedy"/>.
+- Extremal choice: pick the "most extreme" object and show that anything better contradicts the choice, as planned for <Ref id="thm:optimalVertex"/>.
+- Min-max arguments: matching upper and lower bounds certify that both are optimal, as in <Ref id="thm:weakDuality"/> and <Ref id="thm:konig"/>.
+- Termination arguments (a finite set and no repeats), for <Ref id="sec:lpBranchAndBound"/> and <Ref id="sec:generalCuts"/>.
+
+</Revisit>

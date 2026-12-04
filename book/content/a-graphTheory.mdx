@@ -4,7 +4,7 @@ chapter: A
 chapterId: "sec:graphTheory"
 ---
 
-import { Theorem, Lemma, Corollary, Definition, Proof, Remark, Ref, Figure, Table, AnnotatedAlign, Cite } from '@/components';
+import { Theorem, Lemma, Corollary, Definition, Proof, Remark, Ref, Figure, Table, AnnotatedAlign, Cite, Revisit } from '@/components';
 import { Graph } from '@/components/Graph';
 import { SpanningTreeExplorer } from '@/components/SpanningTreeExplorer';
 
@@ -465,3 +465,20 @@ Thus a path exists between any two vertices in $T'$.
 <Figure id="fig:newSpanningTreeThm" caption={<><Ref id="thm:newSpanningTree"/> in action: A random spanning tree is shown in blue. Click any dashed edge to add it and reveal the cycle it creates, then click any cycle edge to remove it and form a new spanning tree.</>}>
   <SpanningTreeExplorer client:only="react" />
 </Figure>
+
+<Revisit reason="Graph definitions and results to add, based on the chapter 5 outline and the later chapter outlines.">
+
+**Needed by chapter 5**
+
+- Subgraph and connected component, and the fact that an acyclic graph with $k$ edges on $n$ vertices has $n-k$ components (so a tree has $n-1$ edges). This gives the exchange axiom for <Ref id="def:graphicMatroid" useTitle textTransform="lowercase"/>s in <Ref id="sec:matroidDefs"/>.
+- Vertex-edge incidence matrix of an undirected graph. <Ref id="thm:bipartiteTU"/> uses it without defining it. The directed version is defined inside <Ref id="thm:directedTU"/>, with $+1$ for arcs leaving a vertex; keep the same sign if it is repeated here.
+- Vertex cover, for <Ref id="thm:konig"/> (or define it in chapter 5).
+- $s$-$t$ cut and cut capacity, for <Ref id="thm:maxFlowMinCut"/> (or define them in chapter 5).
+
+**Needed by later chapters**
+
+- Rooted trees (root, child, leaf, subtree), for enumeration trees in <Ref id="sec:divideAndConquer"/>.
+- Induced subgraphs, odd cycles and the edge cut $\delta(S)$, for <Ref id="sec:strongInequalities"/> and <Ref id="sec:polCombo"/>.
+- A graph is bipartite if and only if it has no odd cycle. This ties odd-cycle inequalities back to <Ref id="thm:bipartiteTU"/>.
+
+</Revisit>

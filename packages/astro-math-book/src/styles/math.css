@@ -385,6 +385,8 @@
 
 .algo-body {
   flex: 1;
+  /* Let the flex item shrink below its content so wide display math scrolls. */
+  min-width: 0;
 }
 
 .algo-block {
