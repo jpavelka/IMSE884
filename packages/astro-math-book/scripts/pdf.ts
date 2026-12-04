@@ -119,6 +119,7 @@ function fixLinks(
   doc: PDFDocument,
   // slug (lowercase) → { first-page offset in merged doc, anchor → dest }
   slugMap: Map<string, { pageOffset: number; anchors: Map<string, AnchorDest> }>,
+  basePath: string,
 ) {
   const ctx = doc.context;
   const pages = doc.getPages();
@@ -140,11 +141,12 @@ function fixLinks(
       const uriRaw = action.get(PDFName.of('URI'));
       const uri = getText(uriRaw);
 
-      const m = uri.match(/^https?:\/\/localhost:\d+\/([^#]*?)(?:#(.*))?$/);
+      const m = uri.match(/^https?:\/\/localhost:\d+(\/[^#]*?)(?:#(.*))?$/);
       if (!m) continue;
 
-      const [, rawSlug, anchor] = m;
-      const slug = rawSlug.toLowerCase();
+      const [, path, anchor] = m;
+      const relative = path.startsWith(`${basePath}/`) ? path.slice(basePath.length) : path;
+      const slug = relative.replace(/^\/|\/$/g, '').toLowerCase();
 
       // Find the chapter, falling back to stripping a leading letter+dash
       // (handles e.g. bibliographyHref: '/d-references' → references chapter)
@@ -281,6 +283,9 @@ function startPreviewServer(): Promise<{ process: ReturnType<typeof spawn>; base
     const server = spawn(findAstroBin(ROOT), ['preview', '--port', String(PREFERRED_PORT)], {
       cwd: ROOT,
       stdio: ['ignore', 'pipe', 'pipe'],
+      // Astro moves the server to the background when it detects an AI agent,
+      // which this script would see as the server exiting. This turns that off.
+      env: { ...process.env, ASTRO_PREVIEW_BACKGROUND: '1' },
     });
 
     let settled = false;
@@ -405,6 +410,7 @@ function findAstroBin(startDir: string): string {
 // symlink the Nix TTFs there once if they aren't already present.
 async function ensureFonts() {
   const FONT_DIRS = [
+    '/usr/share/fonts/truetype/liberation',  // Debian/Ubuntu (fonts-liberation)
     '/nix/store/0l2dc446f8kyk1naz14dj0pgandriwma-liberation-fonts-2.1.5/share/fonts/truetype',
     '/nix/store/1mjlla0fc468wl9cphnn2ivpfx02mr7j-dejavu-fonts-minimal-2.37/share/fonts/truetype',
   ];
@@ -423,10 +429,24 @@ async function ensureFonts() {
   }
 }
 
+// The site's base path (e.g. '/my-repo'), or '' when it is served at the root.
+async function readBasePath(root: string): Promise<string> {
+  const src = await readFile(join(root, 'config.ts'), 'utf8').catch(() => '');
+  const m = src.match(/export const BASE_PATH\s*=\s*['"](.*?)['"]/);
+  const path = (m?.[1] ?? '').replace(/^\/|\/$/g, '');
+  return path && `/${path}`;
+}
+
 async function readBookTitle(root: string): Promise<string> {
   const src = await readFile(join(root, 'config.ts'), 'utf8').catch(() => '');
   const m = src.match(/export const SITE_TITLE\s*=\s*['"](.+?)['"]/);
   return m?.[1] ?? 'book';
+}
+
+// Optional name for the combined PDF, from `export const PDF_FILENAME` in config.ts.
+async function readPdfFilename(root: string): Promise<string | undefined> {
+  const src = await readFile(join(root, 'config.ts'), 'utf8').catch(() => '');
+  return src.match(/export const PDF_FILENAME\s*=\s*['"](.+?)['"]/)?.[1];
 }
 
 const LATEX_CMD_MAP: Record<string, string> = {
@@ -819,6 +839,33 @@ async function addPageNumbers(doc: PDFDocument, tocPageCount = 0) {
   doc.catalog.set(PDFName.of('PageLabels'), labelsRef);
 }
 
+// ─── copyright notice ─────────────────────────────────────────────────────
+
+// Taken from the layout's page footer, so the text is only written in one place.
+interface Notice { text: string; url: string | null }
+
+// Print the notice in small gray type at the foot of one page, below the page
+// number. A license link is written out (for paper) and made clickable.
+async function addNotice(doc: PDFDocument, pageIndex: number, { text, url }: Notice) {
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.getPage(pageIndex);
+  const full = url ? `${text} (${url})` : text;
+  const maxWidth = page.getWidth() - 72;
+  const size = Math.min(8, 8 * maxWidth / font.widthOfTextAtSize(full, 8));
+  const width = font.widthOfTextAtSize(full, size);
+  const x = (page.getWidth() - width) / 2;
+  const y = 20;
+  page.drawText(full, { x, y, size, font, color: rgb(0.4, 0.4, 0.4) });
+  if (!url) return;
+  page.node.addAnnot(doc.context.register(doc.context.obj({
+    Type: 'Annot',
+    Subtype: 'Link',
+    Rect: [x, y - 2, x + width, y + size + 2],
+    Border: [0, 0, 0],
+    A: { Type: 'Action', S: 'URI', URI: PDFString.of(url) },
+  })));
+}
+
 // ─── heading text extraction ──────────────────────────────────────────────
 
 async function loadRegistry(root: string): Promise<Record<string, any>> {
@@ -925,7 +972,8 @@ async function main() {
   ]);
 
   console.log('Starting preview server…');
-  const { process: server, base: BASE } = await startPreviewServer();
+  const { process: server, base: ORIGIN } = await startPreviewServer();
+  const basePath = await readBasePath(ROOT);
 
   let browser: Awaited<ReturnType<typeof puppeteer.launch>>;
   try {
@@ -944,11 +992,14 @@ async function main() {
   try {
     console.log(`Printing ${chapters.length} chapter(s)…\n`);
 
+    const failed: string[] = [];
+    let notice: Notice | null = null;
     const generated: Array<{ slug: string; title: string; pdfPath: string; chapterNum: string | null; bookPart: string | null }> = [];
 
     for (const { slug, title, chapterNum, bookPart } of chapters) {
-      const url = `${BASE}/${slug.toLowerCase()}`;
-      const outFile = join(CHAPTERS_OUT, `${slug.replace(/\//g, '_')}.pdf`);
+      const url = `${ORIGIN}${basePath}/${slug.toLowerCase()}`;
+      // Lowercased to match the chapter's URL slug, which the download link uses.
+      const outFile = join(CHAPTERS_OUT, `${slug.replace(/\//g, '_').toLowerCase()}.pdf`);
       console.log(`  ${url} → ${outFile}`);
       try {
         // Pass 1: load in screen mode so the browser HTTP-caches the web fonts
@@ -968,19 +1019,33 @@ async function main() {
         page.setDefaultNavigationTimeout(60_000);
         page.setDefaultTimeout(60_000);
         await page.emulateMediaType('print');
-        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+        if (!response || response.status() >= 400) throw new Error(`HTTP ${response?.status()} loading ${url}`);
         await new Promise(r => setTimeout(r, 1_000));
+        // The footer would land between the text and the footnotes, so hide it
+        // here; its text is stamped into the page margin later.
+        notice ??= await page.evaluate(() => {
+          const footer = document.querySelector('.page-footer');
+          const text = footer?.textContent?.replace(/\s+/g, ' ').trim();
+          if (!text) return null;
+          return { text, url: footer!.querySelector<HTMLAnchorElement>('a[rel~="license"]')?.href ?? null };
+        });
+        await page.addStyleTag({ content: '.page-footer { display: none !important; }' });
         await page.pdf({ path: outFile, format: 'A4', printBackground: true, outline: true });
         await page.close();
         console.log(`  ✓ saved`);
         generated.push({ slug, title, pdfPath: outFile, chapterNum, bookPart });
       } catch (err) {
         console.error(`  ✗ ${err}`);
+        failed.push(slug);
       }
     }
 
+    // Fail the run rather than produce a book with chapters missing.
+    if (failed.length > 0) throw new Error(`Failed to print: ${failed.join(', ')}`);
+
     if (generated.length > 1) {
-      const filename = `${bookTitle.replace(/[/\\:*?"<>|]/g, '-')}.pdf`;
+      const filename = await readPdfFilename(ROOT) ?? `${bookTitle.replace(/[/\\:*?"<>|]/g, '-')}.pdf`;
       const combinedPath = join(OUT, filename);
       console.log(`\nMerging into ${combinedPath}…`);
 
@@ -1067,20 +1132,22 @@ async function main() {
         slugMap.set(ch.slug.toLowerCase(), { pageOffset, anchors });
       }
 
-      fixLinks(merged, slugMap);
+      fixLinks(merged, slugMap, basePath);
       buildOutline(merged, chapterOutlines);
       const tocPageCount = await insertTableOfContents(merged, chapterOutlines);
       await addPageNumbers(merged, tocPageCount);
+      if (notice) await addNotice(merged, 0, notice);  // first contents page
       await writeFile(combinedPath, await merged.save());
       console.log(`  ✓ saved`);
 
       // Now that merging is done, strip cross-chapter localhost URIs from the
       // individual chapter PDFs. The merge step needed the originals; the
       // standalone files shouldn't try to open a browser for cross-chapter links.
-      console.log('\nStripping external links from individual chapter PDFs…');
+      console.log('\nFinishing individual chapter PDFs…');
       for (const ch of generated) {
         const chDoc = await PDFDocument.load(await readFile(ch.pdfPath));
         stripExternalLocalhostLinks(chDoc);
+        if (notice) await addNotice(chDoc, 0, notice);
         await writeFile(ch.pdfPath, await chDoc.save());
       }
     }

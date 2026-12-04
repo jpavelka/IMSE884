@@ -6,24 +6,22 @@ chapter: 1
 import { Theorem, Definition, Lemma, Corollary, Proof, Remark, Ref, Figure, Table, PrintFallback, PrintExtra, Cite, AnnotatedAlign, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, Revisit } from '@/components';
 import { IndependentSetProblem } from '@/components/IndependentSetProblem';
 import { ShortestPathProblem } from '@/components/ShortestPathProblem';
+import Edelman from '@/components/Edelman.astro';
+import RepoLink from '@/components/RepoLink.astro';
 
 You're reading the class notes for _IMSE 884: Integer Programming and Combinatorial Optimization_.
 
 ## About the course
 
-As the name suggests, the aim of this course is to give an overview of the related fields of integer programming and combinatorial optimization, which together comprise a large portion of the best-studied and most widely-applicable problems in optimization and mathematical programming. We will lean more heavily on the theoretical aspects of the subject, spending most of our time on the theory and algorithms that allow solutions to be found to these important problems. We will devote a relatively smaller amount of time to building and solving these types of models in practice.
+The aim of this course is to give an overview of the related fields of integer programming and combinatorial optimization, which together comprise a large portion of the best-studied and most widely applicable problems in optimization and mathematical programming. We will lean more heavily on the theoretical aspects of the subject, spending most of our time on the theory and algorithms used to solve these important problems. We will devote a relatively smaller amount of time to solving these types of problems in practice.
 
-As far as prerequisites, you should have some familiarity with linear algebra, at a minimum the basic mechanics of matrix math (addition/multiplication). Topics such as linear rank and determinants will surface as well. Some familiarity with other optimization topics, especially linear programming, will also prove helpful.
+As far as prerequisites, you should have some familiarity with linear algebra, at a minimum the basic mechanics of matrix math. Topics such as linear rank and determinants will surface as well. Some familiarity with other optimization topics (especially linear programming) will also prove helpful, along with exposure to graph theory. Lastly, since this is a theory course, you should have at least some practice in proving mathematical statements. If you believe you're deficient in any of these areas, you can find some basics in the appendix (or <Ref id="sec:lp"/> in the case of linear programming).
 
 We will begin the class by exploring a selection of different combinatorial optimization problems and specialized algorithms for solving them. We'll then discuss preliminaries on integer programming, which we will see can itself be used as a tool for combinatorial optimization (as well as other types of problems).
 
-In these discussions, we'll begin to notice how some problems seem to require more resources than others while modeling and solving them. This will motivate a discussion on computational complexity. We will not develop this topic completely formally, but at least at enough depth to help frame our discussions on what problems may be easier to solve than others.
+In these discussions, we'll begin to notice how some problems seem to require more resources than others while modeling and solving them. This will motivate a discussion on computational complexity. We will not develop this topic completely formally, but at least at enough depth to help frame our discussions on what problems may be easier to solve than others. We'll then look at some of these "easy" problems and uncover some common characteristics among them.
 
-From there, we'll take a deep dive into the theory of solving integer programs. We'll need to start with a review<Footnote/> of linear programming and polyhedra. This will allow us to discuss the main integer programming techniques of cutting planes and branch-and-bound. From there we will cover some more specialized solving techniques, and spend some time discussing practical matters of solving integer programs in real-life applications.
-
-<FootnoteBody>
-I expect that most of you taking this course have studied linear programming before. But don't worry too much if that's not the case, as we'll touch on all the theory we need during the review.
-</FootnoteBody>
+From there, we'll take a deep dive into the theory of solving integer programs. We'll need to start with a review of linear programming and polyhedra. This will allow us to discuss the main integer programming techniques of and branch-and-bound cutting planes. From there we will cover some more specialized solving techniques, and spend some time discussing practical matters of solving integer programs in real-life applications.
 
 ### Textbooks
 
@@ -35,27 +33,33 @@ There are a few other sources that I recommend, whose contents are woven into th
     Why didn't I choose <Cite id="nemWol2014"/> as the course text? I think the presentation and level of <Cite id="wolsey2020"/> is a little better suited for this course. It's also a bit newer, and although the theory found in <Cite id="nemWol2014"/> is evergreen, <Cite id="wolsey2020"/> contains a bit more updated information on techniques used in practice today.
 </FootnoteBody>
 
-Two books written by Alexander Schrijver, _Theory of Linear and Integer Programming_ <Cite id="schrijver1998theory"/> and _Combinatorial Optimization: Polyhedra and Efficiency_ <Cite id="schrijver2003combOpt"/>, are excellent resources and cover the subject at an impressive depth (though the writing style is rather terse, and can be a little challenging for readers that are new to the subject). On the less theoretical, more practical side is Williams' book _Model Building in Mathematical Programming_ <Cite id="williams2013model"/>, which gives several examples of taking real-world problems and modeling them to be solved as integer programs (as well as other types of optimization problems).
+Two books written by Alexander Schrijver, _Theory of Linear and Integer Programming_ <Cite id="schrijver1998theory"/> and _Combinatorial Optimization: Polyhedra and Efficiency_ <Cite id="schrijver2003combOpt"/>, are excellent resources and cover the subject at an impressive depth<Footnote/>. On the less theoretical, more practical side is Williams' book _Model Building in Mathematical Programming_ <Cite id="williams2013model"/>, which gives several examples of taking real-world problems and modeling them to be solved as integer programs (as well as other types of optimization problems).
 
-## About the notes {/* sec:aboutTheNotes */}
+<FootnoteBody>
+  I love Schrijver's books, but I'll admit the writing style is rather terse, and can be challenging for readers that are new to the subject.
+</FootnoteBody>
 
-<Revisit reason="better description of note features, possibly expand as features are added">
-These notes were built to be accessible from any device with a web browser (though your best experience will be on devices with larger screens). If physical copies are your thing, you can print [access copies in some way I'll decide later]
+### About the notes {/* sec:aboutTheNotes */}
 
-Other things to mention:
- - Searching (content, symbols, etc)
- - Other options in the menu/sidebar (font size, light/dark)
+These notes were built to be accessible from any device with a web browser (though your best experience will be on devices with larger screens). While on the site, there are a few features worth knowing about.
 
-Additionally, I'd love to hear your feedback on the notes! That means both content (any thing that looks wrong, from false statements to typos or unclear wordings) and user experience. If you find mistakes or have any ideas for how to make the notes better, I'd love to hear about them! (Though my ability to deliver on any of your technical suggestions may be limited.) I will be keeping track of who has contributed to improving these notes, and will have a prize at the end of the semester for the student(s) responsible for the most/best improvements.
+- **Interactive figures.** Many figures are meant to be played with: you can solve puzzles, step through algorithms, and rotate or adjust pictures. On a touchscreen, you may need to tap a figure before it responds, which keeps it from getting in the way while you scroll.
+- **References and previews.** References to theorems, definitions, equations, figures, citations, and so on are links. Hover over one to preview what it points to without losing your place. If you want to keep a preview around, pin it, or drag it somewhere more convenient. On a touchscreen, tap the reference to see the preview, with a button to jump there. Footnotes work in a similar way.
+- **Proofs and annotations.** When a theorem's proof appears separately, a "proof ↓" link in the theorem's header will take you to it. Some multi-line equations have small **?** buttons that explain individual steps.
+- **Search.** Use the "Search…" button in the sidebar, or press Ctrl+K/⌘K. You can look up theorems, definitions, equations, and symbols, as well as any text in the notes.
+- **Finding your way around.** The sidebar lists every chapter, and its sections can be expanded. On wider screens, an "On this page" list also follows along as you read. If you forget what a term or symbol means, check the Glossary or the <Ref id="sec:symbols"/>.
+- **Display options.** At the top of the sidebar you can change the font size or switch between light and dark themes. On smaller screens, open the menu to find the sidebar.
+- **Offline reading.** Once the site has loaded, your browser saves a copy, so you can keep reading without a connection.
 
-Raise an issue on github (automatic way to inject repo name?)
-</Revisit>
+If PDF files and physical copies are your thing, you can download PDFs (either the full book or one chapter at a time) by pressing the "PDF" button in the sidebar menu. You won't be able to interact with the PDFs exactly like you would the site, but the full text is available and hyperlinks should still work (and work across chapters if you download the full book version). A word of caution: I may need to edit course content as the semester progresses, so if you're working off the PDFs you may need to download new copies occassionally. I'll try to keep alterations to a minimum and will communicate any big changes.
 
-These notes were created for educational use. With proper attribution, readers may freely copy, distribute, or produce derivative work from this content, in whole or in part, for any non-commercial use.
+Importantly, I'd love to hear your feedback on the notes! That means both content (any thing that looks wrong, from false statements to typos or unclear wordings) and user experience. If you find mistakes or have any ideas for how to make the notes better, I'd love to hear about them! (Though my ability to deliver on any of your technical suggestions may be limited.) Feel free to email me, <RepoLink path="/issues">raise an issue on GitHub</RepoLink>, or just let me know in person.
+
+These notes © 2026 Jeffrey Pavelka are licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). You may share and adapt them for non-commercial purposes, as long as you give credit and note any changes. Quotations and other third-party material remain under their owners' terms.
 
 ## Why I love this stuff (and you might too!) {/* sec:iLoveCombOpt */}
 
-Alright, admin stuff is over, now's the time we'd usually jump right into the meat of the course. Except I'd like to step back a little. Before we step into it, I'd like to give you a sense for why we bother teaching this stuff anyway. Personally, I find this subject endlessly fascinating in its own right. I get enjoyment out of the inherent puzzle-like nature of the problems we're solving, and I imagine several of you will join me in this. I also marvel in the beauty of the math underlying the techniques we'll be using, and while I suspect that feeling is less universal, I hope to pull at least a few of you in there as well 😊.
+Alright, admin stuff is over, now's the time we'd usually jump right into the meat of the course. Except I'd like to step back a little. Before we dive in, I'd like to give you a sense for why we bother teaching this stuff anyway. Personally, I find this subject endlessly fascinating in its own right. I get enjoyment out of the inherent puzzle-like nature of the problems we're solving, and I imagine several of you will join me in this. I also marvel in the beauty of the math underlying the techniques we'll be using, and while I suspect that feeling is less universal, I hope to pull at least a few of you in there as well 😊.
 
 But even beyond personal preferences, this stuff is seriously useful in the real world. Businesses from various industries around the world use these techniques every day, with the combined benefits easily topping billions of dollars annually. So even if you don't <em>love</em> this stuff quite like me, the applicability of the techniques is inarguable.
 
@@ -170,77 +174,69 @@ Several of the problems we'll discuss in this class have the same game-like qual
 
 <FootnoteBody>We're getting there... solving problems like these is the whole point of the class!</FootnoteBody>
 
-<FootnoteBody>In this case yes, but that only works out because the number of vertices is small. Such an enumeration strategy always works, but we generally have better ways to solve these problems. Though _how much_ better is a point of discussion, which is all part of the class!</FootnoteBody>
+<FootnoteBody>For the shortest path problems, no. It's actually a _yes_ for these independent set problems, but only because the number of vertices is small. Such an enumeration strategy always works, but is usually not preferable. We generally have better ways to solve these problems. Though _how much_ better is a point of discussion, which is all part of the class!</FootnoteBody>
 
 ### Serious business {/* sec:combOptBusiness */}
 
-Whether or not the above resonates with you, another reason to learn about these optimization problems is that they can be seriously useful in a business context, and knowledge of these techniques can be very useful on a résumé.
+Whether or not the above resonates with you, another reason to learn about these optimization problems is that they can be seriously useful in a business context, and knowledge of these techniques can be very useful on a résumé. I know this from experience. In my career working in retail, I've built optimization models for improving efficiency in several aspects of the retail supply chain and online order fulfillment.
 
-I know this from experience. In my career working in retail, I've built optimization models for improving efficiency in several aspects of online order fulfillment. For example:
+For concrete examples, we'll turn to some recent finalists for the [Franz Edelman Award](https://www.informs.org/Recognizing-Excellence/INFORMS-Prizes/Franz-Edelman-Award), which is an annual prize given out by the professional society known as [INFORMS](https://www.informs.org) (the Institute for Operations Research and the Management Sciences). The stated goal of the prize is to "recognize excellence in the execution of operations research on the organizational level" and it highlights some great case studies of the use of optimization in companies worldwide. The awarded projects apply operations research principles to business problems; combinatorial optimization and integer programming use cases are often featured. Here's a sample of recent finalists that used techniques we'll discuss in class (follow the year links for more project descriptions):
 
-- Determining what products are stocked in different warehouses, and in what quantities.
-- When an order comes in from the website, determining from which warehouse(s) the order will be fulfilled.
-- Determining which orders will be picked and shipped during each fulfillment "wave".
-- Determining which size box to ship an order in.
-
-All that for just online order fulfillment. There are several more examples in different parts of the retail industry, as well as nearly any other industry in the economy.
-
-For other examples, we'll turn to some recent finalists for the [Edelman Award](https://www.informs.org/Recognizing-Excellence/INFORMS-Prizes/Franz-Edelman-Award), which is an annual prize given out by the professional society known as [INFORMS](https://www.informs.org) (the Institute for Operations Research and the Management Sciences). The stated goal of the prize is to "recognize excellence in the execution of operations research on the organizational level" and it highlights some great case studies of the use of optimization in companies worldwide. The awarded projects apply operations research principles to business problems; combinatorial optimization and integer programming use cases are often featured. Here's a sample of recent finalists that used techniques we'll discuss in class (check the links in the "Year" column for more project descriptions):
-
-<Revisit reason="get most recent years">
 <Table id="tbl:edelman" caption="A sample of recent Edelman prize finalists using integer programming and/or combinatorial optimization techniques.">
-    <table>
-        <tr><th>Year</th><th>Company</th><th>Description</th><th>Reported Benefit</th></tr>
-        <tr>
-            <td><a href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2024_Edelman_Gala_Book.pdf">2024</a></td>
-            <td>American Airlines</td>
-            <td>Large-sized mixed integer program model with a network-flow structure that realistically represents the state of the airline operation in real time.</td>
-            <td>1,000 flight cancellations avoided ($15M revenue loss avoidance) over two years.</td>
-        </tr>
-        <tr>
-            <td><a href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2023_Edelman_Gala_Book.pdf">2023</a></td>
-            <td>DHL Supply Chain</td>
-            <td>Fill trucks for both inbound and outbound operations based on clustering, involving standard branch-and-cut methods.</td>
-            <td>Part of a program with an estimated $98M savings per year.</td>
-        </tr>
-        <tr>
-            <td>2023</td>
-            <td>Meituan</td>
-            <td>A multiperiod, multiobjective optimization problem that assigns food deliveries to available drivers.</td>
-            <td>20% reduction in order delivery time.</td>
-        </tr>
-        <tr>
-            <td>2023</td>
-            <td>Walmart</td>
-            <td>A metaheuristic-based framework integrating a suite of algorithms, including various neighborhood searches, heuristics, and mixed-integer programming models.</td>
-            <td>$75M, 72M pounds of CO2 annually.</td>
-        </tr>
-        <tr>
-            <td><a href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2022_Edelman_Gala_Book.pdf">2022</a></td>
-            <td>US Census Bureau</td>
-            <td>A program leveraging machine learning and optimization techniques to provide daily assignments of cases to workers, along with the route that the workers should take to increase efficiency.</td>
-            <td>$2.5B</td>
-        </tr>
-        <tr>
-            <td><a href="https://tauber.umich.edu/sites/default/files/documents/2021_edelman_award_book.pdf">2021</a></td>
-            <td>JD.com</td>
-            <td>Dispatching automated vehicles with a large-scale integer program with millions of decision variables and constraints, solved via a Lagrangian relaxation together with cutting planes.</td>
-            <td>90% of JD.com's first-party retail orders were delivered the same- or next-day after they were placed.</td>
-        </tr>
-        <tr>
-            <td>2021</td>
-            <td>Lenovo</td>
-            <td>An advanced production scheduling solution utilizing machine learning, artificial intelligence, and reinforcement learning, modeled as a very large-scale combinatorial optimization problem.</td>
-            <td>Helped Lenovo increase revenue by more than \$4.6 billion over two years.</td>
-        </tr>
-        <tr>
-            <td>2021</td>
-            <td>OCP</td>
-            <td>A mixed-integer, multiperiod optimization model to holistically optimize the entire production, sales, and supply chain.</td>
-            <td>$2.3B over a six-year period.</td>
-        </tr>
-    </table>
+    <Edelman year={2026} company="Department of Food and Public Distribution (India)" benefit="$27M+" benefitNote="annual cost savings reported by states, with an estimated 35% reduction in carbon emissions"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2026_Edelman_Gala_Book.pdf">
+        A mixed-integer linear programming tool for planning the movement of foodgrains through the public distribution system, which serves over 810 million people.
+    </Edelman>
+    <Edelman year={2026} company="ECCO" benefit="1.09%" benefitNote="reduction in total operational costs (a conservative estimate)"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2026_Edelman_Gala_Book.pdf">
+        A rolling-horizon stochastic mixed-integer program for replenishing shoe stores, with a decomposition technique for tightening big-M constraints.
+    </Edelman>
+    <Edelman year={2026} company="Microsoft" benefit="$50M" benefitNote='annual savings due to a 50% reduction in cycle times (worth "tens to hundreds of millions of dollars annually")'
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2026_Edelman_Gala_Book.pdf">
+        Mixed-integer linear optimization for planning cloud hardware shipments, decomposed into resource allocation and dock scheduling phases.
+    </Edelman>
+    <Edelman year={2025} company="Amazon" benefit="$0.45+" benefitNote="year-on-year reduction in cost to serve per unit in 2023, due in part to this project"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2025_Edelman_Gala_Book.pdf">
+        Partitioning the U.S. fulfillment network into eight largely self-sufficient regions, using tools including mixed-integer programs for network design and clustering algorithms.
+    </Edelman>
+    <Edelman year={2025} company="Flipkart" benefit="50%" benefitNote="increase in one-day deliveries, from better forecasting combined with optimization"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2025_Edelman_Gala_Book.pdf">
+        Inventory, capacity, and network planning using integer programming, network flow models, and large neighborhood search.
+    </Edelman>
+    <Edelman year={2025} company="Lufthansa Group" benefit="€12M" benefitNote="saved so far, along with 14 kilotons of CO₂"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2025_Edelman_Gala_Book.pdf">
+        Recovering airline schedules after disruptions by coordinating aircraft, crew, and passenger subproblems, using column generation, mixed-integer programming, and large neighborhood search.
+    </Edelman>
+    <Edelman year={2025} company="SF Express" benefit="$1B+" benefitNote="saved since the project began"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2025_Edelman_Gala_Book.pdf">
+        Designing air, ground, and intracity delivery networks using integer programming, graph theory, local search, and matheuristics.
+    </Edelman>
+    <Edelman year={2025} company="USA Cycling" benefit="Gold" benefitNote="Olympic medal in the women’s team pursuit, 8 seconds faster than the 2023 World Championship time"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2025_Edelman_Gala_Book.pdf">
+        A mixed-integer program choosing the order and duration of each rider’s turn at the front, and when to drop a rider.
+    </Edelman>
+    <Edelman year={2024} company="American Airlines" benefit="$15M" benefitNote="revenue loss avoided, from 1,000 fewer flight cancellations over two years"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2024_Edelman_Gala_Book.pdf">
+        Large-sized mixed integer program model with a network-flow structure that realistically represents the state of the airline operation in real time.
+    </Edelman>
+    <Edelman year={2023} company="DHL Supply Chain" benefit="$98M" benefitNote="estimated annual savings of the broader program this was part of"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2023_Edelman_Gala_Book.pdf">
+        Fill trucks for both inbound and outbound operations based on clustering, involving standard branch-and-cut methods.
+    </Edelman>
+    <Edelman year={2023} company="Meituan" benefit="20%" benefitNote="reduction in order delivery time"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2023_Edelman_Gala_Book.pdf">
+        A multiperiod, multiobjective optimization problem that assigns food deliveries to available drivers.
+    </Edelman>
+    <Edelman year={2023} company="Walmart" benefit="$75M" benefitNote="plus 72M pounds of CO₂, annually"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2023_Edelman_Gala_Book.pdf">
+        A metaheuristic-based framework integrating a suite of algorithms, including various neighborhood searches, heuristics, and mixed-integer programming models.
+    </Edelman>
+    <Edelman year={2022} company="US Census Bureau" benefit="$2.5B" benefitNote="reported benefit"
+        href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2022_Edelman_Gala_Book.pdf">
+        A program leveraging machine learning and optimization techniques to provide daily assignments of cases to workers, along with the route that the workers should take to increase efficiency.
+    </Edelman>
 </Table>
-</Revisit>
 
-As you can see, businesses from a wide range of industries are saving small-country-GDP amounts of money applying the methods we'll discuss here. Understanding these techniques can do wonders for your career.
+As you can see, businesses across many industries, as well as government organizations, are getting remarkable results applying the methods we'll discuss here (often worth small-country-GDP amounts of money). By the end of these notes, you'll have a good idea how projects like these work under the hood.
+
+Whether you came for the puzzles or the payoff, let's get to work!

@@ -4,8 +4,54 @@ chapter: 9
 chapterId: solvingInPractice
 ---
 
+{/*
+Original notes:
+
 Talk about SOTA solvers (gurobi/cplex of course. SAT solvers, Condor TSP, other specialty solvers)
 How to use with Python
 Reading a solver log
 Ideas from Wolsey chp 14
 If you can't solve - heuristics! (Wolsey chp 13)
+*/}
+
+## The solver landscape {/* sec:solvers */}
+
+- Commercial MIP solvers (Gurobi, CPLEX) and open-source ones (HiGHS, SCIP, CBC).
+- Other tools: constraint programming (OR-Tools CP-SAT), SAT solvers, the Concorde TSP solver.
+- Choosing: problem type, licensing, scale.
+
+## Modeling in Python {/* sec:pythonModeling */}
+
+- Solver APIs versus modeling layers (e.g. gurobipy versus Pyomo or PuLP).
+- Build and solve the chapter 1 independent set instance.
+- Separating data from model.
+- Callbacks for lazy constraints, using TSP subtours.
+
+## What happens inside a solver {/* sec:solverInternals */}
+
+- Presolve.
+- Cuts, branching and heuristics working together (callback to chapters 6 and 7).
+- Parallelism and performance variability.
+
+## Reading a solver log {/* sec:solverLog */}
+
+- Presolve summary, root relaxation, cuts added.
+- Incumbent, best bound and gap over time.
+- Diagnosing: is the trouble finding solutions or improving the bound?
+
+## When a model is too slow {/* sec:tuning */}
+
+- Strengthen the formulation. Tighten big-M values.
+- Break symmetry.
+- Watch for numerical trouble.
+- Time limits, gap tolerances, warm starts and parameter tuning.
+
+## Heuristics {/* sec:heuristics */}
+
+- When a proof of optimality is out of reach.
+- Construction: greedy and rounding.
+- Improvement: local search, such as 2-opt for TSP.
+- Escaping local optima: simulated annealing, tabu search, genetic algorithms.
+- MIP-based heuristics: diving, relaxation induced neighborhood search, large neighborhood search.
+- Heuristics versus approximation algorithms (recall chapter 2).
+- Judging quality without knowing the optimum: compare with a dual bound.

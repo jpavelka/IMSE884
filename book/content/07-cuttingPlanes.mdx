@@ -4,8 +4,61 @@ chapter: 7
 chapterId: cuttingPlanes
 ---
 
+{/*
+Original notes:
+
 Wolsey chapters 8/9
 
 Formulation strength
 
 polyhedral combinatorics (cutting planes to fully define convex hull of comb opt solutions)
+*/}
+
+## Formulation strength {/* sec:formulationStrength */}
+
+- Many formulations can have the same integer points but very different LP relaxations.
+- Formulation $P_1$ is better than $P_2$ if $P_1 \subset P_2$.
+- The ideal formulation is the convex hull of the feasible integer points. Connect to integral polyhedra from chapter 5.
+- Example: uncapacitated facility location, with aggregated versus disaggregated linking constraints.
+- Link to branch and bound: tighter bounds give smaller trees.
+
+## Valid inequalities and cuts {/* sec:validInequalities */}
+
+- Definitions: valid inequality, cutting plane, separation problem.
+- Opening example on the chapter 1 independent set instance (edge formulation bound: 17):
+  - adding the triangle inequality $x_d + x_f + x_g \leq 1$ lowers the bound to 15.5;
+  - adding instead the 5-cycle inequality $x_b + x_c + x_d + x_e + x_f \leq 2$ lowers it to 16;
+  - adding both gives the integer optimum $\{a,c,f\}$, value 15, with no branching.
+- Interactive idea: students pick cuts and watch the bound drop.
+
+## The cutting plane algorithm {/* sec:cuttingPlaneAlgo */}
+
+- Solve the relaxation, find a violated inequality, add it, repeat.
+- 2D picture of cuts trimming a polytope down toward the integer hull.
+
+## General-purpose cuts {/* sec:generalCuts */}
+
+- Chvátal–Gomory procedure: combine, round the coefficients, round the right-hand side.
+- Every valid inequality for a bounded pure IP can be obtained by repeating it.
+- Gomory's fractional cuts from the simplex tableau, with finite convergence and practical weaknesses.
+- Brief mention of mixed integer rounding.
+
+## Problem-specific cuts {/* sec:strongInequalities */}
+
+- Strength: dominance, faces and facets.
+- Knapsack: cover inequalities and lifting.
+- Independent set: clique and odd-cycle inequalities.
+- TSP: subtour elimination as cuts generated on demand, with min cut as the separation routine.
+
+## Polyhedral combinatorics {/* sec:polCombo */}
+
+- Goal: describe the convex hull of a combinatorial problem exactly.
+- Successes: matroid polytope, matching polytope (blossom inequalities).
+- Separation and optimization are polynomially equivalent (ellipsoid method, from chapter 5).
+- Why we should not expect a tractable full description for $\NP$-hard problems.
+
+## Branch and cut {/* sec:branchAndCut */}
+
+- Cuts at the root and inside the tree. Global versus local cuts.
+- Trade-off between time spent cutting and time spent branching.
+- Lazy constraints, using TSP as the example.

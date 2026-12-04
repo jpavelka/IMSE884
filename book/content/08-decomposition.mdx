@@ -4,4 +4,44 @@ chapter: 8
 chapterId: decomposition
 ---
 
+import { Cite } from '@/components';
+
+{/*
+Original notes:
+
 Some of Column Generation (chp 11) / Bender’s (chp 12) / Lagrangian Duality (chp 10, does this actually fall under decomposition?)
+*/}
+
+## Exploiting structure {/* sec:decompositionStructure */}
+
+- Complicating constraints and complicating variables.
+- Block structure: removing a few rows or columns splits the problem into independent pieces.
+- A map of the three methods: which structure each one targets.
+
+## Lagrangian relaxation {/* sec:lagrangian */}
+
+- Move complicating constraints into the objective with penalty multipliers.
+- Every valid choice of multipliers gives a dual bound (recall chapter 6).
+- The Lagrangian dual, and solving it by subgradient optimization.
+- Strength compared with the LP relaxation: at least as strong, and equal when the subproblem polyhedron is integral.
+- Example: TSP and the 1-tree bound.
+
+## Column generation {/* sec:columnGeneration */}
+
+- Formulations with too many variables to write down.
+- Restricted master problem and pricing subproblem.
+- Example: cutting stock, where pricing is a knapsack problem (payoff from chapter 2).
+- Dantzig–Wolfe reformulation and its connection to the Lagrangian dual.
+- Branch and price: brief mention. <Cite id="desaulniers2010column"/>
+
+## Benders' decomposition {/* sec:benders */}
+
+- Fix the complicating variables and solve what remains.
+- Optimality and feasibility cuts from LP duality (chapter 5).
+- Connection to cutting planes: constraints generated as needed.
+- Example: facility location.
+
+## Choosing a method {/* sec:decompositionChoosing */}
+
+- Comparison table: structure required, what is generated, bound obtained.
+- When to leave the work to a general solver.

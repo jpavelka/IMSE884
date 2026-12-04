@@ -2,6 +2,7 @@
   "name": "astro-math-book",
   "type": "module",
   "version": "0.1.0",
+  "license": "MIT",
   "bin": {
     "create-astro-math-book": "./scripts/create-book.mjs"
   },

@@ -3,12 +3,13 @@ import type { MarkdownHeading } from 'astro';
 import { renderInlineMath } from '../math/renderInlineMath';
 
 interface Props {
+  title?: string;
   headings: MarkdownHeading[];
   headingTexts?: string[];   // parallel array: clean text with $...$ intact
   chapter?: number;
 }
 
-const { headings, headingTexts = [], chapter } = Astro.props;
+const { title, headings, headingTexts = [], chapter } = Astro.props;
 
 // Zip clean texts with headings by document position
 const all = headings.map((h, i) => ({ ...h, rawText: headingTexts[i] ?? h.text }));
@@ -39,6 +40,14 @@ const toc = all
   <nav class="toc-nav">
     <p class="toc-title">On this page</p>
     <ul>
+      {title && (
+        <li class="toc-chapter">
+          <a href="#top">
+            {chapter !== undefined && <span class="toc-num">{chapter}.</span>}
+            <span set:html={renderInlineMath(title)} />
+          </a>
+        </li>
+      )}
       {toc.map(item => (
         <li class={`toc-h${item.depth}`}>
           <a href={`#${item.slug}`}>

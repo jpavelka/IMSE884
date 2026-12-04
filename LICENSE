@@ -1,0 +1,20 @@
+Copyright (c) 2026 Jeffrey Pavelka
+
+This repository uses two licenses.
+
+1. Course notes: CC BY-NC 4.0
+
+The text and figures of the course notes, including everything in book/content/,
+book/references.bib and the figures and diagrams drawn by code in this
+repository, are licensed under the Creative Commons Attribution-NonCommercial
+4.0 International License (CC BY-NC 4.0): https://creativecommons.org/licenses/by-nc/4.0/
+Full legal code: https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+2. Source code: MIT
+
+All source code, including packages/astro-math-book/ and the code in book/, is
+licensed under the MIT License. The full text is in
+packages/astro-math-book/LICENSE; it applies to all source code in this
+repository.
+
+Quotations and other third-party material remain under their owners' terms.

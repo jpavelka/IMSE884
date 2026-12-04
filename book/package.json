@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "node scripts/generate-icons.mjs && astro build && pagefind --site dist && node scripts/generate-sw.mjs",
-    "preview": "astro preview",
+    "preview": "node scripts/preview.mjs",
     "pdf": "astro build && tsx ../packages/astro-math-book/scripts/pdf.ts"
   },
   "dependencies": {

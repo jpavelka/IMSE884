@@ -1,0 +1,62 @@
+---
+interface Props {
+  year: number;
+  company: string;
+  /** Headline figure, e.g. "$2.5B" */
+  benefit: string;
+  /** Short qualifier shown under the headline figure */
+  benefitNote?: string;
+  /** Link to the project description; applied to the year */
+  href?: string;
+}
+const { year, company, benefit, benefitNote, href } = Astro.props;
+---
+
+<article class="edelman">
+  <div class="edelman-main">
+    <div class="edelman-heading">
+      <strong>{company}</strong>
+      {href ? <a href={href}>{year}</a> : <span>{year}</span>}
+    </div>
+    <div class="edelman-description"><slot /></div>
+  </div>
+  <div class="edelman-benefit">
+    <div class="edelman-figure">{benefit}</div>
+    {benefitNote && <div class="edelman-note">{benefitNote}</div>}
+  </div>
+</article>
+
+<style>
+  .edelman {
+    display: grid;
+    grid-template-columns: 1fr 11em;
+    gap: 1.25em;
+    padding: 0.9em 1.1em;
+    background: var(--code-bg);
+    border: 1px solid color-mix(in srgb, var(--text-muted) 35%, transparent);
+    border-width: 0 1px 1px;
+    break-inside: avoid;
+  }
+  /* Consecutive entries join into one panel */
+  .edelman:first-of-type { border-top-width: 1px; border-radius: 8px 8px 0 0; }
+  .edelman:last-of-type { border-radius: 0 0 8px 8px; }
+  .edelman-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6em;
+    font-size: 1.05em;
+  }
+  .edelman-heading a,
+  .edelman-heading span { font-size: 0.85em; }
+  .edelman-description { margin-top: 0.25em; font-size: 0.92em; }
+  .edelman-description :global(p) { margin: 0; }
+  .edelman-benefit { text-align: right; }
+  .edelman-figure { font-size: 1.5em; font-weight: 700; line-height: 1.2; }
+  .edelman-note { font-size: 0.8em; line-height: 1.35; color: var(--text-muted); }
+
+  /* Narrow screens: benefit moves below the description */
+  @media (max-width: 640px) {
+    .edelman { grid-template-columns: 1fr; gap: 0.5em; }
+    .edelman-benefit { text-align: left; }
+  }
+</style>

@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import type { RegistryEntry } from '../../lib/registry';
 import registryJson from 'virtual:astro-math-book/registry';
 import { renderInlineMath } from './renderInlineMath';
+import { goToText, makeJumpTarget, resumeTextJump } from '../../lib/textJump';
 
 // ── Registry search ───────────────────────────────────────────────────────────
 
@@ -160,6 +161,9 @@ export function RegistrySearch() {
     });
   }
 
+  // Finish a jump to a text match started on another page
+  useEffect(() => { resumeTextJump(); }, []);
+
   // Capture selection at mousedown (capture phase fires before browser clears it on click)
   useEffect(() => {
     function capture() {
@@ -269,7 +273,8 @@ export function RegistrySearch() {
       setCursor(c => Math.max(c - 1, 0));
     } else if (e.key === 'Enter') {
       const item = items[cursor];
-      if (item) go(item.kind === 'pf' ? item.url : item.entry.href);
+      if (item?.kind === 'pf') goText(item.url, item.excerpt);
+      else if (item) go(item.entry.href);
     } else if (e.key === 'Escape') {
       setOpen(false);
     }
@@ -278,6 +283,11 @@ export function RegistrySearch() {
   function go(href: string) {
     setOpen(false);
     window.location.href = href;
+  }
+
+  function goText(url: string, excerpt: string) {
+    setOpen(false);
+    goToText(url, makeJumpTarget(url, excerpt));
   }
 
   if (!open) return null;
@@ -371,7 +381,7 @@ export function RegistrySearch() {
 
             // kind === 'pf'
             return (
-              <div key={item.url} {...sharedProps} onClick={() => go(item.url)}>
+              <div key={item.url} {...sharedProps} onClick={() => goText(item.url, item.excerpt)}>
                 <div className="reg-search-item-header">
                   <span className="reg-search-type" style={{ color: 'var(--text-muted)' } as React.CSSProperties}>
                     In text

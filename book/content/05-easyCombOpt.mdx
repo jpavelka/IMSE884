@@ -4,7 +4,7 @@ chapter: 5
 chapterId: easyOpt
 ---
 
-import { Theorem, Definition, Lemma, Corollary, Proof, Remark, Ref, Figure, Table, PrintFallback, PrintExtra, Cite, AnnotatedAlign, YouTubeEmbed, Footnote, FootnoteBody, Problem, ProblemInstance, ProblemQuestion, Algorithm, AlgoInput, AlgoOutput, AlgoStep, AlgoFor, AlgoIf, AlgoReturn, PolytopeViz2d, PolytopeViz3d } from '@/components';
+import { Theorem, Definition, Lemma, Corollary, Proof, Remark, Ref, Figure, Table, PrintFallback, PrintExtra, Cite, AnnotatedAlign, YouTubeEmbed, Revisit, Footnote, FootnoteBody, Problem, ProblemInstance, ProblemQuestion, Algorithm, AlgoInput, AlgoOutput, AlgoStep, AlgoFor, AlgoIf, AlgoReturn, PolytopeViz2d, PolytopeViz3d } from '@/components';
 
 Before we dive headlong into the world of $\NP$-hard optimization problems, let's take a bit longer to reflect on problems where polynomial-time algorithms _do_ exist. It's worth learning a bit about some theory that ties them together, so we may learn to recognize them when encountered in the wild.
 
@@ -14,7 +14,11 @@ We'll look at three different sources of this "easiness," each offering its own 
 - **Network flows** are the killer application of that machinery. Because the constraints of a flow problem are totally unimodular, flows come with a free integrality guarantee, and a surprising number of problems turn out to be flows in disguise.
 - **Matroids** explain easiness from a completely different angle. Rather than leaning on polyhedra, they pin down exactly when the simplest strategy of all — a greedy algorithm — is guaranteed to be optimal.
 
+<Revisit reason="Says assignment got an algorithm earlier; chapter 2 only covers Dijkstra, Prim, knapsack DP and TSP approximation.">
+
 Along the way we'll reconnect with old friends. Problems like <Ref id="prob:shortestPath"/>, <Ref id="prob:mst"/>, and the <Ref id="prob:assignment"/> — which we tackled with ad hoc algorithms earlier in the course — will reappear here as special cases of these broader theories, giving us a deeper sense of _why_ they were easy to begin with.
+
+</Revisit>
 
 ## Linear programming {/* sec:lp */}
 
@@ -56,6 +60,8 @@ These definitions are easiest to grasp by looking at a few small examples. In tw
   />
 </Figure>
 
+<Revisit reason="Caption says $x_1+x_2+x_3 \leq 4$ but the plot uses $x_1+2x_2+x_3 \leq 4$.">
+
 <Figure id="fig:polytopeExample3d" caption="Visualizing the polytope in $\R^3$ generated from the constraints $x_1 + x_2 + x_3 \leq 4$, $x_1, x_2, x_3 \geq 0$.">
   <PrintExtra>_Interact with this content on the website_</PrintExtra>
   <PolytopeViz3d
@@ -63,6 +69,8 @@ These definitions are easiest to grasp by looking at a few small examples. In tw
     constraints={["x_1 + 2x_2 + x_3 <= 4", "x_1 >= 0", "x_2 >= 0", "x_3 >= 0"]}
   />
 </Figure>
+
+</Revisit>
 
 The corners of these polytopes are hard to miss, and they will turn out to matter enormously — much of LP theory is organized around them. Let's start by pinning down what a "corner" really is.
 
@@ -106,7 +114,11 @@ i.e., it is the set of all non-negative linear combinations of $r^1,r^2,\dots r^
   _**Interactive figure placeholder.**_
 </Figure>
 
+<Revisit reason="Footnote has the attribution backwards: Minkowski showed polyhedra are finitely generated, Weyl the converse.">
+
 It is not at all obvious that these two constructions — carving from the outside with halfspaces versus generating from the inside with points and rays — should describe the same family of sets. Remarkably, they do.<Footnote/>
+
+</Revisit>
 
 <FootnoteBody>
 The two directions are sometimes credited separately: **Weyl's theorem** says any polyhedron can be generated from finitely many points and rays, and **Minkowski's theorem** is the converse.
@@ -123,7 +135,11 @@ $$
   _**Interactive figure placeholder.**_
 </Figure>
 
+<Revisit reason="Vertices and edge directions only suffice for polyhedra that have a vertex (a halfspace has none).">
+
 This means every polyhedron can be described in two complementary ways: as an intersection of halfspaces — its **H-representation**, the $Ax \leq b$ we started with — or as a sum of finitely many points and rays — its **V-representation**, where the points can always be taken to be its vertices and the rays its unbounded edge-directions. For a _polytope_ the rays drop out, and the V-representation is simply the convex hull of the vertices. Each description earns its keep later on: the H-representation is what we hand to an algorithm, while the V-representation is what ties the geometry back to the combinatorial objects we care about.
+
+</Revisit>
 
 Let's make this concrete with the polytope we already drew in <Ref id="fig:polytopeExample2d"/>. On one hand, it is the region carved out by four halfspaces:
 
@@ -155,6 +171,8 @@ The punch line: there is always an optimum at a vertex, meaning we may collapse 
 <Theorem id="thm:optimalVertex" title="Optimality at a Vertex">
 If a <Ref id="prob:lp"/> is <Ref id="def:feasibleProblem" altLabel="feasible"/> and <Ref id="def:boundedProblem" altLabel="bounded"/> , then there exists an optimal solution at a <Ref id="def:lpVertex" textTransform="lowercase"/> of the feasible polyhedron.
 </Theorem>
+
+<Revisit reason="Check details: $b-b$ should be $b_i-b_i$; index $i$ should be $j$ in the bound constraint; the footnote has $\lambda z_j$ for $\lambda d_j$; the sign of $\mu$ is never fixed.">
 
 <Proof>
 Write every constraint — the rows of $Ax \leq b$ together with the bounds $x_j \geq 0$ — uniformly as $a_i x \leq b_i$, and for a feasible point $x$ let $T(x) = \{\, i : a_i x = b_i \,\}$ be its set of <Ref id="def:tightConstraint" altLabel="tight constraints"/>. Let $x^*$ be an optimal solution with value $z^* = cx^*$, chosen so that $|T(x^*)|$ is as large as possible.
@@ -215,6 +233,8 @@ Because $d \neq 0$, some coordinate $d_j$ is nonzero, hence the index $i$ corres
 This is precisely what we need. We have demonstrated that there exists some $\mu\in\R$ such that $x'=x^*+\mu d$ is tight for some constraint $a_{i'}x\leq b$ with $i'\not\in T$. Choosing the smallest such $\mu$ ensures $x'$ is feasible. Furthermore, by <Ref id="eq:optimalVertexObj0"/>, $cx'=cx^*+\mu cd=cx^*$, so $x'$ is an optimal solution. Lastly, <Ref id="eq:optimalVertexConstr0"/> tells us that for any $i\in T(x^*)$ we have $a_ix'=a_ix^*+\mu a_id=a_ix^*=b_i$, meaning those constraints are tight at $x'$. But since constraint $i'\not\in T$ is _also_ tight at $x'$, $x'$ is an optimal solution which is tight at more constraints than $x^*$, contradicting the selection criteria of $x^*$.
 </Proof>
 
+</Revisit>
+
 <FootnoteBody>
 Since $y_j=x^*_j + (1-\lambda)d_j$ while $z_j=x^*_j - \lambda z_j$, i.e. one is strictly greater than $x^*_j$ and the other is strictly less. So if $x^*_j=0$, one of $y_j$ or $z_j$ would be negative, contradicting their feasibility.
 </FootnoteBody>
@@ -225,7 +245,11 @@ This hands us a finite algorithm for <Ref id="prob:lp"/> for free. A polytope ha
 Each vertex is the unique solution of the system you get by taking some $n$ of the constraints — rows of $Ax \leq b$ together with the non-negativity conditions $x_j \geq 0$ — and forcing them to hold with equality (the chosen $n$ must be linearly independent). There are only finitely many ways to pick which constraints are tight, so there are only finitely many vertices: at most $\binom{m+n}{n}$.
 </FootnoteBody>
 
+<Revisit reason="Ignores degeneracy: pivots need not strictly improve the objective, and neighbors can tie.">
+
 The **simplex method**, introduced by George Dantzig in 1947, is far more clever. It starts at one vertex and repeatedly hops to an adjacent vertex<Footnote/> with a strictly better objective, stopping when no neighbor is an improvement. At that point it has found the optimum: because the feasible region is convex, a vertex that beats all its neighbors beats every point in the polytope. In effect, simplex walks along the edges of the polytope, climbing toward the top.
+
+</Revisit>
 
 <FootnoteBody>
 Two vertices are _adjacent_ if they are joined by an edge of the polytope.
@@ -239,7 +263,11 @@ The question was settled in 1979 by Leonid Khachiyan <Cite id="khachiyan1979"/>:
 Linear programs can be solved in polynomial time.
 </Theorem>
 
+<Revisit reason="Karmarkar did not originate interior-point methods, and the curved-path description fits later path-following methods. Footnote promises a separation payoff that never appears.">
+
 Khachiyan's tool was the **ellipsoid method**, which traps the feasible region inside a sequence of shrinking ellipsoids, at each step either landing on a feasible point or cutting the enclosed volume by a guaranteed fraction. It is a theoretical triumph but a practical disappointment — simplex routinely beats it by orders of magnitude on real instances.<Footnote/> The practical sequel arrived in 1984, when Narendra Karmarkar <Cite id="karmarkar1984"/> introduced **interior-point methods**: these are polynomial _and_ fast, cutting straight through the interior of the polytope along a curved path rather than crawling along its boundary. Today's industrial LP solvers are built on refined versions of both simplex and interior-point methods.
+
+</Revisit>
 
 <FootnoteBody>
 The ellipsoid method's deepest payoff was theoretical. In 1981 Grötschel, Lovász, and Schrijver <Cite id="grotschelLovaszSchrijver1981"/> showed it can solve an LP in polynomial time even when there are _exponentially many_ constraints, provided we have a _separation oracle_: a polynomial-time routine that, given a point, either certifies feasibility or hands back a violated constraint. We'll see at the end of this section why that is such a big deal for combinatorial optimization.
@@ -249,7 +277,11 @@ The upshot — and the reason LP earns its place in this chapter — is simple t
 
 ### LP duality {/* sec:lpDuality */}
 
+<Revisit reason="The primal and dual values only match when the problem is feasible and bounded.">
+
 There is one more pillar of LP theory we need before connecting LPs to integer programs: _duality_. Every LP comes paired with a second LP, its _dual_, and the two always meet at the same optimal value. This min-max structure is the hidden engine behind nearly every deep min-max theorem in combinatorial optimization, so it is well worth our time.
+
+</Revisit>
 
 The dual arises from a very natural question: what is the best upper bound on the primal objective that we can read straight off the constraints? Start with a primal LP in standard form,
 
@@ -313,9 +345,13 @@ The "exactly one" is the whole point. If the system $Ax \leq b,\ x \geq 0$ has n
 Many of the classical min-max theorems in combinatorial optimization — König's theorem, the max-flow min-cut theorem, and others — are really LP <Ref id="thm:strongDuality" altLabel="strong duality"/> in disguise, applied to a cleverly chosen formulation. When we meet these theorems later, it's worth pausing to spot the duality lurking underneath. We'll get a first taste of this at the end of the section.
 </Remark>
 
+<Revisit reason="Written in your voice, including a personal opinion. Also promises topics (decomposition, reduced-cost fixing) you may not cover.">
+
 <Remark>
 I'll admit I have a soft spot for duality, but it earns its keep here for more than its elegance: it quietly runs through most of what's still to come in this book. <Ref id="thm:weakDuality" altLabel="Weak duality"/> is the principle behind every _bound_ we'll compute — relaxing an integer program and solving the relaxation hands us a dual-side certificate that no integer solution can do better, and the gap between that bound and the best solution in hand is exactly what **branch and bound** works to close. The dual values are workhorses in their own right: **column generation** prices out new variables by their reduced cost $c_j - y A_j$ from the dual solution $y$, halting — by <Ref id="thm:strongDuality" altLabel="strong duality"/> — once no column can improve the bound, while reduced-cost reasoning (really <Ref id="thm:compSlackness" altLabel="complementary slackness"/>) lets us _fix_ variables outright inside the search tree. Even <Ref id="thm:farkas" altLabel="Farkas' lemma"/> comes back: the feasibility cuts of **Benders decomposition** are precisely Farkas certificates of an infeasible subproblem. And in **Lagrangian relaxation** the whole story generalizes — Lagrangian duality is LP duality's more flexible cousin. So if duality feels like a detour right now, rest assured we'll be cashing it in for the rest of the course.
 </Remark>
+
+</Revisit>
 
 ### Integral polyhedra {/* sec:integralPolyhedra */}
 
@@ -327,6 +363,8 @@ But sometimes we get lucky, and the relaxation hands back an integer point all o
 A polyhedron $P$ is **integral** if every vertex of $P$ is an integer vector.
 </Definition>
 
+<Revisit reason="Solver must return a vertex optimum (interior-point methods may not). Theorem also needs the LP to have an optimum.">
+
 Here is where our work on vertices pays off. By <Ref id="thm:optimalVertex"/>, an LP always attains its optimum at a vertex. If every vertex of $P$ happens to be an integer vector, then that optimal vertex is _already_ a feasible integer solution — so the LP relaxation and the IP have the same optimal value, and solving the easy LP solves the hard IP for free.
 
 <Theorem id="thm:integralLP" title="Integral Polyhedra Solve IPs">
@@ -335,6 +373,8 @@ $$
 \max\{cx : x \in P\} = \max\{cx : x \in P,\ x \in \Z_{\geq 0}^n\}.
 $$
 </Theorem>
+
+</Revisit>
 
 This is exactly the kind of "easy" we came here looking for. The whole game now reduces to a single question: **when is $P$ integral?** Checking every vertex by hand is out of the question — there are exponentially many. We'd much prefer a condition we can read off the matrix $A$. The most useful such condition is total unimodularity.
 
@@ -352,6 +392,8 @@ The reason TU matters is that it is precisely the lever that forces integrality:
 If $A$ is totally unimodular and $b \in \Z^m$, then the polyhedron $P = \{x : Ax \leq b,\ x \geq 0\}$ is integral.
 </Theorem>
 
+<Revisit reason="Wrong steps: more than $n$ constraints can be tight, and Cramer numerators need not be in $\{0,\pm1\}$. Argue instead that the inverse is an integer matrix.">
+
 <Proof>
 It suffices to show every vertex of $P$ is an integer vector. At a vertex $x^*$, exactly $n$ of the $m + n$ constraints are tight: let $J$ index the tight rows of $Ax \leq b$, and let $I$ index the variables forced to zero by tight non-negativity constraints. The remaining variables $x^*_{I^c}$ are then pinned down by the square system
 
@@ -361,6 +403,8 @@ $$
 
 where $A_{J,I^c}$ is the submatrix of $A$ with rows $J$ and columns $I^c$. Because the vertex is determined uniquely, $A_{J,I^c}$ is non-singular, and since $A$ is TU its determinant must be $\pm 1$. By Cramer's rule, each entry of $x^*_{I^c} = A_{J,I^c}^{-1} b_J$ is an integer cofactor (in $\{0,\pm 1\}$, again by TU) divided by $\det(A_{J,I^c}) = \pm 1$, hence an integer. So $x^*$ is an integer vector.
 </Proof>
+
+</Revisit>
 
 That settles _why_ we want TU matrices. But how do we recognize one without computing a galaxy of determinants? The following characterization, due to Ghouila-Houri, is usually the most practical test:
 
@@ -401,9 +445,13 @@ We apply the Ghouila-Houri criterion (<Ref id="thm:ghouliaHouri"/>). Given any s
 
 These two matrices are not arbitrary examples — they are exactly the structures sitting inside two of the most important easy problems in the field:
 
+<Revisit reason="König proof also needs the dual to have an integer optimum (the transpose is TU).">
+
 - **Minimum-cost network flow.** The constraint matrix of the min-cost flow LP _is_ the node-arc incidence matrix of a directed graph, hence TU. By <Ref id="thm:hoffmanKruskal" altLabel="Hoffman–Kruskal"/> the relaxation is integral, so min-cost flow can be solved in polynomial time as a plain LP — and an integer optimal flow always exists. We'll dig into flows in the next section.
 
 - **Bipartite matching.** The constraint matrix of the bipartite matching LP — one degree constraint per vertex, one variable per edge — is the node-edge incidence matrix of a bipartite graph, hence TU. So the relaxation has an integer optimum, which is a genuine matching. Even better, feeding this LP through strong duality (<Ref id="thm:strongDuality"/>) yields a one-line proof of **König's theorem**: in any bipartite graph, the size of a maximum matching equals the size of a minimum vertex cover. This is the duality-in-disguise we promised back in <Ref id="sec:lpDuality"/>.
+
+</Revisit>
 
 ## Network flows {/* sec:networkFlows */}
 
@@ -447,11 +495,15 @@ The equality constraints are the _flow conservation_ conditions: at each node, t
 
 ### Why flows are easy {/* sec:flowIntegrality */}
 
+<Revisit reason="Signs are opposite to the directed incidence theorem (harmless but not precisely that matrix). Theorem needs the problem to be feasible.">
+
 Look closely at the conservation constraints. The variable $x_e$ for arc $e = (i,j)$ appears with a $+1$ in node $i$'s equation (it leaves $i$) and a $-1$ in node $j$'s equation (it enters $j$), and nowhere else. That is precisely the node-arc incidence matrix from <Ref id="thm:directedTU"/> — which we proved is totally unimodular. The capacity bounds only append rows of the identity matrix, and appending identity rows preserves total unimodularity. So the entire constraint system is TU, and now our LP machinery does all the work:
 
 <Theorem id="thm:flowIntegrality" title="Integral Flow Theorem">
 If all capacities $u_e$ and supplies $b_v$ are integers, then the minimum-cost flow problem has an optimal flow in which every $x_e$ is an integer, and such a flow can be found in polynomial time.
 </Theorem>
+
+</Revisit>
 
 <Proof>
 The constraint matrix is totally unimodular (the conservation rows form a node-arc incidence matrix, by <Ref id="thm:directedTU"/>, and the capacity rows form an identity block), and the right-hand side is integer. By <Ref id="thm:hoffmanKruskal"/> the feasible polytope is therefore integral: every one of its vertices is an integer flow.<Footnote/> By <Ref id="thm:optimalVertex"/> the LP attains its optimum at a vertex, so an integer optimal flow exists. And since linear programs are solvable in polynomial time (<Ref id="thm:lpPolyTime"/>), we can actually compute one.
@@ -473,7 +525,11 @@ $$
 b_s = 1, \qquad b_t = -1, \qquad b_v = 0 \ \text{ for all other } v,
 $$
 
+<Revisit reason="Footnote is wrong: with unit capacities a negative cycle cannot be looped forever.">
+
 let each arc have capacity $1$ and cost equal to its length $c_e$, and minimize total cost. A single unit of flow has to travel from $s$ to $t$, and by the <Ref id="thm:flowIntegrality" altLabel="Integral Flow Theorem"/> we may take that flow to be integral — so each $x_e$ is $0$ or $1$, and the arcs carrying flow trace out exactly an $s$-$t$ path of minimum total length (<Ref id="fig:shortestPathFlow"/>).<Footnote/>
+
+</Revisit>
 
 <FootnoteBody>
 This is why our definition of <Ref id="prob:shortestPath"/> insisted on positive edge costs. With a negative-cost cycle available, the cheapest "flow" would loop around it forever, and the minimum-cost flow would no longer correspond to a simple path — the same subtlety we flagged for the IP formulation in <Ref id="sec:shortestPathIp"/>.
@@ -491,15 +547,25 @@ This is why our definition of <Ref id="prob:shortestPath"/> insisted on positive
   _**Interactive figure placeholder.**_ A weighted digraph where choosing $s$ and $t$ and pushing one unit of flow highlights the shortest path; optional side-by-side with Dijkstra's algorithm.
 </Figure>
 
+<Revisit reason="Chapter 3 formulation constrains only outgoing edges at $s$ and incoming at $t$, so it is not an incidence matrix. TU also does not explain why Dijkstra is fast.">
+
 This perspective also retroactively explains something from <Ref id="sec:shortestPathIp"/>. The IP we wrote for shortest path (<Ref id="eq:shortestPathIp"/>) had a node-arc incidence matrix as its constraint matrix — so it was TU all along. That is the deep reason its LP relaxation needs no integrality constraints to produce a path, and the reason a simple combinatorial method like <Ref id="algo:dijkstra"/> can solve it so quickly. Shortest path was "easy" in <Ref id="sec:easyToSolve"/>; now we can see it sitting inside the broader theory of flows.
 
+</Revisit>
+
 The same lens captures more of our menagerie. Bipartite matching and the <Ref id="prob:assignment"/> are min-cost flows between the two sides of the graph (push one unit through each matched vertex), which is another route to the integrality of bipartite matching we obtained polyhedrally above. The recurring moral: if you can phrase your problem as routing flow through a network, you are almost certainly in easy territory.
+
+### Network simplex
 
 ## Matroids {/* sec:matroids */}
 
 Total unimodularity and network flows both explain easiness through _polyhedra_ — the LP relaxation happens to have integer vertices. Matroids offer a completely different lens. Here the magic is not geometric but combinatorial: matroids are exactly the structures on which the simplest, most naive strategy imaginable — be greedy — is guaranteed to find the optimum.
 
+<Revisit reason="Chapter 2 says greedy does not always work, not that it usually fails.">
+
 Recall the <Ref id="def:greedyAlgorithm"/> from <Ref id="sec:combOptAlgos"/>: repeatedly make the locally best choice and never look back. Greedy is fast and easy to code, but as we noted then, it usually _fails_ — being greedy on <Ref id="prob:shortestPath"/>, for instance, can lead you badly astray. Matroid theory answers the natural question this raises: for which problems is greedy actually correct?
+
+</Revisit>
 
 ### Independent sets {/* sec:matroidDefs */}
 
@@ -532,7 +598,11 @@ The motivating example comes straight from graph theory. Take a graph $G = (V, E
 The **graphic matroid** of a graph $G = (V, E)$ has ground set $E$, with a subset of edges independent if and only if it is acyclic (a forest).
 </Definition>
 
+<Revisit reason="The cited spanning tree swap is not the exchange axiom for forests of different sizes.">
+
 The axioms are easy to believe here: the empty edge set is acyclic, any subset of a forest is a forest, and the exchange property is essentially the spanning-tree swap of <Ref id="thm:newSpanningTree"/>. For a connected graph, the bases of the graphic matroid are precisely its <Ref id="def:spanningTree" altLabel="spanning trees"/> — every spanning tree has $|V| - 1$ edges, so the rank is $|V| - 1$. <Ref id="fig:graphicMatroid"/> contrasts an independent edge set with a dependent one.
+
+</Revisit>
 
 <Figure id="fig:graphicMatroid" caption="Independence in the graphic matroid. The left edge set is acyclic, so it is independent; the right edge set contains a cycle, so it is dependent. Adding the dashed edge to the left set would create a cycle, taking it out of $\mathcal{I}$.">
   {/* TODO (interactive) — could reuse the existing <Graph/> component, or a small
@@ -591,7 +661,11 @@ We stated the <Ref id="thm:matroidGreedy" altLabel="greedy theorem"/> for _maxim
   _**Interactive figure placeholder.**_ A step-through of Kruskal's algorithm on a weighted graph: edges considered cheapest-first, accepted when they grow the forest and rejected when they would create a cycle, until a spanning tree is complete.
 </Figure>
 
+<Revisit reason="Prim is not the matroid greedy algorithm (it only grows one tree), so this theorem does not explain its correctness.">
+
 We had already shown in <Ref id="thm:prim"/> that <Ref id="algo:prim"/> — another greedy method — solves <Ref id="prob:mst"/>, with a somewhat delicate exchange argument. Matroid theory reveals that this was no fluke specific to Prim's particular rule: the graphic matroid structure is _what makes greedy work at all_, and any greedy that respects it succeeds. The minimum spanning tree is easy for the same fundamental reason that linear algebra has a notion of basis.
+
+</Revisit>
 
 <Remark>
 Matroids also mark a frontier of tractability worth knowing about. Optimizing over the common independent sets of _two_ matroids at once — **matroid intersection** — is still solvable in polynomial time (a beautiful result of Edmonds), and it generalizes bipartite matching among other things. But push to _three_ matroids and the problem becomes $\NP$-hard. Two is easy, three is hard: a clean reminder that the boundary between easy and hard can be razor-thin.

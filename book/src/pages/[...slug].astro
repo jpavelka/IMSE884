@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BookLayout from 'astro-math-book/BookLayout.astro';
-import { SITE_TITLE, SITE_TITLE_SHORT, BASE_PATH } from '../../config.ts';
+import { SITE_TITLE, SITE_TITLE_SHORT, BASE_PATH, PDF_FILENAME } from '../../config.ts';
 
 export async function getStaticPaths() {
   const entries = await getCollection('sample');
@@ -26,6 +26,8 @@ const headingTexts: string[] = remarkPluginFrontmatter.headingTexts ?? [];
   currentChapterId={entry.id}
   bookSlug="sample"
   chapterBase={BASE_PATH}
+  bookPdfHref={`${BASE_PATH}/pdfs/${PDF_FILENAME}`}
+  chapterPdfHref={`${BASE_PATH}/pdfs/chapters/${entry.id}.pdf`}
   pagefind={entry.data.pagefind ?? true}
 >
   <Fragment slot="head">
@@ -34,4 +36,8 @@ const headingTexts: string[] = remarkPluginFrontmatter.headingTexts ?? [];
     <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)" />
   </Fragment>
   <Content />
+  <Fragment slot="footer">
+    © 2026 Jeffrey Pavelka · Licensed under
+    <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license">CC BY-NC 4.0</a>
+  </Fragment>
 </BookLayout>

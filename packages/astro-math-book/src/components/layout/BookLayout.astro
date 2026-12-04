@@ -28,9 +28,14 @@ interface Props {
   portalHref?: string;
   /** Set to false to exclude this page from Pagefind search indexing. Default true. */
   pagefind?: boolean;
+  /** URL of the whole-book PDF. With chapterPdfHref, replaces the print button with a PDF download menu. */
+  bookPdfHref?: string;
+  /** URL of this page's PDF. */
+  chapterPdfHref?: string;
 }
 
-const { title, siteTitle, siteTitleShort, chapter, headings = [], headingTexts = [], currentChapterId, bookSlug, chapterBase, portalHref, pagefind = true } = Astro.props;
+const { title, siteTitle, siteTitleShort, chapter, headings = [], headingTexts = [], currentChapterId, bookSlug, chapterBase, portalHref, pagefind = true, bookPdfHref, chapterPdfHref } = Astro.props;
+const chapterPdfLabel = chapter === undefined ? 'This page' : typeof chapter === 'string' ? 'This appendix' : 'This chapter';
 const base = chapterBase !== undefined ? chapterBase : `/${bookSlug}`;
 const isAppendix = (ch: any) => typeof ch.data.chapter === 'string';
 
@@ -115,13 +120,23 @@ const currentChapterPart = currentChapterId ? partMap.get(currentChapterId) : un
               <button class="font-size-btn font-decrease" aria-label="Decrease font size">A−</button>
               <button class="font-size-btn font-increase" aria-label="Increase font size">A+</button>
               <button class="theme-toggle" aria-label="Toggle theme"></button>
-              <button class="print-btn" aria-label="Print page">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="6 9 6 2 18 2 18 9"/>
-                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-                  <rect x="6" y="14" width="12" height="8"/>
-                </svg>
-              </button>
+              {bookPdfHref && chapterPdfHref ? (
+                <div class="pdf-menu">
+                  <button class="pdf-btn" aria-label="Download PDF" aria-expanded="false" aria-controls="pdf-menu-list">PDF</button>
+                  <ul class="pdf-menu-list" id="pdf-menu-list" hidden>
+                    <li><a href={chapterPdfHref} download>{chapterPdfLabel}</a></li>
+                    <li><a href={bookPdfHref} download>Full book</a></li>
+                  </ul>
+                </div>
+              ) : (
+                <button class="print-btn" aria-label="Print page">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9"/>
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                    <rect x="6" y="14" width="12" height="8"/>
+                  </svg>
+                </button>
+              )}
             </div>
           </div>
 
@@ -235,11 +250,16 @@ const currentChapterPart = currentChapterId ? partMap.get(currentChapterId) : un
         </span>
         <h1 set:html={renderInlineMath(title)} />
         <slot />
+        {Astro.slots.has('footer') && (
+          <footer class="page-footer" data-pagefind-ignore>
+            <slot name="footer" />
+          </footer>
+        )}
       </main>
 
       <!-- Right TOC -->
       <aside class="toc-sidebar" data-pagefind-ignore>
-        <TOC headings={headings} headingTexts={headingTexts} chapter={chapter} />
+        <TOC title={title} headings={headings} headingTexts={headingTexts} chapter={chapter} />
       </aside>
 
     </div>
@@ -269,6 +289,29 @@ const currentChapterPart = currentChapterId ? partMap.get(currentChapterId) : un
         document.querySelectorAll<HTMLButtonElement>('.print-btn').forEach(btn =>
           btn.addEventListener('click', () => window.print())
         );
+      }
+
+      // ── PDF download menu ────────────────────────────────────
+      {
+        const menu = document.querySelector<HTMLElement>('.pdf-menu');
+        const btn = menu?.querySelector<HTMLButtonElement>('.pdf-btn');
+        const list = menu?.querySelector<HTMLElement>('.pdf-menu-list');
+        if (menu && btn && list) {
+          const setOpen = (open: boolean) => {
+            list.hidden = !open;
+            btn.setAttribute('aria-expanded', String(open));
+          };
+          btn.addEventListener('click', () => setOpen(list.hidden));
+          list.addEventListener('click', () => setOpen(false));
+          document.addEventListener('click', e => {
+            if (!menu.contains(e.target as Node)) setOpen(false);
+          });
+          document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape' || list.hidden) return;
+            setOpen(false);
+            btn.focus();
+          });
+        }
       }
 
       // ── Chapter section toggles ──────────────────────────────
@@ -672,7 +715,9 @@ const currentChapterPart = currentChapterId ? partMap.get(currentChapterId) : un
         });
 
         section.appendChild(ol);
-        document.querySelector('.content')?.appendChild(section);
+        // Footnotes go above the page footer (insertBefore(…, null) appends).
+        const content = document.querySelector('.content');
+        content?.insertBefore(section, content.querySelector(':scope > .page-footer'));
       }
 
       function removePrintFootnotes() {

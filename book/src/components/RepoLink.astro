@@ -1,0 +1,17 @@
+---
+import { execSync } from 'node:child_process';
+
+interface Props { path?: string }
+const { path = '' } = Astro.props;
+
+// GitHub Actions sets GITHUB_REPOSITORY ("owner/name"); locally, ask git.
+function repoSlug() {
+  if (process.env.GITHUB_REPOSITORY) return process.env.GITHUB_REPOSITORY;
+  const remote = execSync('git remote get-url origin', { encoding: 'utf8' }).trim();
+  const match = remote.match(/github\.com[:/](.+?)(\.git)?\/?$/); // HTTPS or SSH
+  if (!match) throw new Error('RepoLink: origin is not a GitHub remote');
+  return match[1];
+}
+---
+
+<a href={`https://github.com/${repoSlug()}${path}`}><slot /></a>
