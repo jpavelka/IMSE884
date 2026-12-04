@@ -5,6 +5,7 @@ import { spawn, execSync } from 'child_process';
 import { existsSync } from 'fs';
 import { readdir, mkdir, rm, symlink, readFile, writeFile } from 'fs/promises';
 import { join } from 'path';
+import { stripVTControlCharacters } from 'util';
 import { homedir } from 'os';
 
 const ROOT = process.cwd();  // always the project root when invoked via `npm run`
@@ -298,7 +299,8 @@ function startPreviewServer(): Promise<{ process: ReturnType<typeof spawn>; base
     const onData = (chunk: Buffer) => {
       const text = chunk.toString();
       process.stdout.write(text);
-      const m = text.match(/Local\s+http:\/\/localhost:(\d+)/);
+      // CI turns colour on, which puts escape codes between "Local" and the URL.
+      const m = stripVTControlCharacters(text).match(/Local\s+http:\/\/localhost:(\d+)/);
       if (m) settle(`http://localhost:${m[1]}`);
     };
     server.stdout?.on('data', onData);
