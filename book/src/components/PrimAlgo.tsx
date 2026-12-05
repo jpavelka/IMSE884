@@ -36,6 +36,10 @@ export function PrimAlgo({
     [edges, posMap, nodeRadius, edgeWeightFontSize],
   );
 
+  const edgeLabel = (e: { u: string; v: string }) => `(${[e.u, e.v].sort().join(', ')})`;
+  // From history rather than the T set, so edges are listed in the order added.
+  const treeEdges = history.flatMap(rec => rec.addedEdge ? [edgeLabel(rec.addedEdge)] : []);
+
   const totalWeight = [...T].reduce((sum, k) => {
     const e = edges.find(e => edgeKey(e.u, e.v) === k);
     return sum + (e?.weight ?? 0);
@@ -78,29 +82,36 @@ export function PrimAlgo({
         {statusMsg}
       </div>
 
+      <div style={{ fontSize: '0.82em', textAlign: 'center', maxWidth: `${width}px` }}>
+        <div><em>U</em> = {`{${[...U].sort().join(', ')}}`}</div>
+        <em>T</em> = {treeEdges.length ? `{${treeEdges.join(', ')}}` : '∅'}
+      </div>
+
       <div style={{ overflowX: 'auto', maxWidth: `${width}px`, width: '100%' }}>
         <table style={{ borderCollapse: 'collapse', fontSize: '0.82em', margin: '0 auto' }}>
-          <thead>
-            <tr>
-              <th style={thStyle}>edge added</th>
-              <th style={{ ...thStyle, borderRight: '3px solid var(--text-muted)' }}>weight</th>
-              <th style={thStyle}><em>U</em></th>
-            </tr>
-          </thead>
           <tbody>
-            {history.map((rec, row) => (
-              <tr key={row}>
-                <td style={tdBase}>
-                  {rec.addedEdge
-                    ? `(${[rec.addedEdge.u, rec.addedEdge.v].sort().join(', ')})`
-                    : '—'}
+            <tr>
+              <th style={{ ...thStyle, borderRight: '3px solid var(--text-muted)', whiteSpace: 'nowrap' }}>vertex added</th>
+              {history.map((rec, i) => (
+                <td key={i} style={tdBase}>
+                  {rec.U.find(v => !history[i - 1]?.U.includes(v))}
                 </td>
-                <td style={{ ...tdBase, borderRight: '3px solid var(--text-muted)' }}>
-                  {rec.addedEdge?.weight ?? '—'}
+              ))}
+            </tr>
+            <tr>
+              <th style={{ ...thStyle, borderRight: '3px solid var(--text-muted)', whiteSpace: 'nowrap' }}>edge added</th>
+              {history.map((rec, i) => (
+                <td key={i} style={tdBase}>
+                  {rec.addedEdge ? edgeLabel(rec.addedEdge) : '—'}
                 </td>
-                <td style={tdBase}>{`{${rec.U.join(', ')}}`}</td>
-              </tr>
-            ))}
+              ))}
+            </tr>
+            <tr>
+              <th style={{ ...thStyle, borderRight: '3px solid var(--text-muted)', whiteSpace: 'nowrap' }}>weight added</th>
+              {history.map((rec, i) => (
+                <td key={i} style={tdBase}>{rec.addedEdge?.weight ?? '—'}</td>
+              ))}
+            </tr>
           </tbody>
         </table>
       </div>

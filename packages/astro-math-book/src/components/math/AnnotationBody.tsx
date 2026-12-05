@@ -1,26 +1,7 @@
 import React from 'react';
+import { FootnoteBody } from './FootnoteBody';
 
-const populateScript = `(function(){
-  var body=document.currentScript.previousElementSibling;
-  var row=body.dataset.annotBody;
-  var block=body.closest('.annot-align-block');
-  var panel=block&&block.querySelector('[data-annot-annotation="'+row+'"]');
-  if(panel) panel.innerHTML=body.innerHTML;
-})();`;
-
-export function AnnotationBody({ children, row }: { children?: React.ReactNode; row: number }) {
-  return (
-    <>
-      <div
-        className="annot-align-body-src"
-        data-annot-body={String(row)}
-        data-pagefind-ignore
-        hidden
-        aria-hidden="true"
-      >
-        {children}
-      </div>
-      <script dangerouslySetInnerHTML={{ __html: populateScript }} />
-    </>
-  );
+/** Rich footnote body for an <AnnotatedAlign> row. `number` is injected by the remark plugin. */
+export function AnnotationBody({ children, number }: { children?: React.ReactNode; row: number; number?: number }) {
+  return <FootnoteBody number={number}>{children}</FootnoteBody>;
 }

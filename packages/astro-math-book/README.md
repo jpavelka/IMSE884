@@ -608,7 +608,7 @@ Section numbers are assigned sequentially per chapter in document order, using a
 
 ## Annotated align blocks
 
-`<AnnotatedAlign>` renders a multi-line aligned equation block (like `align*`) where each line can carry an optional annotation revealed by clicking a small **?** button next to the line. Each button toggles only its own annotation, so any number can be open at once.
+`<AnnotatedAlign>` renders a multi-line aligned equation block (like `align*`) where each line can carry an optional annotation. Annotations are numbered in the same sequence as `<Footnote>`. On screen each number is a pill-shaped button next to its line that toggles the annotation open underneath; any number can be open at once. In print and PDF output they appear as ordinary footnotes.
 
 ```mdx
 import { AnnotatedAlign } from 'astro-math-book/components';
@@ -658,7 +658,7 @@ Use `&` to mark the alignment point, exactly as in LaTeX `align*`. Multiple alig
 | `body` | `boolean` | Set to `true` when the row's annotation comes from an `<AnnotationBody>` child |
 | `id` | `string` | Optional anchor id for cross-referencing with `<Ref>` |
 
-If no rows have a `annotation`, the `?` button column is omitted entirely and the block renders as a plain aligned display.
+If no rows have a `annotation`, the number button column is omitted entirely and the block renders as a plain aligned display.
 
 ### Rich annotations (`AnnotationBody`)
 

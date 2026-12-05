@@ -168,6 +168,10 @@ export function remarkEquations({ getRegistryPath } = {}) {
     const citeIds = new Set();
     const footnoteMarkers = [];
     const footnoteBodies = [];
+    let footnoteCount = 0; // shared by <Footnote> and AnnotatedAlign annotations
+    function addMarker(marker) {
+      footnoteMarkers.push({ ...marker, number: ++footnoteCount });
+    }
 
     visit(tree, 'math', (node) => {
       const m = (node.meta ?? '').match(LABEL_RE);
@@ -192,23 +196,23 @@ export function remarkEquations({ getRegistryPath } = {}) {
     // Walk an estree looking for <Footnote> JSX elements embedded in attribute
     // value expressions (e.g. note={<Footnote/>}). Markers are stored as
     // { kind: 'estree', openingElement } so the numbering step can patch them.
-    function walkEstreeForFootnotes(estNode, markers) {
+    function walkEstreeForFootnotes(estNode) {
       if (!estNode || typeof estNode !== 'object') return;
       if (Array.isArray(estNode)) {
-        for (const item of estNode) walkEstreeForFootnotes(item, markers);
+        for (const item of estNode) walkEstreeForFootnotes(item);
         return;
       }
       if (estNode.type === 'JSXElement') {
         const name = estNode.openingElement?.name;
         if (name?.type === 'JSXIdentifier' && name.name === 'Footnote') {
-          markers.push({ kind: 'estree', openingElement: estNode.openingElement });
+          addMarker({ kind: 'estree', openingElement: estNode.openingElement });
           return;
         }
       }
       for (const key of Object.keys(estNode)) {
         if (key === 'loc' || key === 'start' || key === 'end' || key === 'range' || key === 'parent') continue;
         const val = estNode[key];
-        if (val && typeof val === 'object') walkEstreeForFootnotes(val, markers);
+        if (val && typeof val === 'object') walkEstreeForFootnotes(val);
       }
     }
 
@@ -217,12 +221,12 @@ export function remarkEquations({ getRegistryPath } = {}) {
     visit(tree, (node) => {
       if (node.type !== 'mdxJsxFlowElement' && node.type !== 'mdxJsxTextElement') return;
       collectCite(node);
-      if (node.name === 'Footnote') { footnoteMarkers.push({ kind: 'unist', node }); return; }
+      if (node.name === 'Footnote') { addMarker({ kind: 'unist', node }); return; }
       if (node.name === 'FootnoteBody') { footnoteBodies.push(node); return; }
       // Scan attribute value expressions for embedded <Footnote> elements.
       for (const attr of node.attributes ?? []) {
         if (attr.value?.type === 'mdxJsxAttributeValueExpression') {
-          walkEstreeForFootnotes(attr.value.data?.estree, footnoteMarkers);
+          walkEstreeForFootnotes(attr.value.data?.estree);
         }
       }
       if (node.type !== 'mdxJsxFlowElement' || node.name !== 'AnnotatedAlign') return;
@@ -231,11 +235,32 @@ export function remarkEquations({ getRegistryPath } = {}) {
       const rowsExpr = rowsAttr.value?.data?.estree?.body?.[0]?.expression;
       const rows = evalRows(rowsExpr);
       if (!rows) return;
+
       const updated = rows.map(row => {
         if (!row?.id) return row;
         const entry = registry[row.id];
         if (!entry) return row;
         return { ...row, number: String(entry.number), ...(entry.label ? { label: entry.label } : {}) };
+      });
+
+      // Each annotated row is a footnote: it takes the next number in the same
+      // sequence as <Footnote>, and passes it on to its <AnnotationBody>.
+      rowsExpr.elements.forEach((objExpr, i) => {
+        if (!rows[i]) return;
+        const annotated = rows[i].body || objExpr?.properties?.some(
+          p => (p.key?.name ?? p.key?.value) === 'annotation',
+        );
+        if (!annotated) return;
+        const n = ++footnoteCount;
+        injectPropLiteral(objExpr, 'fnNumber', n);
+        rows[i].fnNumber = n;   // rows are re-serialised from these objects when
+        updated[i].fnNumber = n; // every prop is a literal
+        visit(node, (child) => {
+          if (child.name !== 'AnnotationBody') return;
+          const rowAttr = child.attributes?.find(a => a.name === 'row');
+          const row = Number(rowAttr?.value?.value ?? rowAttr?.value);
+          if (row === i) child.attributes.push(exprAttr('number', n));
+        });
       });
       annotAligns.push({ node, rows, updated, rowsExpr });
     });
@@ -274,7 +299,7 @@ export function remarkEquations({ getRegistryPath } = {}) {
 
     // Assign display numbers to markers in document order.
     for (let i = 0; i < footnoteMarkers.length; i++) {
-      setNumber(footnoteMarkers[i], i + 1);
+      setNumber(footnoteMarkers[i], footnoteMarkers[i].number);
     }
 
     // Build id→number map from markers, and collect the numbers of un-id'd markers.
@@ -282,8 +307,8 @@ export function remarkEquations({ getRegistryPath } = {}) {
     const unidMarkerNumbers = [];
     for (let i = 0; i < footnoteMarkers.length; i++) {
       const id = getAttrId(footnoteMarkers[i]);
-      if (id) fnIdToNumber.set(id, i + 1);
-      else unidMarkerNumbers.push(i + 1);
+      if (id) fnIdToNumber.set(id, footnoteMarkers[i].number);
+      else unidMarkerNumbers.push(footnoteMarkers[i].number);
     }
 
     // Assign numbers to bodies: id-matched first, then positional for un-id'd.

@@ -148,7 +148,7 @@
   scroll-margin-top: 4rem;
 }
 
-.annot-align-block.has-open-ref-tooltip {
+.annot-align-block:has(.ref:hover, .ref--tooltip-detached, .ref--hover-linger) {
   overflow: visible;
 }
 
@@ -190,37 +190,56 @@
   background: var(--bg);
 }
 
-.annot-align-toggle-cell {
+.annot-align-fn-cell {
   display: flex;
   align-items: center;
-  padding-left: 0.5rem;
+  padding-left: 0.9rem;
   position: sticky;
   right: var(--annot-num-w, 0px);
   background: var(--bg);
 }
 
-.annot-align-btn {
-  width: 1.1em;
-  height: 1.1em;
-  border-radius: 50%;
-  border: 1px solid currentColor;
-  background: none;
-  color: var(--text-muted, #888);
-  font-size: 0.72em;
-  cursor: pointer;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: background 0.15s, color 0.15s;
-  font-family: inherit;
-}
+/* On screen the number is a pill-shaped toggle, to set it apart from hover
+   footnotes. In print it is styled as a plain footnote marker. */
+@media screen {
+  .annot-align-btn.footnote-marker {
+    font-size: 0.62em;
+    vertical-align: baseline;
+    position: relative;
+    top: -0.5em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.6em;
+    height: 1.45em;
+    padding: 0 0.35em;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: none;
+    color: var(--text-muted);
+    font-family: inherit;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
 
-.annot-align-btn:hover,
-.annot-align-btn--open {
-  background: var(--text-muted, #888);
-  color: var(--bg, #fff);
+  /* Sit the number in the middle of the pill rather than raised */
+  .annot-align-btn.footnote-marker sup {
+    position: static;
+    font-size: 1em;
+    vertical-align: baseline;
+  }
+
+  /* Brackets are for the printed footnote marker only */
+  .annot-align-bracket {
+    display: none;
+  }
+
+  .annot-align-btn.footnote-marker:hover,
+  .annot-align-btn.footnote-marker.annot-align-btn--open {
+    background: var(--text-muted);
+    color: var(--bg);
+  }
 }
 
 .annot-align-annotation {
@@ -236,9 +255,12 @@
   overflow-wrap: break-word;
 }
 
+.annot-align-annotation[hidden] {
+  display: none;
+}
+
 /* Rich annotations (<AnnotationBody>) contain block elements whose outer margins
-   would add to the panel padding. Strip them so the vertical spacing matches
-   string annotations. Astro may wrap the content in <astro-static-slot>. */
+   would add to the panel padding. Astro may wrap them in <astro-static-slot>. */
 .annot-align-annotation > :first-child,
 .annot-align-annotation > astro-static-slot > :first-child {
   margin-top: 0;

@@ -788,7 +788,8 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
       const _printRestorations: Array<() => void> = [];
 
       function buildPrintFootnotes() {
-        const bodies = Array.from(document.querySelectorAll<HTMLElement>('.footnote-body'));
+        const bodies = Array.from(document.querySelectorAll<HTMLElement>('.footnote-body'))
+          .sort((a, b) => Number(a.dataset.fnBody) - Number(b.dataset.fnBody));
         if (bodies.length === 0) return;
 
         const section = document.createElement('section');
@@ -808,6 +809,8 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
           // re-serialize via innerHTML. Removing tooltips first avoids that entirely.
           const clone = body.cloneNode(true) as HTMLElement;
           clone.querySelectorAll('.ref-tooltip').forEach(el => el.remove());
+          // Unwrap Astro's slot wrapper so the back link joins the last paragraph.
+          clone.querySelectorAll('astro-static-slot').forEach(el => el.replaceWith(...el.childNodes));
           li.innerHTML = clone.innerHTML.trim();
           const back = document.createElement('a');
           back.href = `#fn-ref-${n}`;

@@ -2,14 +2,16 @@ import React from 'react';
 import katex from 'katex';
 import { katexMacros } from 'virtual:astro-math-book/katex-macros';
 import { renderAnnotationText } from './renderInlineMath';
+import { FootnoteBody } from './FootnoteBody';
 
 export interface AlignRow {
   math: string;              // row content; use & as alignment separator (same as LaTeX align*)
-  annotation?: string | React.ReactNode; // optional annotation; supports $...$ inline math, [ref:id] cross-references, or any JSX
+  annotation?: string | React.ReactNode; // optional footnote on the row; supports $...$ inline math, [ref:id] cross-references, or any JSX
   body?: boolean;            // set true when annotation content comes from an <AnnotationBody row={i}> child
   id?: string;               // optional HTML anchor id for cross-referencing
   number?: string | number;  // injected automatically by the remark plugin; can be overridden
   label?: string;            // custom label shown instead of number (e.g. "★")
+  fnNumber?: number;         // footnote number of the annotation, injected by the remark plugin
 }
 
 function renderSeg(src: string, continuation = false): string {
@@ -24,21 +26,23 @@ function renderSeg(src: string, continuation = false): string {
   });
 }
 
-// Runs inline after the block renders; no React hydration needed.
+// Runs inline after the footnote bodies; no React hydration needed. Each body is
+// copied into the panel under its row, which the row's number button toggles.
 const toggleScript = `(function(){
   var b=document.currentScript.previousElementSibling;
+  while(b&&!b.classList.contains('annot-align-block')) b=b.previousElementSibling;
+  if(!b) return;
   b.querySelectorAll('[data-annot-toggle]').forEach(function(btn){
-    var panel=b.querySelector('[data-annot-annotation="'+btn.dataset.annotToggle+'"]');
+    var n=btn.dataset.annotToggle;
+    var panel=b.querySelector('[data-annot-annotation="'+n+'"]');
+    var body=document.querySelector('[data-fn-body="'+n+'"]');
+    if(!panel||!body) return;
+    panel.innerHTML=body.innerHTML;
     btn.addEventListener('click',function(){
-      if(!panel) return;
       var open=btn.classList.toggle('annot-align-btn--open');
-      panel.style.display=open?'':'none';
-      btn.setAttribute('aria-label',open?'Hide annotation':'Show annotation');
+      panel.hidden=!open;
+      btn.setAttribute('aria-expanded',String(open));
     });
-  });
-  b.querySelectorAll('.annot-align-annotation .ref').forEach(function(ref){
-    ref.addEventListener('mouseenter',function(){ b.classList.add('has-open-ref-tooltip'); });
-    ref.addEventListener('mouseleave',function(){ b.classList.remove('has-open-ref-tooltip'); });
   });
 })();`;
 
@@ -47,15 +51,15 @@ export function AnnotatedAlign({ id, rows = [], children }: { id?: string; rows?
   const hasAnnotations = rows.some(r => r.annotation || r.body);
   const hasNumbers = rows.some(r => r.number != null || r.label != null);
 
-  // Layout: [1fr] [math cols…] [toggle?] [1fr] [number?]
+  // Layout: [1fr] [math cols…] [footnote?] [1fr] [number?]
   // The two 1fr spacers center the math content; number is pinned at the right edge.
-  const toggleColIdx = maxCols + 2;
+  const fnColIdx = maxCols + 2;
   const numberColIdx = maxCols + (hasAnnotations ? 1 : 0) + 3;
 
   const colTemplate = [
     '1fr',
     ...Array.from({ length: maxCols }, () => 'max-content'),
-    ...(hasAnnotations ? ['1.5rem'] : []),
+    ...(hasAnnotations ? ['max-content'] : []),
     '1fr',
     ...(hasNumbers ? ['3.5rem'] : []),
   ].join(' ');
@@ -92,18 +96,27 @@ export function AnnotatedAlign({ id, rows = [], children }: { id?: string; rows?
 
                 {hasAnnotations && (
                   <span
-                    className="annot-align-toggle-cell"
-                    style={{ gridRow: mathRow, gridColumn: toggleColIdx }}
+                    className="annot-align-fn-cell"
+                    style={{ gridRow: mathRow, gridColumn: fnColIdx }}
                   >
                     {(row.annotation || row.body) && (
-                      <button
-                        className="annot-align-btn"
-                        data-annot-toggle={ri}
-                        type="button"
-                        aria-label="Show annotation"
-                      >
-                        ?
-                      </button>
+                      // The id and footnote-marker class let the print script
+                      // turn this button into an ordinary footnote link.
+                      <span id={`fn-ref-${row.fnNumber}`}>
+                        <button
+                          className="footnote-marker annot-align-btn"
+                          data-annot-toggle={row.fnNumber}
+                          type="button"
+                          aria-expanded="false"
+                          aria-label={`Annotation ${row.fnNumber}`}
+                        >
+                          <sup>
+                            <span className="annot-align-bracket">[</span>
+                            {row.fnNumber}
+                            <span className="annot-align-bracket">]</span>
+                          </sup>
+                        </button>
+                      </span>
                     )}
                   </span>
                 )}
@@ -119,31 +132,13 @@ export function AnnotatedAlign({ id, rows = [], children }: { id?: string; rows?
                   </span>
                 )}
 
-                {hasAnnotations && (row.annotation != null || row.body) && (
-                  row.annotation != null ? (
-                    typeof row.annotation === 'string' ? (
-                      <span
-                        className="annot-align-annotation"
-                        data-annot-annotation={ri}
-                        style={{ display: 'none', gridRow: annotRow, gridColumn: '1 / -1' }}
-                        dangerouslySetInnerHTML={{ __html: renderAnnotationText(row.annotation) }}
-                      />
-                    ) : (
-                      <span
-                        className="annot-align-annotation"
-                        data-annot-annotation={ri}
-                        style={{ display: 'none', gridRow: annotRow, gridColumn: '1 / -1' }}
-                      >
-                        {row.annotation}
-                      </span>
-                    )
-                  ) : (
-                    <span
-                      className="annot-align-annotation"
-                      data-annot-annotation={ri}
-                      style={{ display: 'none', gridRow: annotRow, gridColumn: '1 / -1' }}
-                    />
-                  )
+                {(row.annotation || row.body) && (
+                  <span
+                    className="annot-align-annotation"
+                    data-annot-annotation={row.fnNumber}
+                    style={{ gridRow: annotRow, gridColumn: '1 / -1' }}
+                    hidden
+                  />
                 )}
               </React.Fragment>
             );
@@ -151,6 +146,13 @@ export function AnnotatedAlign({ id, rows = [], children }: { id?: string; rows?
         </div>
         {children}
       </div>
+      {rows.map((row, ri) => row.annotation != null && (
+        <FootnoteBody key={ri} number={row.fnNumber}>
+          {typeof row.annotation === 'string'
+            ? <span dangerouslySetInnerHTML={{ __html: renderAnnotationText(row.annotation) }} />
+            : <span>{row.annotation}</span>}
+        </FootnoteBody>
+      ))}
       {hasAnnotations && (
         <script dangerouslySetInnerHTML={{ __html: toggleScript }} />
       )}

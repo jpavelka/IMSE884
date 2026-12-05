@@ -8,6 +8,7 @@ import { Theorem, Definition, Proof, Ref, Figure, Cite, Footnote, FootnoteBody, 
 import { Graph } from '@/components/Graph';
 import { DijkstraAlgo } from '@/components/DijkstraAlgo';
 import { PrimAlgo } from '@/components/PrimAlgo';
+import { PrimExchangeFigure } from '@/components/PrimExchangeFigure';
 import { KnapsackDPAlgo } from '@/components/KnapsackDPAlgo';
 import { TraversalAlgo } from '@/components/TraversalAlgo';
 import { TSP2Approx } from '@/components/TSP2Approx';
@@ -234,8 +235,6 @@ There are $n$ people available to carry out $n$ jobs. Each person is assigned to
     ]}
   />
 </Figure>
-<Revisit reason="return to this as an example where greedy doesn't work">
-</Revisit>
 
 An example where this might come up: Suppose a ride-hailing app has recently received four ride requests, and there are currently five drivers in the area that can pick them up. The app may decide to assign drivers to riders (with the fifth driver "assigned" to do nothing) by pairing them up in a way that minimizes the sum of distances the drivers travel to pick up their riders.
 
@@ -602,7 +601,7 @@ And... that's it! Seems too simple, doesn't it? Just pick the lowest-cost edge t
 
 Ready to see it in action? Go ahead and work through some examples in <Ref id="fig:primExample"/>.
 
-<Figure id="fig:primExample" caption="Stepping through an example of Prim's algorithm. The blue nodes and edges form the current set U and tree, respectively.">
+<Figure id="fig:primExample" caption={<>Stepping through random examples of <Ref id="algo:prim"/>.</>}>
   <PrintFallback interactiveNote />
   <PrimAlgo client:only="react" density={1.5}/>
 </Figure>
@@ -614,24 +613,33 @@ Now let's prove the correctness of <Ref id="algo:prim"/>. Note that this proof m
 </Theorem>
 
 <Proof>
-We will show by induction that at any point in the algorithm, the tree $T$ that we build is a subset of some minimum spanning tree of $G$. Since the algorithm terminates with $T$ itself being a spanning tree, this will complete the proof. Note that since we start with $T=\emptyset$, this hypothesis is trivially true in the base case<Footnote/>.
+We will show by <Ref id="def:induction" altLabel="induction"/> that at any point in the algorithm, the tree $T$ that we build is a subset of some minimum spanning tree of $G$. Since the algorithm terminates with $T$ itself being a spanning tree, this will complete the proof. Note that since we start with $T=\emptyset$, this hypothesis is trivially true in the base case<Footnote/>.
 
 For the inductive step, suppose we are at some point in the algorithm having $T$ as a subset of some minimum spanning tree $M$. Let $e$ be the edge identified during <Ref id="algoStep:primEdgeSelect" short/> of the algorithm. We need to show that $T\cup\lbrace e\rbrace$ is also the subset of some minimum spanning tree of $G$.
 
-If $e\in M$ then we are done, so suppose $e\not\in M$. By <Ref id="thm:newSpanningTree"/>, if we add $e$ to $M$ we create a cycle $C$. Since $e$ comes from <Ref id="algoStep:primEdgeSelect" short/> of the algorithm, one end of $e$ is in $U$ while the other is in $V\setminus U$. Since $C$ is a cycle, if we follow around it we must return to $U$ at some point. Therefore there must be some other edge $e'\in C$ which also has one end in $V\setminus U$ and the other in $U$.
+If $e\in M$ then we are done, so suppose $e\not\in M$. By <Ref id="thm:newSpanningTree"/>, if we add $e$ to $M$ we create a <Ref id="def:cycle" altLabel="cycle"/> $C$. Since $e$ comes from <Ref id="algoStep:primEdgeSelect" short/> of the algorithm, one end of $e$ is in $U$ while the other is in $V\setminus U$. Since $C$ is a cycle, if we follow around it we must return to $U$ at some point. Therefore there must be some other edge $e'\in C$ which also has one end in $V\setminus U$ and the other in $U$<Footnote/>.
 
-Now consider the set of edges $M'=(M\setminus\lbrace e\rbrace)\cup\lbrace e'\rbrace$. Also by <Ref id="thm:newSpanningTree"/>, $M'$ is a spanning tree. Furthermore, $M$ and $M'$ are both spanning trees, with the only differences being that $M$ contains $e'$ while $M'$ contains $e$. Since both edges have one end in $U$ and one end in $V\setminus U$, the fact that $e$ was selected by the algorithm implies $c_e\leq c_{e'}$. Thus $M'$ has cost no greater than the cost of $M$, i.e. $M'$ is also a minimum spanning tree. Further, by construction $T\cup\{e\}$ is a subset of $M'$ as required.
+Now consider the set of edges $M'=(M\setminus\lbrace e'\rbrace)\cup\lbrace e\rbrace$ (See <Ref id="fig:primExchange"/> for an illustration). By <Ref id="thm:newSpanningTree"/> (again), $M'$ is a spanning tree. Furthermore, $M$ and $M'$ are both spanning trees, with the only differences being that $M$ contains $e'$ while $M'$ contains $e$. Since both edges have one end in $U$ and one end in $V\setminus U$, the fact that $e$ was selected by the algorithm implies $c_e\leq c_{e'}$. Thus $M'$ has cost no greater than the cost of $M$, i.e. $M'$ is also a minimum spanning tree. Further, $e'\not\in T$, since every edge in $T$ has both ends in $U$. So removing $e'$ keeps all of $T$, and $T\cup\lbrace e\rbrace$ is a subset of $M'$ (a minimum spanning tree) as required.
+
+<Figure id="fig:primExchange" caption={<>The exchange argument in the proof of <Ref id="thm:prim"/>. The blue edges are $T$, the highligthed edges are the rest of $M$, and the shaded region is $U$. Dashed edges are not in the tree shown. On the left, $e$ is not in $M$: adding it to the highlighted path in $M$ creates the cycle $C$. Removing $e'$ breaks the cycle, leaving the spanning tree $M'$ (right).</>}>
+  <PrimExchangeFigure />
+</Figure>
 </Proof>
 
 <FootnoteBody>
 By definition, the empty set is a subset of any other set.
 </FootnoteBody>
+<FootnoteBody>
+Spelling out this logic a bit more: Say we're traveling along the cycle and traverse $e$ such that we leave $v\in V\setminus U$ and enter $u\in U$. Traveling along the cycle will eventually bring us back to $u$, i.e. there was some edge that led us out of $V\setminus U$ and back into $U$. Check <Ref id="fig:primExchange"/> for a visual aid.
+</FootnoteBody>
 
-<Ref id="algo:prim"/> is an example of what is called a _greedy algorithm_, which means that it makes a locally-optimal decision at each step. In this case, the algorithm selects the lowest-cost edge that keeps the edges of $T$ as a tree. There is no thought to the future, or to whether we may need to undo any short-sighted decisions made in earlier steps. The algorithm just goes along greedily selecting the smallest edges possible.
+<Ref id="algo:prim"/> is an example of what is called a _greedy algorithm_.
 
 <Definition id="def:greedyAlgorithm" title="Greedy Algorithm">
 An algorithm that proceeds by making a locally-optimal decision at each step.
 </Definition>
+
+In this case, the algorithm selects the lowest-cost edge that keeps the edges of $T$ as a tree. There is no thought to the future, or to whether we may need to undo any short-sighted decisions made in earlier steps. The algorithm just goes along greedily selecting the smallest edges possible.
 
 It should be clear that a greedy algorithm will not work for every kind of optimization problem. We could take <Ref id="prob:shortestPath"/> as an example. Maybe our "greedy" process for that problem would be to start with vertex $s$, add the lowest-cost edge out of $s$, then keep adding lowest-cost edges until we find our way to $t$.
 
@@ -668,17 +676,19 @@ In fact, the greedy heuristic we just outlined may fail to find any $s$-$t$ path
   />
 </Figure>
 
-So we know greedy algorithms do not work for all <Ref id="prob:combOpt"/>s. Is there a way to tell when a problem can be solved by a greedy algorithm? It turns out that <Ref id="prob:combOpt"/> theory _does_ have something to tell us about which problems greedy algorithms can and can't solve. We'll return to that topic later in the class.
+We've also already seen an instance where greed doesn't pay off: the <Ref id="prob:assignment"/> instance in <Ref id="fig:assignmentExample"/>. A natural greedy approach would be to repeatedly assign the lowest-cost person-job pair among those people and jobs still unassigned. That gives $A\rightarrow 2$ (cost 1), then $B\rightarrow 1$ (cost 2), at which point $C$ has no choice but to take job $3$ (cost 9). The total cost is 12, while the optimal assignment costs only 11. That cheap first choice took job $2$ away from $C$, who needed it much more than $A$ did.
+
+So we know greedy algorithms do not work for all <Ref id="prob:combOpt"/>s. Is there a way to tell when a problem _can_ be solved by a greedy algorithm? It turns out that <Ref id="prob:combOpt"/> theory _does_ have something to tell us about which problems greedy algorithms can and can't solve. We'll return to that topic later in the class (jump to <Ref id="sec:matroids"/> if you're curious).
 
 ### Knapsack DP algorithm {/* sec:knapsackDP */}
 
-Let's turn our attention now to <Ref id="prob:knapsack"/>, a simple-looking but deceptively complicated problem. It turns out that a greedy algorithm (iteratively taking the highest-value item that won't put you over the weight limit $b$) will not work for this problem<Footnote/>. You might want to try something slightly more complicated, like ordering the items by their "value to weight" ratio $v_j/w_j$ and taking items with the best ratio. But that won't do it either.
+Let's turn our attention now to <Ref id="prob:knapsack"/>, a simple-looking but deceptively complicated problem. It turns out that a greedy algorithm (iteratively taking the highest-value item that won't put you over the weight limit $b$) will not work for this problem<Footnote/>. You might want to try something slightly more complicated, like calculating each item's "value to weight" ratio $v_j/w_j$ and taking ones with the best ratio. But that won't do it either.
 
 <FootnoteBody>
 It's not too hard to create an example that proves greedy doesn't work. See if you can come up with one yourself!
 </FootnoteBody>
 
-What does work? The method we will discuss uses a common algorithmic technique known as dynamic programming, a particular approach to solving problems that requires a recursive breaking down of the problems into simpler subproblems<Footnote/>. We've actually already seen an example of dynamic programming in <Ref id="algo:dijkstra"/>. Adding a second example should help you see how the technique can work generally.
+What does work? The algorithm we present uses a common algorithmic technique known as dynamic programming, an approach that requires recursively breaking down the problem into simpler subproblems<Footnote/>. We've actually already seen an example of dynamic programming in <Ref id="algo:dijkstra"/>. Adding a second example should help you see how the technique can work generally.
 
 <FootnoteBody>
 If you're familiar with operations research already, you may find the name _dynamic programming_ a little confusing. Other similarly-named concepts in the field (linear programming, integer programming) are classes of _problems_ to be solved, in contrast to dynamic programming which is a class of _algorithms_ for solving problems.
@@ -788,7 +798,7 @@ We've already discussed why this algorithm works in our discussions on <Ref id="
 </Theorem>
 
 <Proof>
-The key to this proof is to show the correctness of the recursive equation <Ref id="eq:knapsackRecursion"/>, which we will prove by induction. For the base case of $b=0$, since by definition of <Ref id="prob:knapsack"/> we have $w_r>0$ for all $r\in J$, it is clear that $f_r(0)=0$ for any $r\in J$, which satisfies <Ref id="eq:knapsackRecursion"/>.
+The key to this proof is to show the correctness of the recursive equation <Ref id="eq:knapsackRecursion"/>, which we will prove by <Ref id="def:induction" altLabel="induction"/>. For the base case of $b=0$, since by definition of <Ref id="prob:knapsack"/> we have $w_r>0$ for all $r\in J$, it is clear that $f_r(0)=0$ for any $r\in J$, which satisfies <Ref id="eq:knapsackRecursion"/>.
 
 For the inductive step, suppose we have some $s$ with $0<s\leq b$ and $r\in J$. It is clear that the solution to $P_r(s)$ either includes item $r$ or it does not. If item $r$ is not included, then the optimal solution to $P_r(s)$ is a subset of $\{1,\cdots,r-1\}$, meaning the solution value is $f_{r-1}(s)$.
 
