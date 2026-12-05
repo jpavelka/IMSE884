@@ -1,4 +1,4 @@
-import { useState, useMemo, useId, useRef, useEffect } from 'react';
+import { Fragment, useState, useMemo, useId, useRef, useEffect } from 'react';
 
 import {
   type Node, type Edge,
@@ -62,12 +62,15 @@ function makeInitSnapshot(nodes: Node[], source: string): Snapshot {
   };
 }
 
+// Math symbols (vertex names, u, d, p, ...) are set in italics.
+const m = (symbol: string) => <em>{symbol}</em>;
+
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 
 const thStyle: React.CSSProperties = {
   border: '1px solid var(--border)',
-  padding: '3px 10px',
+  padding: '3px 4px',
   textAlign: 'center',
   fontWeight: 600,
   background: 'color-mix(in srgb, currentColor 6%, var(--bg))',
@@ -75,7 +78,7 @@ const thStyle: React.CSSProperties = {
 
 const tdBase: React.CSSProperties = {
   border: '1px solid var(--border)',
-  padding: '3px 10px',
+  padding: '3px 4px',
   textAlign: 'center',
   whiteSpace: 'nowrap',
 };
@@ -139,10 +142,17 @@ export function DijkstraAlgo({
   const pMap = history[history.length - 1].p;
   const displayD = phase === 'update-edges' ? workingD : dMap;
   const displayP = phase === 'update-edges' ? workingP : pMap;
+  // The in-progress iteration gets its own row, filled in as the user makes selections.
+  const tableRows: IterRecord[] = phase === 'update-edges'
+    ? [...history, { u: currentU, d: workingD, p: workingP }]
+    : history;
+  // The row in which each vertex was selected to leave U; its cells below that row are faded.
+  const exitRow = new Map<string, number>();
+  tableRows.forEach((rec, row) => { if (rec.u) exitRow.set(rec.u, row); });
 
   // ── Toast ─────────────────────────────────────────────────────────────────
 
-  const [toast, setToast] = useState<{ msg: string; key: number } | null>(null);
+  const [toast, setToast] = useState<{ msg: React.ReactNode; key: number } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
   const [transitioning, setTransitioning] = useState(false);
   const transitionTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -155,7 +165,7 @@ export function DijkstraAlgo({
     if (wrongTimer.current) clearTimeout(wrongTimer.current);
   }, []);
 
-  function showToast(msg: string) {
+  function showToast(msg: React.ReactNode) {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(t => ({ msg, key: (t?.key ?? 0) + 1 }));
     toastTimer.current = setTimeout(() => setToast(null), 2500);
@@ -222,19 +232,19 @@ export function DijkstraAlgo({
       workingP: new Map(pMap),
       pathBuilt: [],
       pathCurrent: null,
-      history: [...history], // committed only after updates-done
+      history: [...history], // this iteration's record is committed after updates-done
     });
   }
 
   function handleSelectU(nodeId: string) {
-    if (!U.has(nodeId)) { flashWrong(nodeId); showToast(`${nodeId} has already been explored`); return; }
+    if (!U.has(nodeId)) { flashWrong(nodeId); showToast(<>{m(nodeId)} has already been explored</>); return; }
     const finiteU = [...U].filter(v => dMap.get(v)! < Infinity);
     if (finiteU.length === 0) return;
     const minD = Math.min(...finiteU.map(v => dMap.get(v)!));
-    if (dMap.get(nodeId)! === Infinity) { flashWrong(nodeId); showToast(`d(${nodeId}) = ∞ — not yet reachable`); return; }
+    if (dMap.get(nodeId)! === Infinity) { flashWrong(nodeId); showToast(<>{m('d')}({m(nodeId)}) = ∞ — not yet reachable</>); return; }
     if (dMap.get(nodeId)! > minD) {
       flashWrong(nodeId);
-      showToast(`d(${nodeId}) = ${dMap.get(nodeId)}, which is not the minimum d(v) among unexplored vertices`);
+      showToast(<>{m('d')}({m(nodeId)}) = {dMap.get(nodeId)}, which is not the minimum {m('d')}({m('v')}) among unexplored vertices</>);
       return;
     }
     applySelectU(nodeId);
@@ -243,15 +253,15 @@ export function DijkstraAlgo({
   // ── Phase 2: identify edge updates ───────────────────────────────────────
 
   function handleEdgeUpdate(nodeId: string) {
-    if (!U.has(nodeId)) { flashWrong(nodeId); showToast(`${nodeId} has already been explored`); return; }
+    if (!U.has(nodeId)) { flashWrong(nodeId); showToast(<>{m(nodeId)} has already been explored</>); return; }
     const edge = edges.find(e => e.from === currentU && e.to === nodeId);
-    if (!edge) { flashWrong(nodeId); showToast(`${nodeId} is not adjacent to ${currentU}`); return; }
-    if (identifiedUpdates.has(nodeId)) { flashWrong(nodeId); showToast(`${nodeId} has already been updated this round`); return; }
+    if (!edge) { flashWrong(nodeId); showToast(<>{m(nodeId)} is not adjacent to {m(currentU!)}</>); return; }
+    if (identifiedUpdates.has(nodeId)) { flashWrong(nodeId); showToast(<>{m(nodeId)} has already been updated this round</>); return; }
     const dPrime = workingD.get(currentU!)! + edge.weight;
     const dv = workingD.get(nodeId)!;
     if (dPrime >= dv) {
       flashWrong(nodeId);
-      showToast(`d(${currentU}) + c(${currentU},${nodeId}) = ${dPrime} ≥ d(${nodeId}) = ${dv === Infinity ? '∞' : dv}`);
+      showToast(<>{m('d')}({m(currentU!)}) + {m('c')}({m(currentU!)}, {m(nodeId)}) = {dPrime} ≥ {m('d')}({m(nodeId)}) = {dv === Infinity ? '∞' : dv}</>);
       return;
     }
     const newWorkingD = new Map(workingD); newWorkingD.set(nodeId, dPrime);
@@ -306,13 +316,13 @@ export function DijkstraAlgo({
     if (pathBuilt.includes(nodeId)) {
       flashWrong(nodeId);
       showToast(nodeId === pathCurrent
-        ? `${nodeId} is already the current vertex — click its predecessor`
-        : `${nodeId} is already in the path`);
+        ? <>{m(nodeId)} is already the current vertex — click its predecessor</>
+        : <>{m(nodeId)} is already in the path</>);
       return;
     }
     if (nodeId !== pMap.get(pathCurrent!)) {
       flashWrong(nodeId);
-      showToast(`${nodeId} is not the predecessor of ${pathCurrent}`);
+      showToast(<>{m(nodeId)} is not the predecessor of {m(pathCurrent!)}</>);
       return;
     }
     applyPathBuild(nodeId);
@@ -446,17 +456,21 @@ export function DijkstraAlgo({
   const statusMsg = (() => {
     if (phase === 'done') {
       return pathBuilt.length > 0
-        ? `Shortest ${source}–${target} path: ${pathBuilt.join(' → ')} (distance ${dMap.get(target)})`
-        : `No ${source}–${target} path exists.`;
+        ? <>
+            Shortest {m(source)}–{m(target)} path:{' '}
+            {pathBuilt.map((v, i) => <Fragment key={v}>{i > 0 && ' → '}{m(v)}</Fragment>)}
+            {' '}(distance {dMap.get(target)})
+          </>
+        : <>No {m(source)}–{m(target)} path exists.</>;
     }
     if (phase === 'build-path')
-      return `Click the predecessor of ${pathCurrent} to extend the path back toward ${source}.`;
+      return <>Click the predecessor of {m(pathCurrent!)} to extend the path back toward {m(source)}.</>;
     if (phase === 'update-edges') {
       return updateSet.size === 0
-        ? `No distance updates from ${currentU}. Click 'Updates done' to continue.`
-        : `Click neighbors of ${currentU} in U whose d(v) would improve. Click 'Updates done' when finished.`;
+        ? <>No distance updates from {m(currentU!)}. Click 'Updates done' to continue.</>
+        : <>Click neighbors of {m(currentU!)} in {m('U')} whose {m('d')}({m('v')}) would improve. Click 'Updates done' when finished.</>;
     }
-    return `Select the next u (the vertex in U with the minimum d(v)).`;
+    return <>Select the next {m('u')} (the vertex in {m('U')} with the minimum {m('d')}({m('v')})).</>;
   })();
 
   const canPrev = stepIndex > 0;
@@ -645,33 +659,59 @@ export function DijkstraAlgo({
         {statusMsg}
       </div>
 
+      {/* Unexplored set */}
+      <div style={{ fontSize: '0.9em', textAlign: 'center' }}>
+        <em>U</em> = {'{'}
+        {nodes.filter(n => U.has(n.id)).map((n, i) => (
+          <Fragment key={n.id}>{i > 0 && ', '}<em>{n.id}</em></Fragment>
+        ))}
+        {'}'}
+      </div>
+
       {/* Tracking table */}
       <div style={{ overflowX: 'auto', maxWidth: `${width}px`, width: '100%' }}>
         <table style={{ borderCollapse: 'collapse', fontSize: '0.82em', margin: '0 auto' }}>
           <thead>
             <tr>
-              <th style={{ ...thStyle, borderRight: '3px solid var(--text-muted)' }}><em>u</em></th>
-              {nodes.map(n => <th key={n.id} style={thStyle}>{n.id}</th>)}
+              <th rowSpan={2} style={{ ...thStyle, padding: '3px 10px', verticalAlign: 'bottom', borderRight: '3px solid var(--text-muted)' }}><em>u</em></th>
+              <th colSpan={nodes.length} style={thStyle}>
+                <em>d</em>(<em>v</em>), <em>p</em>(<em>v</em>)
+              </th>
+            </tr>
+            <tr>
+              {/* The inner min width fits the widest "d, p" entry, so columns don't resize as values change. */}
+              {nodes.map(n => (
+                <th key={n.id} style={thStyle}>
+                  <div style={{ minWidth: '3em' }}>{m(n.id)}</div>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {history.map((rec, row) => (
+            {tableRows.map((rec, row) => (
               <tr key={row}>
-                <td style={{ ...tdBase, fontStyle: 'italic', borderRight: '3px solid var(--text-muted)' }}>{rec.u ?? '—'}</td>
+                <td style={{ ...tdBase, padding: '3px 10px', borderRight: '3px solid var(--text-muted)' }}>{rec.u ? m(rec.u) : '—'}</td>
                 {nodes.map(n => {
+                  const left = exitRow.get(n.id) ?? Infinity;
+                  const gone = row > left;
+                  const leaving = row === left;
                   const dv = rec.d.get(n.id)!;
                   const pv = rec.p.get(n.id) ?? null;
                   const changed = row > 0 && (
-                    history[row - 1].d.get(n.id) !== dv ||
-                    history[row - 1].p.get(n.id) !== pv
+                    tableRows[row - 1].d.get(n.id) !== dv ||
+                    tableRows[row - 1].p.get(n.id) !== pv
                   );
                   return (
                     <td key={n.id} style={{
                       ...tdBase,
                       fontWeight: changed ? 700 : 400,
-                      background: changed ? 'rgba(37,99,235,0.08)' : undefined,
+                      background: leaving ? 'rgba(245,158,11,0.3)'
+                        : changed ? 'rgba(37,99,235,0.08)' : undefined,
                     }}>
-                      {fmtD(dv)}, {fmtP(pv)}
+                      {/* Fade the text only, so the cell borders stay at full strength. */}
+                      <span style={{ opacity: gone ? 0.35 : 1 }}>
+                        {fmtD(dv)}, {pv ? m(pv) : fmtP(pv)}
+                      </span>
                     </td>
                   );
                 })}

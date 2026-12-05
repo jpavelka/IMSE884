@@ -391,12 +391,12 @@ When `for` is provided, the proof block is labeled "Proof of Theorem 2.3" and a 
 
 ## Equations
 
-Label display math blocks with `{#id}` after the closing `$$`:
+Label display math blocks with `{#id}` on the opening `$$` line:
 
 ```mdx
-$$
-  e^{i\pi} + 1 = 0
 $$ {#eq:euler}
+  e^{i\pi} + 1 = 0
+$$
 ```
 
 The block is automatically numbered and can be referenced with `<Ref id="eq:euler" />`.
@@ -404,9 +404,9 @@ The block is automatically numbered and can be referenced with `<Ref id="eq:eule
 To display a custom label instead of a number, use `{#id|Label}`:
 
 ```mdx
-$$
-  \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
 $$ {#eq:gaussian|★}
+  \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
 ```
 
 ### Sub-equations
@@ -429,6 +429,8 @@ Each row's `id` can be passed to `<Ref>` independently.
 ## Cross-references
 
 `<Ref id="..." />` renders a hyperlink to the labeled item. Hovering shows a tooltip with the item's content.
+
+For figures, the tooltip (or bottom sheet on touch devices) shows a copy of the whole figure. A figure on the current page is cloned from it; a figure in another chapter is copied from that chapter's HTML, fetched on first use. Fetched copies are static, and a `client:only` component, which has no server-rendered HTML, is replaced by a note asking the reader to follow the link.
 
 ```mdx
 By <Ref id="thm:pythagorean" />, we have $a^2 + b^2 = c^2$.
@@ -546,6 +548,14 @@ In <Ref id="algo:dijkstra:relax" short />, we update $d(v)$.
 
 `short` has no effect on non-algoline references. The hover tooltip is unaffected.
 
+Use `showChildren` on a reference to an algorithm line that opens a block (`AlgoFor`, `AlgoWhile`, `AlgoIf`, `AlgoElseIf`, `AlgoElse`) to show that line and everything nested under it in the hover tooltip, with original line numbers. The link text names the whole range (e.g. "lines 8–12"):
+
+```mdx
+<Ref id="algo:dijkstra:forNeighbors" showChildren />
+```
+
+An `AlgoElse` following a referenced `AlgoIf` is a sibling, so it is not included. `showChildren` has no effect on lines without a block or on non-algoline references.
+
 Use `textTransform` to change the case of the rendered link text. This is useful when a title is capitalized but appears mid-sentence, or when you need to force title-case on a lowercase title:
 
 ```mdx
@@ -598,7 +608,7 @@ Section numbers are assigned sequentially per chapter in document order, using a
 
 ## Annotated align blocks
 
-`<AnnotatedAlign>` renders a multi-line aligned equation block (like `align*`) where each line can carry an optional annotationing annotation revealed by clicking a small **?** button next to the line.
+`<AnnotatedAlign>` renders a multi-line aligned equation block (like `align*`) where each line can carry an optional annotation revealed by clicking a small **?** button next to the line. Each button toggles only its own annotation, so any number can be open at once.
 
 ```mdx
 import { AnnotatedAlign } from 'astro-math-book/components';
@@ -644,10 +654,35 @@ Use `&` to mark the alignment point, exactly as in LaTeX `align*`. Multiple alig
 | Prop | Type | Description |
 |---|---|---|
 | `math` | `string` | Row content with `&` as alignment separators |
-| `annotation` | `string \| ReactNode` | Optional annotation; supports `$...$` inline math and `[ref:id]` / `[ref:id\|alt label]` cross-references. Pass `ReactNode` only from `.tsx` — MDX files must use strings (Astro's JSX runtime is incompatible with React children). |
+| `annotation` | `string \| ReactNode` | Optional annotation; supports `$...$` inline math and `[ref:id]` / `[ref:id\|alt label]` cross-references. Pass `ReactNode` only from `.tsx` — MDX files must use strings (Astro's JSX runtime is incompatible with React children), or use [`<AnnotationBody>`](#rich-annotations-annotationbody). |
+| `body` | `boolean` | Set to `true` when the row's annotation comes from an `<AnnotationBody>` child |
 | `id` | `string` | Optional anchor id for cross-referencing with `<Ref>` |
 
 If no rows have a `annotation`, the `?` button column is omitted entirely and the block renders as a plain aligned display.
+
+### Rich annotations (`AnnotationBody`)
+
+To put Markdown or JSX in an annotation from MDX, set `body: true` on the row and pass the content as an `<AnnotationBody>` child. Its `row` prop is the **zero-based** index of the row it belongs to.
+
+```mdx
+import { AnnotatedAlign, AnnotationBody, Ref } from 'astro-math-book/components';
+
+<AnnotatedAlign rows={[
+  { math: '(a + b)^2 &= a^2 + 2ab + b^2', body: true },
+  { math: '&\\geq 2ab', annotation: 'Plain strings still work on other rows' },
+]}>
+  <AnnotationBody row={0}>
+
+  Any **Markdown**, math like $a^2$, or JSX such as <Ref id="thm:binomial" /> can go here.
+
+  </AnnotationBody>
+</AnnotatedAlign>
+```
+
+- Keep the blank lines inside `<AnnotationBody>` so MDX parses the contents as Markdown.
+- Don't also set `annotation` on the same row; the body content overwrites it.
+- The rendered HTML is copied into the annotation panel by an inline script, so interactive components (event listeners, React hydration) won't work in the copy.
+- The hidden original stays in the page, so any `id` inside the content is duplicated. Avoid labelled equations and figures.
 
 ### Numbered block (block id only)
 
@@ -1244,6 +1279,24 @@ import { PrintExtra } from 'astro-math-book/components';
 On screen only the video is shown. On print both the video element (hidden by the browser's default print behaviour for media) and the still image appear — or more precisely, the still image is added alongside whatever the browser chooses to render from the siblings.
 
 For a clean swap (show one thing on screen, a different thing on print), use `<PrintFallback>` instead.
+
+### `interactiveNote`
+
+Both `<PrintExtra>` and `<PrintFallback>` accept an optional `interactiveNote` prop (default `false`) that prints a standard message with a link to the online version, so `children` can be omitted:
+
+```mdx
+<Figure id="fig:animation" caption="Convergence of the sequence.">
+  <MyAnimation client:load />
+  <PrintExtra interactiveNote />
+</Figure>
+```
+
+| Component | Message |
+|---|---|
+| `<PrintExtra interactiveNote />` | *Interact with this content on the website.* |
+| `<PrintFallback interactiveNote />` | *Interactive content not available - see it on the website.* |
+
+The link is built at build time from Astro's `site` option, `mathBook`'s `urlBase`, the chapter's slug, and the `id` of the nearest enclosing element (usually the figure). Changing domains therefore only requires updating the site configuration. If `site` is not set, the message appears without a link. Any children are shown before the message.
 
 ---
 

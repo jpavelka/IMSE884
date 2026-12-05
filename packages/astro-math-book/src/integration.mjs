@@ -10,6 +10,7 @@ import { remarkSectionRefs } from './plugins/remark-section-refs.mjs';
 import { remarkHeadingTexts } from './plugins/remark-heading-texts.mjs';
 import { remarkEquations } from './plugins/remark-equations.mjs';
 import { remarkNumberEnvs } from './plugins/remark-number-envs.mjs';
+import { remarkInteractiveNotes } from './plugins/remark-interactive-notes.mjs';
 import { registryIntegration } from './plugins/astro-registry.mjs';
 import { bibliographyIntegration } from './plugins/bibliography.mjs';
 import { revisitWarningsIntegration } from './plugins/revisit-warnings.mjs';
@@ -61,7 +62,7 @@ export function mathBook(options = {}) {
           ? fileURLToPath(config.root)
           : String(config.root);
       },
-      'astro:config:setup': ({ updateConfig, command }) => {
+      'astro:config:setup': ({ config, updateConfig, command }) => {
         // Lazy path — safe to use in load/build hooks because projectRoot
         // is set by astro:config:done before Vite buildStart runs.
         const getRegistryPath  = () => join(projectRoot, '.astro/registry.json');
@@ -132,6 +133,7 @@ export function mathBook(options = {}) {
                   wrap('remark-math',   remarkMath),
                   [wrap('equations',    remarkEquations),    { getRegistryPath }],
                   [wrap('number-envs',  remarkNumberEnvs),   { getRegistryPath, getChaptersDir, numberedEnvironments, environments }],
+                  [wrap('interactive-notes', remarkInteractiveNotes), { siteUrl: config.site, chapterBase: urlBase ?? `/${bookSlug}`, getChaptersDir }],
                 ],
                 rehypePlugins: [
                   [wrap('katex',     rehypeKatex), { macros: katexMacros, strict: (code) => code === 'newLineInDisplayMode' ? 'ignore' : 'warn' }],

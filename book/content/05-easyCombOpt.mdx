@@ -52,7 +52,7 @@ A bounded <Ref id="def:polyhedron" useTitle textTransform="lowercase"/>.
 - Running example: the 2D polytope below. Reuse it for vertices, the objective sweep and duality.
 
 <Figure id="fig:polytopeExample2d" caption="The polytope in $\R^2$ given by $x_1 + x_2 \leq 4$, $2x_1 + x_2 \leq 6$, $x_1, x_2 \geq 0$.">
-  <PrintExtra>_Interact with this content on the website_</PrintExtra>
+  <PrintExtra interactiveNote />
   <PolytopeViz2d
     client:load
     constraints={["x_1 + x_2 <= 4", "2x_1 + x_2 <= 6", "x_1 >= 0", "x_2 >= 0"]}
@@ -60,7 +60,7 @@ A bounded <Ref id="def:polyhedron" useTitle textTransform="lowercase"/>.
 </Figure>
 
 <Figure id="fig:polytopeExample3d" caption="The polytope in $\R^3$ given by $x_1 + 2x_2 + x_3 \leq 4$, $x_1, x_2, x_3 \geq 0$.">
-  <PrintExtra>_Interact with this content on the website_</PrintExtra>
+  <PrintExtra interactiveNote />
   <PolytopeViz3d
     client:load
     constraints={["x_1 + 2x_2 + x_3 <= 4", "x_1 >= 0", "x_2 >= 0", "x_3 >= 0"]}
@@ -128,7 +128,7 @@ In particular, a polytope is the convex hull of its vertices.
 - Intuition first: sweep the objective across the region; the last point touched is a corner.
 
 <Figure id="fig:objectiveSweep" caption={<>The polytope of <Ref id="fig:polytopeExample2d"/> with an objective $cx$. Edit the coefficients and drag the slider to sweep the level line $cx = v$; the shaded region has objective value at most $v$. The ringed point is an optimal vertex.</>}>
-  <PrintExtra>_Interact with this content on the website_</PrintExtra>
+  <PrintExtra interactiveNote />
   <PolytopeViz2d
     client:load
     constraints={["x_1 + x_2 <= 4", "2x_1 + x_2 <= 6", "x_1 >= 0", "x_2 >= 0"]}

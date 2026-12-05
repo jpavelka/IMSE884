@@ -4,13 +4,14 @@ chapter: 2
 chapterId: sec:combOptIntro
 ---
 
-import { Theorem, Definition, Proof, Ref, Figure, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, ProblemVariants, ProblemInEnglish, Algorithm, AlgoStep, AlgoFor, AlgoWhile, AlgoIf, AlgoElse, AlgoReturn, AlgoComment, PrintFallback, PrintExtra, Revisit } from '@/components';
+import { Theorem, Definition, Proof, Ref, Figure, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, ProblemVariants, ProblemInEnglish, Algorithm, AlgoStep, AlgoFor, AlgoWhile, AlgoIf, AlgoElse, AlgoReturn, AlgoComment, PrintFallback, PrintExtra, Revisit, AnnotatedAlign, AnnotationBody } from '@/components';
 import { Graph } from '@/components/Graph';
 import { DijkstraAlgo } from '@/components/DijkstraAlgo';
 import { PrimAlgo } from '@/components/PrimAlgo';
 import { KnapsackDPAlgo } from '@/components/KnapsackDPAlgo';
 import { TraversalAlgo } from '@/components/TraversalAlgo';
 import { TSP2Approx } from '@/components/TSP2Approx';
+import { SetCoverMap, SetCoverStatic } from '@/components/SetCoverMap';
 
 In this section, we'll introduce the field of combinatorial optimization. We'll describe several common problems that fall under the combinatorial optimization umbrella. We've actually seen a few already, both the games we played in <Ref id="sec:combOptGames"/> were examples. For a few of these problems, we'll also present special-case algorithms used to solve them.
 
@@ -205,7 +206,6 @@ There are $n$ people available to carry out $n$ jobs. Each person is assigned to
 </ProblemInEnglish>
 </Problem>
 
-<Revisit reason="give this as an example where greedy doesn't work">
 <Figure id="fig:assignmentExample" caption={<>An example <Ref id='prob:assignment'/> instance, with people $A$, $B$, and $C$ on the left and jobs $1$, $2$, and $3$ on the right. Each edge is labeled with its cost. The optimal (least-cost) assignment is $A\rightarrow 3$, $B\rightarrow 1$, and $C\rightarrow 2$, for a total cost of 11.</>}>
   <Graph
     width={400} height={400}
@@ -234,6 +234,7 @@ There are $n$ people available to carry out $n$ jobs. Each person is assigned to
     ]}
   />
 </Figure>
+<Revisit reason="return to this as an example where greedy doesn't work">
 </Revisit>
 
 An example where this might come up: Suppose a ride-hailing app has recently received four ride requests, and there are currently five drivers in the area that can pick them up. The app may decide to assign drivers to riders (with the fifth driver "assigned" to do nothing) by pairing them up in a way that minimizes the sum of distances the drivers travel to pick up their riders.
@@ -269,6 +270,13 @@ A telecommunications company is deciding where to build cell towers in a rural a
 </ProblemInEnglish>
 </Problem>
 
+For a concrete example, check out <Ref id="fig:setCoverExample"/>. The set $M=\{1,2,3,4,5,6\}$ contains 6 cities, and the set $N=\{A,B,C,D,E\}$ has 5 towers. Each tower's cost is given in parentheses next to its respective label, e.g. the label A$(3)$ means $c_A=3$ (tower $A$'s construction cost is 3). The colored regions enclose the cities that each tower can service, so for example $S_A=\{1,4\}$. Click on any tower's region (or the corresponding button below the diagram) to build the tower. The figure will tell you if your selected set of towers covers each city, as well as when you've found the optimal solution.
+
+<Figure id="fig:setCoverExample" caption={<>An example <Ref id='prob:setCover'/> instance with six cities and five potential tower locations.</>}>
+  <PrintExtra interactiveNote />
+  <SetCoverMap client:load />
+</Figure>
+
 We'll wrap up this section with perhaps the most famous <Ref id="prob:combOpt"/> of all. The description here is lifted verbatim from <Cite id="wolsey2020"/>.
 
 <Problem id="prob:tsp" title="Traveling Salesman Problem" label="TSP">
@@ -300,12 +308,12 @@ This intuitive problem, with obvious applications to e.g. routing delivery drive
 
 ## COPT Algorithms {/* sec:combOptAlgos */}
 
-After the previous section, you hopefully have a good feel for the kind of problems we can solve as <Ref id="prob:combOpt"/>s. In this section, we turn to actually solving several of the <Ref id="prob:combOpt"/>s we've seen. We will be presenting algorithms, working through examples, and proving that the algorithms work as claimed. We won't be describing algorithms for all the <Ref id="prob:combOpt"/>s we've seen, but what we show will illustrate how these algorithms generally work. Some of the concepts we present are common to algorithms for several classes of problems.
+After the previous section, you hopefully have a good feel for the kind of problems we can solve as <Ref id="prob:combOpt"/>s. In this section, we turn to actually solving several of these <Ref id="prob:combOpt"/>s. We will be presenting algorithms, working through examples, and proving that the algorithms work as claimed. We won't be describing algorithms for all the <Ref id="prob:combOpt"/>s we've seen, but what we show will illustrate how these algorithms generally work. Some of the concepts we present are common to algorithms for several classes of problems.
 
 But before we get started, we really ought to define that "a"-word we've been using.
 
 <Definition id="def:algorithm" title="Algorithm" alt="Exact Algorithm">
-  A finite sequence of instructions for solving some class of problem. Algorithms are always guaranteed to find an optimal solution.
+  A finite sequence of instructions for solving some class of problem. Algorithms are guaranteed to find an optimal solution.
 </Definition>
 
 In common parlance, an algorithm is usually just some prescription for doing something, but in this class we require the algorithm _actually solves_ the problem at hand. So, an algorithm for a given problem should find not just a _valid_ solution, not even just a _good_ solution, but an _optimal_ solution. To emphasize the meaning, we may sometimes use the term _exact algorithm_ instead.
@@ -326,11 +334,11 @@ Lying somewhere in the middle of these two is the _approximation algorithm_.
 
  So while an algorithm may find the optimal value to some minimization problem, an approximation algorithm will find a solution that is, say, at most 10% more than optimal (or 50% more, or \$2 more, or whatever).
 
-In what follows, we will present both algorithms and approximation algorithms for a few of the <Ref id="prob:combOpt"/>s defined in the previous section. We will return to the concept of heuristics later in the course, specifically in the context of integer programming.
+In what follows, we will present both algorithms and approximation algorithms for a few of the <Ref id="prob:combOpt"/>s defined in the previous section. We will return to the concept of heuristics later in the course.
 
 ### Dijkstra's shortest path algorithm {/* sec:dijkstraShortestPath */}
 
-We'll first talk about an algorithm for <Ref id="prob:shortestPath"/> known as <Ref id="algo:dijkstra"/>. Let's use the graph in <Ref id="fig:shortestPathFirstExample"/> as we illustrate the mechanics.
+Let's start with an algorithm for <Ref id="prob:shortestPath"/> known as <Ref id="algo:dijkstra"/>. Let's use the graph in <Ref id="fig:shortestPathFirstExample"/> as we illustrate the mechanics.
 
 The goal of <Ref id="prob:shortestPath"/> is to find the shortest possible path between vertices $s$ and $t$. During the iterations of the algorithm, we will find shortest paths between $s$ and other vertices $v\in V$. In fact, before we even start, we already know the shortest path from $s$ to one other vertex. Namely, the shortest path from $s$ to itself starts at $s$ and goes... well, nowhere! You're already at your destination!<Footnote/>
 
@@ -368,9 +376,9 @@ For a formal specification of the algorithm, we'll need to define a few more obj
 <AlgoStep>Set $d(v)\leftarrow\infty$ for all $v\in V$, $v\neq s$</AlgoStep>
 <AlgoComment>Main iteration</AlgoComment>
 <AlgoWhile cond="$t\in U$ and $d(v)<\infty$ for some $v\in U$">
-  <AlgoStep id="algoStep:uSelection">Set $u$ as a vertex in $U$ minimizing $d(v)$<Footnote/></AlgoStep>
+  <AlgoStep id="algoStep:uSelection">Set $u$ as a vertex $v\in U$ minimizing $d(v)$<Footnote/></AlgoStep>
   <AlgoStep>Set $U\leftarrow U\setminus\lbrace u\rbrace$</AlgoStep>
-  <AlgoFor each="$v\in U: (u, v)\in E$">
+  <AlgoFor each="$v\in U: (u, v)\in E$" id="algoStep:neighborUpdates">
     <AlgoStep>Set $d'\leftarrow d(u) + c_{uv}$<Footnote/></AlgoStep>
     <AlgoIf cond="$d' < d(v)$">
       <AlgoStep>Set $d(v)\leftarrow d'$<Footnote/></AlgoStep>
@@ -416,7 +424,7 @@ Initialize the path to an empty list.
 You can click through the buttons in <Ref id="fig:dijkstraExample"/> to work through a full example of <Ref id="algo:dijkstra"/>. You step through the main iterations by making the correct selection for the next $u$ vertex, then selecting the neighbors of $u$ whose $d(v)$ value can improve by routing through $u$. Once $u=t$, use the $p(v)$ values to trace back the optimal $s$-$t$ path. If you get stuck, you can use the "Next" button to move forward in the algorithm. Similarly, the "Prev" button will rewind a step if you need to see something again.
 
 <Figure id="fig:dijkstraExample" caption={<>Stepping through an example of <Ref id="algo:dijkstra"/>. Under the label for each vertex $v\in V$ is the pair $d(v),p(v)$, i.e. the distance of the best-known $s$-$v$ path and the predecessor to $v$ on that path. The table keeps track of the identity of $u$ at each main iteration loop, as well as the $d(v),p(v)$ values for each $v\in V$.</>}>
-  <PrintExtra>_Interact with this content on the website_</PrintExtra>
+  <PrintExtra interactiveNote />
   <DijkstraAlgo
     client:load
     source="s"
@@ -451,7 +459,7 @@ You can click through the buttons in <Ref id="fig:dijkstraExample"/> to work thr
 After you finish the above example, how about working through this longer one?
 
 <Figure id="fig:dijkstraExample2" caption={<>Stepping through <Ref id='algo:dijkstra'/> on a larger <Ref id='prob:shortestPath'/> instance.</>}>
-  <PrintExtra>_Interact with this content on the website_</PrintExtra>
+  <PrintExtra interactiveNote />
   <DijkstraAlgo
     client:load
     source="s"
@@ -472,8 +480,8 @@ After you finish the above example, how about working through this longer one?
       {id: 'e', x: 0.8, y: 0.5},
       {id: 'f', x: 0,    y: 0},
       {id: 'g', x: 0.33, y: 0},
-      {id: 't', x: 0.67, y: 0},
       {id: 'h', x: 1,    y: 0},
+      {id: 't', x: 0.67, y: 0},
     ]}
     edges={[
       {from: 's', to: 'a', weight: 3},
@@ -506,49 +514,59 @@ Hungry for even more? Use <Ref id="fig:dijkstraRandom"/> to generate random <Ref
     annotFontSize={18}
     edgeWeightFontSize={20}
    />
-  <PrintFallback>_Interactive content not available - see it on the website._</PrintFallback>
+  <PrintFallback interactiveNote />
 </Figure>
 
-Now that you've seen the algorithm in action, there is one more thing left to do. We've said Dijkstra's is an _algorithm_ for the <Ref id="prob:shortestPath"/>. According to our definition, to be an algorithm you must guarantee the output is an optimal solution to the problem at hand. To wrap up this section, we will now prove that <Ref id="algo:dijkstra"/> is indeed a valid algorithm.
+Now that you've seen the algorithm in action, there is one more thing left to do. We've said Dijkstra's is an _algorithm_ for <Ref id="prob:shortestPath"/>. According to our definition, to be an algorithm you must guarantee the output is an optimal solution to the problem at hand. To wrap up this section, we will now prove that <Ref id="algo:dijkstra"/> is indeed a valid algorithm.
 
 <Theorem id="thm:dijkstra" title="Correctness of Dijkstra's Algorithm">
 <Ref id="algo:dijkstra"/> solves <Ref id="prob:shortestPath"/> by returning a shortest $s$-$t$ path when one exists.
 </Theorem>
 
 <Proof>
-It should be clear that if no $s$-$t$ path exists, $d(t)$ can never update and we end the algorithm at <Ref id="algoStep:noSTPath" short/>. So let's assume that an $s$-$t$ path does exist.
+It should be clear that if an $s$-$t$ path exists, $t$ will eventually be removed from $U$. It should also be clear that building the $s$-$t$ path by chaining the predecessors gives a path of the correct length. What remains is to prove that the final path is indeed a shortest $s$-$t$ path.
 
-For each vertex $v\in V$, let $\mathrm{dist}(v)$ represent the length of a shortest $s$-$v$ path in $G$ (contrast this with $d(v)$, which is the length of the best-known path at any given time while running the algorithm). We intend to show that throughout the main iterations of <Ref id="algo:dijkstra"/>, whichever vertex $u$ we select as the minimizer of $d$ over $U$ will satisfy $d(u) = \mathrm{dist}(u)$. That is, at each iteration, we have found the best path to each vertex we remove from $U$<Footnote/>.
+For each vertex $v\in V$, let $d^*(v)$ represent the length of a shortest $s$-$v$ path in $G$. Contrast this with $d(v)$, which tracks the length of the best-known $s$-$v$ path while running the algorithm. What we need to prove is that $d(t)=d^*(t)$ at the end of the algorithm. We'll actually show something slightly stronger: throughout the main iterations of <Ref id="algo:dijkstra"/>, whichever vertex $u$ we select in <Ref id="algoStep:uSelection" short/> will satisfy $d(u) = d^*(u)$. That is, at each iteration, we have found the shortest path to each vertex we remove from $U$<Footnote/>.
 
-The proof goes by induction on the number of iterations of the algorithm. As a base case, it is clear that in the first iteration $u=s$ and $d(s)=\mathrm{dist}(s)=0$.
-
-Now for the inductive step. Let's suppose for contradiction that, for the first time while running the algorithm, the vertex $u$ we've selected for removal from $U$ (in <Ref id="algoStep:uSelection" short/>) actually has $d(u) > \mathrm{dist}(u)$ (i.e. the algorithm identified a sub-optimal $s-u$ path). That would mean there is a shorter $s$-$u$ path than the one found by the algorithm. The shortest path will look something like
-
-$$
+The proof goes by <Ref id="def:induction" altLabel='induction'/> on the number of iterations of the algorithm. As a base case, it is clear that in the first iteration $u=s$ and $d(s)=d^*(s)=0$. Now for the inductive step. Let's suppose for <Ref id="def:proofByContradiction"altLabel='contradiction'/> that, for the first time while running the algorithm, the vertex $u$ in <Ref id="algoStep:uSelection" short/> actually has $d(u) > d^*(u)$ (i.e. the algorithm identified a sub-optimal $s-u$ path). That would mean there is a shorter $s$-$u$ path than the one found by the algorithm. The sequence of vertices in that shortest path looks like:
+$${#eq:dijkstraProofAltPath}
 v_0\rightarrow v_1\rightarrow \cdots\rightarrow v_{k-1}\rightarrow v_k
 $$
-
 where $v_0=s$ and $v_k=u$.
 
-Let $i$ be the smallest index with $v_i\in U$.<Footnote/> This means $v_{i-1}$ is _not_ in $U$, meaning it was removed from $U$ in an earlier iteration, and thus by the inductive assumption we have $d(v_{i-1}) = \mathrm{dist}(v_{i-1})$. Furthermore, since $v_{i-1}$ precedes $v_i$ in the shortest $s$-$u$ path, the path
+Let $i$ be the smallest index such that $v_i\in U$.<Footnote/> This means $v_{i-1}$ is _not_ in $U$, it was removed from $U$ in an earlier iteration, and thus by the inductive assumption we have $d(v_{i-1}) = d^*(v_{i-1})$ (the algorithm succeeded in finding a shortest $s$-$v_{i-1}$ path).
 
-$$
+Furthermore, since <Ref id="eq:dijkstraProofAltPath"/> is a shortest $s$-$u$ path, 
+
+$${#eq:dijkstraProofAltSubPath}
 v_0\rightarrow v_1\rightarrow\cdots\rightarrow v_{i-1}\rightarrow v_i
 $$
 
-must be a shortest $s$-$v_i$ path.<Footnote/> Bringing it all together, we have
+must be a shortest $s$-$v_i$ path<Footnote/>. From this, we can infer:
+
+<AnnotatedAlign
+  id="eq:dijkstraProofIntermediate"
+  rows={[
+    { math: "d(v_i) &\\leq d(v_{i-1}) + c_{v_{i-1}v_i}", body: true },
+    { math: "&= d^*(v_{i-1}) + c_{v_{i-1}v_i}", annotation: "By the inductive assumption, $d(v_{i-1}) = d^*(v_{i-1})$" },
+    { math: "&= d^*(v_i)", body: true },
+  ]}
+>
+  <AnnotationBody row={0}>
+    When $v_{i-1}$ was removed from $U$, the edge to $v_i$ was checked (during the iterations of <Ref id="algoStep:neighborUpdates" showChildren short />), so $d(v_i)$ can be no larger than this.
+  </AnnotationBody>
+  <AnnotationBody row={2}>
+    We said <Ref id="eq:dijkstraProofAltSubPath"/> is a shortest $s$-$v_i$ path, so its length is $d^*(v_i)$. That breaks down into the length of the shortest path from $s$ to $v_{i-1}$ (i.e. $d^*(v_{i-1})$) plus the length of the edge from $v_{i-1}$ to $v_i$ ($c_{v_{i-1}v_i}$).
+  </AnnotationBody>
+</AnnotatedAlign>
+
+Finally, since $v_i$ precedes $u$ on the shortest $s$-$u$ path <Ref id="eq:dijkstraProofAltPath"/>, we also have $d^*(v_i)\leq d^*(u)$. Combining that with <Ref id="eq:dijkstraProofIntermediate"/> and the initial assumption $d^*(u) < d(u)$ gives
 
 $$
-d(v_i)\leq d(v_{i-1}) + c_{v_{i-1}v_i}= \mathrm{dist}(v_{i-1}) + c_{v_{i-1}v_i}=\mathrm{dist}(v_i)
+d(v_i)\leq d^*(v_i)\leq d^*(u) < d(u)
 $$
 
-Since $v_i$ precedes $u$ on the shortest $s$-$u$ path, we also have $\mathrm{dist}(v_i)\leq\mathrm{dist}(u)$. Combining these two inequalities with the initial assumption $\mathrm{dist}(u)<d(u)$ gives
-
-$$
-d(v_i)\leq \mathrm{dist}(v_i)\leq\mathrm{dist}(u) < d(u)
-$$
-
-Thus $v_i$ is a vertex in $U$ with strictly smaller $d$ value than $u$, contradicting the selection of $u$ as the vertex to remove from $U$.
+This contradicts the selection of $u$, since $v_i$ is a vertex in $U$ with strictly smaller $d$ value.
 </Proof>
 
 <FootnoteBody>
@@ -585,7 +603,7 @@ And... that's it! Seems too simple, doesn't it? Just pick the lowest-cost edge t
 Ready to see it in action? Go ahead and work through some examples in <Ref id="fig:primExample"/>.
 
 <Figure id="fig:primExample" caption="Stepping through an example of Prim's algorithm. The blue nodes and edges form the current set U and tree, respectively.">
-  <PrintFallback>_Interactive content not available - see it on the website._</PrintFallback>
+  <PrintFallback interactiveNote />
   <PrimAlgo client:only="react" density={1.5}/>
 </Figure>
 
@@ -754,11 +772,13 @@ The full algorithm looks like this:
   The algorithm would still be correct if you replaced the "$>$" with a "$\geq$". In the case of a tie it doesn't matter which choice you make.
 </FootnoteBody>
 
+<Revisit reason="come up with a concrete knapsack instance to solve first (and maybe return to in later chapters)"/>
+
 Let's work through an example in <Ref id="fig:knapsackExample"/>:
 
 <Figure id="fig:knapsackExample" caption={<>Solving random instances of <Ref id="prob:knapsack"/> using <Ref id="algo:knapsackDP"/>. The top table lists each item's weight and value. The main DP table shows $f_r(s)$ and $S_r(s)$ — the optimal value and selected item set for the first $r$ items at weight limit $s$. The small table below it displays the values needed at each step to decide whether to include or exclude the current item.</>}>
   <KnapsackDPAlgo client:only="react" n={4}/>
-  <PrintFallback>_Interactive content not available - see it on the website._</PrintFallback>
+  <PrintFallback interactiveNote />
 </Figure>
 
 We've already discussed why this algorithm works in our discussions on <Ref id="eq:knapsackRecursion"/>, but let's go ahead and formalize it with a proof.
@@ -932,7 +952,7 @@ Or no neighbors at all.
 Let's go ahead and do that for our tree found in <Ref id="fig:tsp2ApproxExMST"/>, starting from vertex 1. You can follow through the process using <Ref id="fig:tsp2ApproxExTraversal"/>.
 
 <Figure id="fig:tsp2ApproxExTraversal" caption="Building a tree traversal, starting from node 1.">
-  {/* <PrintFallback>_Interactive content not available - see it on the website._</PrintFallback> */}
+  {/* <PrintFallback interactiveNote /> */}
   <TraversalAlgo client:only="react" />
 </Figure>
 
@@ -1028,7 +1048,7 @@ There you have it, your first approximation algorithm! Let's formalize this by p
 You can test your knowledge of the algorithm by working out a few examples in <Ref id="fig:tsp2ApproxExamples"/>
 
 <Figure id="fig:tsp2ApproxExamples" caption={<>Using <Ref id="algo:tsp2Approx"/> to approximate random <Ref id="prob:tsp"/> instances.</>}>
-<PrintFallback>_Interactive content not available - see it on the website._</PrintFallback>
+<PrintFallback interactiveNote />
 <TSP2Approx client:only="react" />
 </Figure>
 

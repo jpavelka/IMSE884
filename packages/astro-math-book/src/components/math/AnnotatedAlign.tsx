@@ -30,17 +30,10 @@ const toggleScript = `(function(){
   b.querySelectorAll('[data-annot-toggle]').forEach(function(btn){
     var panel=b.querySelector('[data-annot-annotation="'+btn.dataset.annotToggle+'"]');
     btn.addEventListener('click',function(){
-      var wasOpen=btn.classList.contains('annot-align-btn--open');
-      b.querySelectorAll('[data-annot-annotation]').forEach(function(r){r.style.display='none';});
-      b.querySelectorAll('[data-annot-toggle]').forEach(function(t){
-        t.classList.remove('annot-align-btn--open');
-        t.setAttribute('aria-label','Show annotation');
-      });
-      if(!wasOpen&&panel){
-        panel.style.display='';
-        btn.classList.add('annot-align-btn--open');
-        btn.setAttribute('aria-label','Hide annotation');
-      }
+      if(!panel) return;
+      var open=btn.classList.toggle('annot-align-btn--open');
+      panel.style.display=open?'':'none';
+      btn.setAttribute('aria-label',open?'Hide annotation':'Show annotation');
     });
   });
   b.querySelectorAll('.annot-align-annotation .ref').forEach(function(ref){

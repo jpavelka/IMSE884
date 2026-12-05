@@ -236,6 +236,19 @@
   overflow-wrap: break-word;
 }
 
+/* Rich annotations (<AnnotationBody>) contain block elements whose outer margins
+   would add to the panel padding. Strip them so the vertical spacing matches
+   string annotations. Astro may wrap the content in <astro-static-slot>. */
+.annot-align-annotation > :first-child,
+.annot-align-annotation > astro-static-slot > :first-child {
+  margin-top: 0;
+}
+
+.annot-align-annotation > :last-child,
+.annot-align-annotation > astro-static-slot > :last-child {
+  margin-bottom: 0;
+}
+
 /* ── Theme-aware figure utilities ── */
 
 /* Invert image/SVG colors in dark mode — good for black-on-white diagrams */
@@ -682,6 +695,38 @@ body.is-ref-dragging * { cursor: grabbing !important; }
 .ref-tooltip .math-figure,
 #ref-sheet-body .math-figure {
   margin: 0;
+}
+
+/* Stands in for a client:only figure copied from another chapter */
+.ref-figure-note {
+  display: block;
+  margin: 0.8em 0;
+  font-style: italic;
+  opacity: 0.7;
+}
+
+/* Shown while another chapter's figure is being fetched */
+.ref-figure-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  margin: 0.8em 0;
+  opacity: 0.7;
+}
+
+.ref-figure-loading::before {
+  content: '';
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ref-figure-spin 0.8s linear infinite;
+}
+
+@keyframes ref-figure-spin {
+  to { transform: rotate(360deg); }
 }
 
 /* Bare SVG serialized from registry (cross-page figure refs) */

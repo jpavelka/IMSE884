@@ -8,6 +8,7 @@ declare module 'mdx/types' {
       useTitle?: boolean;
       useEnvNum?: boolean;
       short?: boolean;
+      showChildren?: boolean;
       textTransform?: 'lowercase' | 'uppercase' | 'capitalize';
     }) => import('react').ReactElement | null;
   }

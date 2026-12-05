@@ -490,15 +490,72 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
         });
       }
 
+      function showFigureCopy(container: HTMLElement, copy: HTMLElement) {
+        copy.removeAttribute('id');
+        uniquifyIds(copy);
+        container.innerHTML = '';
+        container.appendChild(copy);
+      }
+
       function cloneFigureInto(container: HTMLElement, figureId: string): boolean {
         const figureEl = document.getElementById(figureId);
         if (!figureEl) return false;
-        const clone = figureEl.cloneNode(true) as HTMLElement;
-        clone.removeAttribute('id');
-        uniquifyIds(clone);
-        container.innerHTML = '';
-        container.appendChild(clone);
+        showFigureCopy(container, figureEl.cloneNode(true) as HTMLElement);
         return true;
+      }
+
+      function setFigureLoading(container: HTMLElement, loading: boolean) {
+        container.querySelector(':scope > .ref-figure-loading')?.remove();
+        if (!loading) return;
+        const status = document.createElement('span');
+        status.className = 'ref-figure-loading';
+        status.setAttribute('role', 'status');
+        status.textContent = 'Loading figure…';
+        // Above the caption (the first span), where the figure will appear.
+        container.insertBefore(status, container.querySelector(':scope > span'));
+      }
+
+      // Figures from other chapters are copied out of that chapter's built HTML.
+      const chapterDocs = new Map<string, Promise<Document>>();
+
+      function loadChapter(url: string): Promise<Document> {
+        let doc = chapterDocs.get(url);
+        if (!doc) {
+          doc = fetch(url).then(async res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+            return new DOMParser().parseFromString(await res.text(), 'text/html');
+          });
+          doc.catch(() => chapterDocs.delete(url));  // allow a retry
+          chapterDocs.set(url, doc);
+        }
+        return doc;
+      }
+
+      async function fetchFigure(href: string, figureId: string): Promise<HTMLElement | null> {
+        const url = new URL(href, location.href);
+        url.hash = '';
+        let figureEl: HTMLElement | null;
+        try {
+          figureEl = (await loadChapter(url.href)).getElementById(figureId);
+        } catch {
+          return null;  // keep the registry content
+        }
+        if (!figureEl) return null;
+        const copy = document.importNode(figureEl, true);
+        // The copy is a static picture. Unwrap islands so they can't hydrate here;
+        // client:only islands have no server-rendered content to show.
+        copy.querySelectorAll('astro-island').forEach(island => {
+          if (island.getAttribute('client') === 'only') {
+            const note = document.createElement('span');
+            note.className = 'ref-figure-note';
+            note.textContent = 'Interactive figure: follow the link to view it.';
+            island.replaceWith(note);
+          } else {
+            island.replaceWith(...island.childNodes);
+          }
+        });
+        copy.querySelectorAll('script, style, template').forEach(el => el.remove());
+        return copy;
       }
 
       function addRefDragHandle(tooltip: HTMLElement) {
@@ -520,11 +577,27 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
           const tooltip = refEl.querySelector<HTMLElement>('.ref-tooltip');
           if (!tooltip || tooltip.dataset.upgraded) return;
           tooltip.dataset.upgraded = 'true';
+          const figureId = refEl.dataset.figureId!;
           const pinBtn = tooltip.querySelector('.ref-pin-btn');
-          if (cloneFigureInto(tooltip, refEl.dataset.figureId!)) {
+          const restoreControls = () => {
             if (pinBtn) tooltip.prepend(pinBtn);
             addRefDragHandle(tooltip);
+          };
+          if (cloneFigureInto(tooltip, figureId)) {
+            restoreControls();
+            return;
           }
+          const href = refEl.querySelector<HTMLAnchorElement>(':scope > .ref-link')!.href;
+          setFigureLoading(tooltip, true);
+          fetchFigure(href, figureId).then(copy => {
+            if (!copy) {
+              setFigureLoading(tooltip, false);
+              delete tooltip.dataset.upgraded;
+              return;
+            }
+            showFigureCopy(tooltip, copy);
+            restoreControls();
+          });
         });
       });
 
@@ -629,15 +702,23 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
 
         const sheetFooter = document.getElementById('ref-sheet-footer')!;
 
+        let sheetOpenCount = 0;  // lets a late fetch tell it has been superseded
+
         function openSheet(refEl: Element, tooltipEl: HTMLElement, href: string, linkText: string) {
           const figureId = (refEl as HTMLElement).dataset.figureId;
-          if (figureId && cloneFigureInto(sheetBody, figureId)) {
+          const openCount = ++sheetOpenCount;
+          if (figureId) {
             sheetBody.removeAttribute('style');
             sheetBody.classList.remove('is-env');
-          } else if (figureId) {
-            sheetBody.innerHTML = tooltipEl.innerHTML;
-            sheetBody.removeAttribute('style');
-            sheetBody.classList.remove('is-env');
+            if (!cloneFigureInto(sheetBody, figureId)) {
+              sheetBody.innerHTML = tooltipEl.innerHTML;
+              setFigureLoading(sheetBody, true);
+              fetchFigure(href, figureId).then(copy => {
+                if (openCount !== sheetOpenCount) return;
+                if (copy) showFigureCopy(sheetBody, copy);
+                else setFigureLoading(sheetBody, false);
+              });
+            }
           } else {
             sheetBody.innerHTML = tooltipEl.innerHTML;
             sheetBody.setAttribute('style', tooltipEl.getAttribute('style') ?? '');

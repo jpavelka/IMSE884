@@ -90,7 +90,7 @@ Want an example? Let's go ahead and define one right now, though don't worry abo
 Excited yet? No? Well, I wouldn't have been the first time I saw this either. Luckily the professor didn't introduce it like that. Instead, he went to the whiteboard and drew something like <Ref id="fig:indSetEx"/>.
 
 <Figure id="fig:indSetEx" caption={<>An example <Ref id='prob:maxWeightIndSet'/> instance.</>}>
-  <PrintExtra>_Interact with this content on the website_</PrintExtra>
+  <PrintExtra interactiveNote />
   <IndependentSetProblem client:load
     nodes={[
       { id: "a", weight: 3 },
@@ -138,13 +138,13 @@ Wanna try some more? We have you covered in <Ref id="fig:randIndSet"/>, where yo
     nodeRadius={26}
     labelFontSize={18}
   />
-  <PrintFallback>_Interactive content not available - see it on the website._</PrintFallback>
+  <PrintFallback interactiveNote />
 </Figure>
 
 Here's a second game, played on the graph in <Ref id="fig:shortestPathEx"/>. We'll introduce the problem formally as <Ref id="prob:shortestPath"/> in <Ref id="sec:combOptIntro"/>, but the mechanics are simple. Each number is the length of an edge, and your goal is to get from $s$ to $t$ along a path of the shortest total length, following the direction of the arrows. Click vertices one at a time to extend your path, or click a vertex already on your path to back up.
 
 <Figure id="fig:shortestPathEx" caption={<>An example <Ref id='prob:shortestPath'/> instance.</>}>
-  <PrintExtra>_Interact with this content on the website_</PrintExtra>
+  <PrintExtra interactiveNote />
   <ShortestPathProblem client:load
     edges={[
       { from: "s", to: "a", weight: 5 }, { from: "s", to: "b", weight: 2 }, { from: "s", to: "d", weight: 3 },
@@ -165,7 +165,7 @@ When you're ready for more, <Ref id="fig:randShortestPath"/> will generate new i
     randomMinEdges={10}
     randomMaxEdges={14}
   />
-  <PrintFallback>_Interactive content not available - see it on the website._</PrintFallback>
+  <PrintFallback interactiveNote />
 </Figure>
 
 Several of the problems we'll discuss in this class have the same game-like qualities, which was my first hook. But beyond that, you might be wondering what's going on behind that "Reveal optimal" button. Can you trust that it's actually identifying the optimal solution?<Footnote/> And how does it work, anyway?<Footnote/> Is it just trying all the different possibilities and returning the one with the highest weight?<Footnote/> If you find yourself wondering about these kinds of questions, you're in the right place and we'll get along just fine!

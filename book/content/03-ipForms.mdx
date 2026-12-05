@@ -427,6 +427,36 @@ With that definition out of the way, writing down the model becomes pretty strai
 
 Constraints <Ref id="eq:setCoverIpConstr1"/> are where we encode the requirement that each city be covered by at least one tower. For any city $i$, the only way for the sum $\sum_{j\in N}a_{ij}x_j$ to be positive is if there is at least one tower location $j$ for which both $x_j=1$ (i.e. we've decided to build a tower in location $j$) and $a_{ij}=1$ (city $i$ can be served by location $j$).
 
+To make this concrete, take the instance in <Ref id="fig:setCoverExample"/>. Listing cities $1$ through $6$ as rows and tower locations $A$ through $E$ as columns, the $a_{ij}$ values form the matrix
+
+$$
+\begin{bmatrix}
+1&0&0&1&0\\
+0&1&0&1&0\\
+0&1&0&0&1\\
+1&0&0&1&0\\
+0&0&1&1&0\\
+0&0&1&0&1
+\end{bmatrix}
+$$
+
+Each column describes one tower location: column $D$, for instance, has ones in rows $1$, $2$, $4$, and $5$, because $S_D=\{1,2,4,5\}$. Each row gives one of the constraints <Ref id="eq:setCoverIpConstr1"/>, so the full model is:
+
+<AnnotatedAlign
+  rows={[
+    { math: "\\min&&3x_A+3x_B+3x_C+5x_D+3x_E" },
+    { math: "\\st&&x_A+x_D&\\geq 1&\\text{(city 1)}" },
+    { math: "&&x_B+x_D&\\geq 1&\\text{(city 2)}" },
+    { math: "&&x_B+x_E&\\geq 1&\\text{(city 3)}" },
+    { math: "&&x_A+x_D&\\geq 1&\\text{(city 4)}" },
+    { math: "&&x_C+x_D&\\geq 1&\\text{(city 5)}" },
+    { math: "&&x_C+x_E&\\geq 1&\\text{(city 6)}" },
+    { math: "&&x_A,x_B,x_C,x_D,x_E&\\in\\{0,1\\}" },
+  ]}
+/>
+
+The optimal solution shown in the figure is $x_D=x_E=1$, with all other variables zero. Notice also that cities $1$ and $4$ produce identical constraints, since they can be served by exactly the same locations. One of the two could be dropped without changing the feasible region.
+
 ### <Ref id="prob:tsp"/> {/* sec:tspIp */}
 
 <Ref id="prob:tsp"/> is the trickiest one yet, though it might not look like it at first. Indeed, on an initial reading it may seem that this problem is basically the same as <Ref id="prob:shortestPath"/>, which we modeled in <Ref id="eq:shortestPathIp"/>. But instead of choosing one edge out of both $s$ and $t$, and either zero or two edges out of all other vertices, this problem requires us to visit each and every vertex exactly once.
@@ -631,7 +661,7 @@ How does that number change with the number of variables? If there's anything to
 
 <Figure id="fig:growthChart" caption="Growth rate of different functions. Exponentials eventually dominate polynomials.">
   <GrowthChart />
-  <PrintExtra>_Interact with this content on the website_</PrintExtra>
+  <PrintExtra interactiveNote />
 </Figure>
 
 (There are also other functions available to plot. Click on the function names in the legend to toggle them on/off. You may find it interesting to see e.g. how much slower $\log_2(x)$ grows in comparison to $x$, or how ridiculously fast $x!$ grows.)

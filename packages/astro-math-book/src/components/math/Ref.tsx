@@ -10,6 +10,7 @@ interface Props {
   useTitle?: boolean;
   useEnvNum?: boolean;
   short?: boolean;
+  showChildren?: boolean;
   textTransform?: 'lowercase' | 'uppercase' | 'capitalize';
 }
 
@@ -21,7 +22,32 @@ function applyTextTransform(str: string, transform: 'lowercase' | 'uppercase' | 
   return str.split(/(\$[^$]+\$)/).map((part, i) => i % 2 === 0 ? fn(part) : part).join('');
 }
 
-export function Ref({ id, altLabel, useTitle, useEnvNum, short, textTransform }: Props) {
+// Index just past the </span> that closes the <span> opening at `start`.
+function spanEnd(html: string, start: number): number {
+  const tag = /<span\b|<\/span>/g;
+  tag.lastIndex = start;
+  let depth = 0;
+  let match: RegExpExecArray | null;
+  while ((match = tag.exec(html))) {
+    depth += match[0] === '</span>' ? -1 : 1;
+    if (depth === 0) return tag.lastIndex;
+  }
+  return html.length;
+}
+
+// The nth numbered line of an algorithm plus the indented block under it,
+// or null if that line has no block.
+function algoLineWithChildren(html: string, targetLine: number): { html: string; lastLine: number } | null {
+  const numberedLine = /<span class="algo-line(?! algo-comment)[ "]/g;
+  const start = [...html.matchAll(numberedLine)][targetLine - 1]?.index;
+  if (start == null) return null;
+  const lineEnd = spanEnd(html, start);
+  if (!html.startsWith('<span class="algo-block"', lineEnd)) return null;
+  const subtree = html.slice(start, spanEnd(html, lineEnd));
+  return { html: subtree, lastLine: targetLine + [...subtree.matchAll(numberedLine)].length - 1 };
+}
+
+export function Ref({ id, altLabel, useTitle, useEnvNum, short, showChildren, textTransform }: Props) {
   const entry = registry[id];
   if (!entry) {
     return <span className="ref ref--unknown" title={`Unknown reference: ${id}`}>[?:{id}]</span>;
@@ -36,6 +62,15 @@ export function Ref({ id, altLabel, useTitle, useEnvNum, short, textTransform }:
   const isAlgoLine = entry.kind === 'algoline';
   const isEnvStyled = !isEquation && !isSection && !isChapter && !isFloat && !isAlgoLine;
 
+  const algoEntry = isAlgoLine ? (registry as any)[(entry as any).algoId] : undefined;
+  const algoBodyHTML: string = algoEntry
+    ? algoEntry.contentHTML
+        .replace(/<p>/g, '<span style="display:block;margin:0.25em 0">')
+        .replace(/<\/p>/g, '</span>')
+    : '';
+  const childrenView = showChildren && algoEntry ? algoLineWithChildren(algoBodyHTML, parseInt(entry.number, 10)) : null;
+  const lineRange = childrenView ? `lines ${entry.number}–${childrenView.lastLine}` : `line ${entry.number}`;
+
   let label: string;
   if (isEquation) {
     label = `(${entry.label ?? entry.number})`;
@@ -45,7 +80,7 @@ export function Ref({ id, altLabel, useTitle, useEnvNum, short, textTransform }:
     label = entry.label ?? (typeof entry.number === 'string' ? `Appendix ${entry.number}` : `Chapter ${entry.number}`);
   } else if (isAlgoLine) {
     const algoRef = (entry as any).algoLabel ?? `Algorithm ${(entry as any).algoNumber}`;
-    label = entry.label ?? (short ? `line ${entry.number}` : `${algoRef}, line ${entry.number}`);
+    label = entry.label ?? (short ? lineRange : `${algoRef}, ${lineRange}`);
   } else {
     label = entry.label ?? (entry.type === 'Definition' && entry.title
       ? entry.title
@@ -62,16 +97,11 @@ export function Ref({ id, altLabel, useTitle, useEnvNum, short, textTransform }:
 
   if (isAlgoLine) {
     const algoRef = (entry as any).algoLabel ?? `Algorithm ${(entry as any).algoNumber}`;
-    const lineView = `<span class="ref-algo-view ref-algo-view--line"><span style="display:block;margin-bottom:0.3em"><strong>${algoRef}, line ${entry.number}</strong></span>${bodyHTML}</span>`;
-    const algoEntry = (registry as any)[(entry as any).algoId];
     let fullView = '';
     let toggleBtn = '';
     if (algoEntry) {
       const algoTitleHTML = algoEntry.title ? `. <em>${renderInlineMath(algoEntry.title)}</em>` : '';
       const algoHeaderHTML = `<span style="display:block;margin-bottom:0.4em"><strong>${algoEntry.type} ${algoEntry.number}</strong>${algoTitleHTML}</span>`;
-      const algoBodyHTML = algoEntry.contentHTML
-        .replace(/<p>/g, '<span style="display:block;margin:0.25em 0">')
-        .replace(/<\/p>/g, '</span>');
       const targetLine = parseInt(entry.number, 10);
       let algoLineCount = 0;
       const highlightedAlgoBodyHTML = algoBodyHTML.replace(
@@ -84,8 +114,13 @@ export function Ref({ id, altLabel, useTitle, useEnvNum, short, textTransform }:
         }
       );
       fullView = `<span class="ref-algo-view ref-algo-view--full" style="counter-reset:algo-line">${algoHeaderHTML}${highlightedAlgoBodyHTML}</span>`;
-      toggleBtn = `<button class="ref-algo-toggle" onclick="var t=this.closest('.ref-algo-toggle-root');t.dataset.algoView=t.dataset.algoView==='full'?'':'full'"><span class="ref-algo-toggle__to-full">Full algorithm ↓</span><span class="ref-algo-toggle__to-line">Referenced line ↑</span></button>`;
+      toggleBtn = `<button class="ref-algo-toggle" onclick="var t=this.closest('.ref-algo-toggle-root');t.dataset.algoView=t.dataset.algoView==='full'?'':'full'"><span class="ref-algo-toggle__to-full">Full algorithm ↓</span><span class="ref-algo-toggle__to-line">Referenced ${childrenView ? 'lines' : 'line'} ↑</span></button>`;
     }
+    // A block keeps its line numbers, so start the counter just before the first one.
+    const lineBodyHTML = childrenView
+      ? `<span style="display:block;counter-reset:algo-line ${parseInt(entry.number, 10) - 1}">${childrenView.html}</span>`
+      : bodyHTML;
+    const lineView = `<span class="ref-algo-view ref-algo-view--line"><span style="display:block;margin-bottom:0.3em"><strong>${algoRef}, ${lineRange}</strong></span>${lineBodyHTML}</span>`;
     tooltipHTML = `<span class="ref-algo-toggle-root">${lineView}${fullView}${toggleBtn}</span>`;
   } else if (isEquation) {
     tooltipHTML = bodyHTML;
