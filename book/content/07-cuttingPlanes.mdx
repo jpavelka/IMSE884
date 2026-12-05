@@ -4,6 +4,8 @@ chapter: 7
 chapterId: cuttingPlanes
 ---
 
+import { Ref } from '@/components';
+
 {/*
 Original notes:
 
@@ -47,6 +49,7 @@ polyhedral combinatorics (cutting planes to fully define convex hull of comb opt
 
 - Strength: dominance, faces and facets.
 - Knapsack: cover inequalities and lifting.
+  - Running instance (<Ref id="tab:knapsackExampleTable"/>, $b=7$): minimal covers are $\{1,3\}$, $\{3,4\}$ and $\{1,2,4\}$. The LP bound is 36.2; adding $x_1+x_2+x_4\leq 2$ lowers it to 35.17, and adding all three cover inequalities gives 34.67 (optimum 34).
 - Independent set: clique and odd-cycle inequalities.
 - TSP: subtour elimination as cuts generated on demand, with min cut as the separation routine.
 

@@ -249,6 +249,10 @@ When a production build is served, the modal also queries the full page text via
 
 ---
 
+## External links
+
+In `BookLayout`, links to another origin open in a new tab. This applies to Markdown links, raw `<a>` tags, and links rendered by components. To override it for one link, set `target` explicitly, e.g. `<a href="https://example.com" target="_self">`.
+
 ## Math Environments
 
 Import components in your MDX files:

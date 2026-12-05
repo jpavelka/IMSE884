@@ -861,6 +861,19 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
       window.addEventListener('beforeprint', tagLongMathEnvs);
     </script>
 
+    <script>
+      // ── External links open in a new tab ─────────────────────────
+      // Delegated, so it also covers links rendered later (tooltips, search,
+      // React islands). An explicit `target` on a link takes precedence.
+      document.addEventListener('click', e => {
+        const link = (e.target as Element).closest?.<HTMLAnchorElement>('a[href]');
+        if (!link || link.hasAttribute('target')) return;
+        if (!/^https?:$/.test(link.protocol) || link.origin === location.origin) return;
+        link.target = '_blank';
+        link.relList.add('noopener');
+      }, true);
+    </script>
+
     <RegistrySearch client:load />
 
     <script is:inline define:vars={{ swUrl: `${import.meta.env.BASE_URL.replace(/\/$/, '')}/sw.js` }}>

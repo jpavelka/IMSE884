@@ -131,6 +131,7 @@ Got the idea? Then go on back to <Ref id="fig:indSetEx"/> and try to find the be
 Wanna try some more? We have you covered in <Ref id="fig:randIndSet"/>, where you can randomly generate new instances to play around with.
 
 <Figure id="fig:randIndSet" caption={<>Game time! Try out some randomly generated instances of <Ref id='prob:maxWeightIndSet'/>.</>}>
+  <PrintFallback interactiveNote />
   <IndependentSetProblem client:only="react"
     width={360} height={360}
     randomN={8}
@@ -138,7 +139,6 @@ Wanna try some more? We have you covered in <Ref id="fig:randIndSet"/>, where yo
     nodeRadius={26}
     labelFontSize={18}
   />
-  <PrintFallback interactiveNote />
 </Figure>
 
 Here's a second game, played on the graph in <Ref id="fig:shortestPathEx"/>. We'll introduce the problem formally as <Ref id="prob:shortestPath"/> in <Ref id="sec:combOptIntro"/>, but the mechanics are simple. Each number is the length of an edge, and your goal is to get from $s$ to $t$ along a path of the shortest total length, following the direction of the arrows. Click vertices one at a time to extend your path, or click a vertex already on your path to back up.
@@ -161,11 +161,11 @@ A natural first attempt is to always take the shortest edge available, which giv
 When you're ready for more, <Ref id="fig:randShortestPath"/> will generate new instances for you.
 
 <Figure id="fig:randShortestPath" caption={<>Try some randomly generated instances of <Ref id='prob:shortestPath'/>.</>}>
+  <PrintFallback interactiveNote />
   <ShortestPathProblem client:only="react"
     randomMinEdges={10}
     randomMaxEdges={14}
   />
-  <PrintFallback interactiveNote />
 </Figure>
 
 Several of the problems we'll discuss in this class have the same game-like qualities, which was my first hook. But beyond that, you might be wondering what's going on behind that "Reveal optimal" button. Can you trust that it's actually identifying the optimal solution?<Footnote/> And how does it work, anyway?<Footnote/> Is it just trying all the different possibilities and returning the one with the highest weight?<Footnote/> If you find yourself wondering about these kinds of questions, you're in the right place and we'll get along just fine!

@@ -660,8 +660,8 @@ Another way to think about it: For each element of the set, you have two choices
 How does that number change with the number of variables? If there's anything to know about exponentials, it's that they grow fast! As a demo, consider <Ref id="fig:growthChart"/>. Here, we plot the value of several different functions of $x$ for integers from 0 to $n$, starting with $n=8$. At this value of $n$, the functions $f(x)=x^3$ and especially $f(x)=x^4$ are far above the exponential function $f(x)=2^x$. But this doesn't stay the case for long. By $n=16$ the exponential has caught up to even $x^4$, and from there it just leaves it in the dust. By the time you hit $n=28$, the exponential is so far ahead that all the polynomial functions might as well be the same.
 
 <Figure id="fig:growthChart" caption="Growth rate of different functions. Exponentials eventually dominate polynomials.">
-  <GrowthChart />
   <PrintExtra interactiveNote />
+  <GrowthChart />
 </Figure>
 
 (There are also other functions available to plot. Click on the function names in the legend to toggle them on/off. You may find it interesting to see e.g. how much slower $\log_2(x)$ grows in comparison to $x$, or how ridiculously fast $x!$ grows.)

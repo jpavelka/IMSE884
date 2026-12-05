@@ -71,11 +71,12 @@ const tdBase: React.CSSProperties = {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 interface Props {
-  n?: number;
+  n?: number;  // number of items in random instances
+  instance?: { items: Item[]; b: number };  // solve only this instance
 }
 
-export function KnapsackDPAlgo({ n = 3 }: Props) {
-  const [instance, setInstance] = useState(() => makeInstance(n));
+export function KnapsackDPAlgo({ n = 3, instance: fixedInstance }: Props) {
+  const [instance, setInstance] = useState(() => fixedInstance ?? makeInstance(n));
   const { items, b } = instance;
   const itemCount = items.length;
 
@@ -221,17 +222,23 @@ export function KnapsackDPAlgo({ n = 3 }: Props) {
     return phase === 'filling' && r === curR && s === curS;
   }
 
-  function isRef(r: number, s: number) {
+  // f_{r-1}(s - w_r), used when item r is included
+  function isIncludeRef(r: number, s: number) {
     if (phase !== 'filling') return false;
-    const w = items[curR - 1].weight;
-    return (r === curR - 1 && s === curS) || (curS >= w && r === curR - 1 && s === curS - w);
+    return r === curR - 1 && s === curS - items[curR - 1].weight;
+  }
+
+  // f_{r-1}(s), used when item r is excluded
+  function isExcludeRef(r: number, s: number) {
+    return phase === 'filling' && r === curR - 1 && s === curS;
   }
 
   function cellStyle(r: number, s: number): React.CSSProperties {
     const base: React.CSSProperties = { minWidth: '52px', padding: '4px 6px', textAlign: 'center', fontSize: '0.82em' };
     if (phase === 'done' && r === itemCount && s === b) return { ...base, border: '2px solid #16a34a', background: 'rgba(22,163,74,0.12)' };
     if (isCurrent(r, s)) return { ...base, border: '2px solid #2563eb', background: 'rgba(37,99,235,0.10)' };
-    if (isRef(r, s))     return { ...base, border: '2px solid #d97706', background: 'rgba(217,119,6,0.10)' };
+    if (isIncludeRef(r, s)) return { ...base, border: '2px solid #d97706', background: 'rgba(217,119,6,0.10)' };
+    if (isExcludeRef(r, s)) return { ...base, border: '2px solid #9333ea', background: 'rgba(147,51,234,0.10)' };
     if (r === 0 || s === 0) return { ...base, border: '1px solid var(--border)', background: 'color-mix(in srgb, currentColor 4%, var(--bg))' };
     return { ...base, border: '1px solid var(--border)' };
   }
@@ -281,7 +288,7 @@ export function KnapsackDPAlgo({ n = 3 }: Props) {
         .knapsack-btn-error { animation: knapsack-shake 0.4s ease; border-color: #dc2626 !important; color: #dc2626 !important; }
       `}</style>
 
-      <button onClick={newProblem}>New problem</button>
+      {!fixedInstance && <button onClick={newProblem}>New problem</button>}
 
       {/* Items table */}
       <table style={{ borderCollapse: 'collapse' }}>
@@ -369,6 +376,13 @@ export function KnapsackDPAlgo({ n = 3 }: Props) {
             {toast.msg}
           </div>
         )}
+      </div>
+
+      {/* Current subproblem */}
+      <div style={{ fontSize: '0.9em', textAlign: 'center' }}>
+        {phase === 'done' ? 'Solved' : 'Solving'}{' '}
+        <strong><em>P</em><sub>{dispR}</sub>({dispS})</strong>: items{' '}
+        {'{' + items.slice(0, dispR).map((_, i) => i + 1).join(', ') + '}'}, weight limit {dispS}
       </div>
 
       {/* Include / Exclude */}

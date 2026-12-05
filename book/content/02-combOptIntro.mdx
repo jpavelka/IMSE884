@@ -4,7 +4,7 @@ chapter: 2
 chapterId: sec:combOptIntro
 ---
 
-import { Theorem, Definition, Proof, Ref, Figure, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, ProblemVariants, ProblemInEnglish, Algorithm, AlgoStep, AlgoFor, AlgoWhile, AlgoIf, AlgoElse, AlgoReturn, AlgoComment, PrintFallback, PrintExtra, Revisit, AnnotatedAlign, AnnotationBody } from '@/components';
+import { Theorem, Definition, Proof, Ref, Figure, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, ProblemVariants, ProblemInEnglish, Table, Algorithm, AlgoStep, AlgoFor, AlgoWhile, AlgoIf, AlgoElse, AlgoReturn, AlgoComment, PrintFallback, PrintExtra, AnnotatedAlign, AnnotationBody } from '@/components';
 import { Graph } from '@/components/Graph';
 import { DijkstraAlgo } from '@/components/DijkstraAlgo';
 import { PrimAlgo } from '@/components/PrimAlgo';
@@ -305,7 +305,7 @@ This is a pretty natural condition that holds for many TSP applications. If you 
 
 This intuitive problem, with obvious applications to e.g. routing delivery drivers, has a long and storied history in the world of optimization. We'll revisit it (as well as all the problems we've discussed so far) several times in this course.
 
-## COPT Algorithms {/* sec:combOptAlgos */}
+## COPT algorithms {/* sec:combOptAlgos */}
 
 After the previous section, you hopefully have a good feel for the kind of problems we can solve as <Ref id="prob:combOpt"/>s. In this section, we turn to actually solving several of these <Ref id="prob:combOpt"/>s. We will be presenting algorithms, working through examples, and proving that the algorithms work as claimed. We won't be describing algorithms for all the <Ref id="prob:combOpt"/>s we've seen, but what we show will illustrate how these algorithms generally work. Some of the concepts we present are common to algorithms for several classes of problems.
 
@@ -466,8 +466,7 @@ After you finish the above example, how about working through this longer one?
     width={600}
     height={350}
     nodeRadius={32}
-    labelFontSize={28}
-    edgeWeightFontSize={24}
+    labelFontSize={24}
     annotFontSize={18}
     edgeWeightFontSize={20}
     nodes={[
@@ -507,13 +506,13 @@ After you finish the above example, how about working through this longer one?
 Hungry for even more? Use <Ref id="fig:dijkstraRandom"/> to generate random <Ref id="prob:shortestPath"/> instances and solve them.
 
 <Figure id="fig:dijkstraRandom" caption={<>Using <Ref id='algo:dijkstra'/> to solve randomly generated <Ref id='prob:shortestPath'/> instances.</>}>
+  <PrintFallback interactiveNote />
   <DijkstraAlgo client:only="react"
     randomMinEdges={10}
     randomMaxEdges={14}
     annotFontSize={18}
     edgeWeightFontSize={20}
    />
-  <PrintFallback interactiveNote />
 </Figure>
 
 Now that you've seen the algorithm in action, there is one more thing left to do. We've said Dijkstra's is an _algorithm_ for <Ref id="prob:shortestPath"/>. According to our definition, to be an algorithm you must guarantee the output is an optimal solution to the problem at hand. To wrap up this section, we will now prove that <Ref id="algo:dijkstra"/> is indeed a valid algorithm.
@@ -676,19 +675,30 @@ In fact, the greedy heuristic we just outlined may fail to find any $s$-$t$ path
   />
 </Figure>
 
-We've also already seen an instance where greed doesn't pay off: the <Ref id="prob:assignment"/> instance in <Ref id="fig:assignmentExample"/>. A natural greedy approach would be to repeatedly assign the lowest-cost person-job pair among those people and jobs still unassigned. That gives $A\rightarrow 2$ (cost 1), then $B\rightarrow 1$ (cost 2), at which point $C$ has no choice but to take job $3$ (cost 9). The total cost is 12, while the optimal assignment costs only 11. That cheap first choice took job $2$ away from $C$, who needed it much more than $A$ did.
+We've also already seen another instance where greed doesn't pay off: the <Ref id="prob:assignment"/> instance in <Ref id="fig:assignmentExample"/>. A natural greedy approach would be to repeatedly assign the lowest-cost person-job pair among those people and jobs still unassigned. That gives $A\rightarrow 2$ (cost 1), then $B\rightarrow 1$ (cost 2), at which point $C$ has no choice but to take job $3$ (cost 9). The total cost is 12, while the optimal assignment costs only 11. That cheap first choice took job $2$ away from $C$, who needed it much more than $A$ did.
 
 So we know greedy algorithms do not work for all <Ref id="prob:combOpt"/>s. Is there a way to tell when a problem _can_ be solved by a greedy algorithm? It turns out that <Ref id="prob:combOpt"/> theory _does_ have something to tell us about which problems greedy algorithms can and can't solve. We'll return to that topic later in the class (jump to <Ref id="sec:matroids"/> if you're curious).
 
 ### Knapsack DP algorithm {/* sec:knapsackDP */}
 
-Let's turn our attention now to <Ref id="prob:knapsack"/>, a simple-looking but deceptively complicated problem. It turns out that a greedy algorithm (iteratively taking the highest-value item that won't put you over the weight limit $b$) will not work for this problem<Footnote/>. You might want to try something slightly more complicated, like calculating each item's "value to weight" ratio $v_j/w_j$ and taking ones with the best ratio. But that won't do it either.
+Let's turn our attention now to <Ref id="prob:knapsack"/>, a simple-looking but deceptively complicated problem. To keep things concrete, we'll carry one small instance through this section (and return to it later in the course). It has the four items in <Ref id="tab:knapsackExampleTable"/> and a weight limit of $b=7$.
 
-<FootnoteBody>
-It's not too hard to create an example that proves greedy doesn't work. See if you can come up with one yourself!
-</FootnoteBody>
+<Table id="tab:knapsackExampleTable" caption="Our running knapsack instance, with a weight limit of 7.">
+| Item $j$ | Weight $w_j$ | Value $v_j$ |
+|----------|--------------|-------------|
+| 1        | 2            | 10          |
+| 2        | 1            | 7           |
+| 3        | 6            | 25          |
+| 4        | 5            | 24          |
+</Table>
 
-What does work? The algorithm we present uses a common algorithmic technique known as dynamic programming, an approach that requires recursively breaking down the problem into simpler subproblems<Footnote/>. We've actually already seen an example of dynamic programming in <Ref id="algo:dijkstra"/>. Adding a second example should help you see how the technique can work generally.
+Your first instinct might be a greedy algorithm: iteratively take the highest-value item that won't put you over the weight limit. Here that means taking item 3 (value 25, weight 6). Item 4 no longer fits, and neither does item 1, but item 2 does. We end up with $\{2,3\}$, which has total value 32.
+
+You might want to try something slightly more clever, like calculating each item's "value to weight" ratio $v_j/w_j$ and taking the ones with the best ratio first. The ratios for items 1 through 4 are $5$, $7$, about $4.17$, and $4.8$. So we take item 2, then item 1, and then find that neither item 4 nor item 3 fits in the remaining weight of 4. That gives $\{1,2\}$, with a total value of only 17!
+
+Neither approach finds the optimal solution, which is $\{1,4\}$ with a total value of 34. It uses the weight limit exactly, but it contains neither the most valuable item nor the item with the best ratio.
+
+What does work? The algorithm we present uses a common algorithmic technique known as dynamic programming<Footnote/>:
 
 <FootnoteBody>
 If you're familiar with operations research already, you may find the name _dynamic programming_ a little confusing. Other similarly-named concepts in the field (linear programming, integer programming) are classes of _problems_ to be solved, in contrast to dynamic programming which is a class of _algorithms_ for solving problems.
@@ -698,21 +708,23 @@ If you're familiar with operations research already, you may find the name _dyna
 An algorithmic technique that involves recursively breaking down a problem into smaller, easier-to-solve subproblems. The solutions to these subproblems inform the solutions to the larger problems.
 </Definition>
 
-We'll now define the particular subproblems of interest for us. For a given instance $P$ of <Ref id="prob:knapsack"/>, let's assume that the set of items $J$ has $n$ elements, and in particular $J=\{1,2,\cdots,n\}$. For $r\in J$ and integer<Footnote/> $s\leq b$, let $P_r(s)$ be a knapsack instance identical to $P$, except with $J=\{1,\cdots,r\}$ (if $r=0$, let $J=\emptyset$) and $b=s$<Footnote/>. Let $f_r(s)$ be the value of the optimal solution to $P_r(s)$. Note that with these definitions, the original problem is $P=P_n(b)$ and has optimal value $f_n(b)$.
+We've actually already seen an example of dynamic programming in <Ref id="algo:dijkstra"/>. There, the subproblems are to find a shortest path from $s$ to each other vertex $v$, with length $d^*(v)$. These subproblems are related: a shortest $s$-$v$ path whose last edge is $(u,v)$ must begin with a shortest $s$-$u$ path, so $d^*(v)=d^*(u)+c_{uv}$. The algorithm solves the subproblems in order of increasing distance from $s$, using each solution to improve the best-known paths to the neighboring vertices.
+
+We'll now define the particular subproblems of interest for us for the knapsack algorithm. For a given instance $P$ of <Ref id="prob:knapsack"/>, let's assume that the set of items $J$ has $n$ elements, and in particular $J=\{1,2,\cdots,n\}$. For $r\in J$ and integer<Footnote/> $s\leq b$, let $P_r(s)$ be a knapsack instance nearly identical to $P$, except with $J=\{1,\cdots,r\}$ (if $r=0$, let $J=\emptyset$) and $b=s$. In other words, restrict the set of items to only the first $r$ items, and reduce the weight limit from $b$ to $s$. Let $f_r(s)$ be the value of the optimal solution to $P_r(s)$. Note that with these definitions, the original problem is $P=P_n(b)$ and has optimal value $f_n(b)$.
+
+In our running instance, $n=4$ and $b=7$, so the value we're ultimately after is $f_4(7)$. As an example of a smaller subproblem, $P_3(6)$ allows only items $\{1,2,3\}$ and has a weight limit of 6. Its best option is to take item 3 alone, so $f_3(6)=25$.
 
 <FootnoteBody>
 Note that we've defined <Ref id="prob:knapsack"/> so that the item weights $w_j$ and overall weight limit $b$ are integers. This might seem like an unnecessary limitation, surely we want to allow for items that weigh, say, 0.5 pounds! The thing to keep in mind is that, so long as all the numbers are rational, we can convert them all to integers by simple multiplication. And rational numbers are not a big assumption either, since in practical cases you only need a finite amount of precision for your item weights.
 </FootnoteBody>
 
-<FootnoteBody>
-In other words, restrict the set of items to only the first $r$ items, and reduce the weight limit from $b$ to $s$.
-</FootnoteBody>
+The key to dynamic programming is relating the optimal value of some instance to the optimal value of smaller instances. Consider $f_4(7)$ in our running instance, and ask only whether to take item 4 (weight 5, value 24). If we leave it behind, we have items $\{1,2,3\}$ and the full weight limit of 7, so the best we can do is $f_3(7)=32$. If we take it, we collect its value of 24 and have a weight of $7-5=2$ left over for items $\{1,2,3\}$, so the best we can do is $24+f_3(2)=24+10=34$. Taking item 4 is better, so $f_4(7)=34$.
 
-The key to dynamic programming is relating the optimal value of some instance to the optimal value of smaller instances. To that end, let's think about what we can say about $f_r(s)$ for some setting of the values $r$ and $s$. In particular, let's think about the $r$th item. Obviously, an optimal solution to $P_r(s)$ will either include item $r$ or it will not.
+That argument didn't depend on anything special about the numbers. To state it generally, let's think about what we can say about $f_r(s)$ for some setting of the values $r$ and $s$. In particular, let's think about the $r$th item. Obviously, an optimal solution to $P_r(s)$ will either include item $r$ or it will not.
 
 If the optimal solution to $P_r(s)$ _does_ include item $r$, then it must be true that $f_r(s)=v_r + f_{r-1}(s-w_r)$. Why is that? Because once item $r$ has been included (giving the $v_r$ portion of the term), we must optimally fill the remaining weight ($s-w_r$) with the remaining items $\{1,2,\cdots,r-1\}$, giving us exactly the setup for $P_{r-1}(s-w_r)$.
 
-On the other hand, if the optimal solution to $P_r(s)$ _does not_ include item $r$, then it must be true that $f_r(s)=f_{r-1}(s)$. Why? Because the optimal solution to $P_r(s)$ uses only items $\{1,2,\cdots,r-1\}$ to fill the entire weight $s$.
+On the other hand, if the optimal solution to $P_r(s)$ _does not_ include item $r$, then it must be true that $f_r(s)=f_{r-1}(s)$. Why? Because the optimal solution to $P_r(s)$ uses only items $\{1,2,\cdots,r-1\}$ to fill the entire weight $s$, same as $P_{r-1}(s)$.
 
 So we have two possible scenarios, one of which must hold true. Since we are maximizing, the one that holds must be the maximum of the two. So we can write the recursive equation<Footnote/>:
 
@@ -724,9 +736,9 @@ $$
 In the terminology of dynamic programming, this type of equation is called a [Bellman equation](https://en.wikipedia.org/wiki/Bellman_equation).
 </FootnoteBody>
 
-(Note that for this to hold in all cases, we should define $f_r(s)=-\infty$ when $s<0$. That way the $v_r + f_{r-1}(s-w_r)$ term is never the maximum when the $r$th item's weight is over the weight limit.)
+(Note that for this to hold in all cases, we should define $f_r(s)=-\infty$ when $s<0$. That way the $v_r + f_{r-1}(s-w_r)$ term is never the maximum when the $r$th item's weight is over the weight limit. For example, item 3 weighs 6, so in $f_3(5)=\max\{f_2(5), 25+f_2(-1)\}$ the second term is $-\infty$ and we are left with $f_3(5)=f_2(5)=17$.)
 
-So we can find values of $f_r(s)$ for larger $r$ and $s$ by checking the solutions to smaller versions of the problem. And, luckily, the smallest knapsack problems are very easy. Trivially, $f_r(0)=0$ for all $r\in\{1,2,\cdots,n\}$<Footnote/>. The values of $f_1(s)$ are pretty easy to find as well: either $f_1(s)=v_1$ if $w_1\leq s$ or otherwise $f_1(s)=0$.
+So we can find values of $f_r(s)$ for larger $r$ and $s$ by checking the solutions to smaller versions of the problem. And, luckily, the smallest knapsack problems are very easy. Trivially, $f_r(0)=0$ for all $r\in\{1,2,\cdots,n\}$<Footnote/>. The values of $f_1(s)$ are pretty easy to find as well: either $f_1(s)=v_1$ if $w_1\leq s$ or otherwise $f_1(s)=0$. In our running instance, that means $f_1(1)=0$ and $f_1(s)=10$ for every $s\geq 2$.
 
 <FootnoteBody>
 Since the weight limit is 0, but our definition of <Ref id="prob:knapsack"/> specifies that all item weights are greater than 0.
@@ -782,25 +794,38 @@ The full algorithm looks like this:
   The algorithm would still be correct if you replaced the "$>$" with a "$\geq$". In the case of a tie it doesn't matter which choice you make.
 </FootnoteBody>
 
-<Revisit reason="come up with a concrete knapsack instance to solve first (and maybe return to in later chapters)"/>
+Let's run the algorithm on our running instance from <Ref id="tab:knapsackExampleTable"/>. In <Ref id="fig:knapsackRunningExample"/> you can fill in the table yourself, deciding at each step whether to include the current item, or press "Next" to have the step done for you. Watch for the cell $f_3(7)$, which holds the value 32 solution that greedy found, and then see how $f_4(7)$ improves on it.
 
-Let's work through an example in <Ref id="fig:knapsackExample"/>:
-
-<Figure id="fig:knapsackExample" caption={<>Solving random instances of <Ref id="prob:knapsack"/> using <Ref id="algo:knapsackDP"/>. The top table lists each item's weight and value. The main DP table shows $f_r(s)$ and $S_r(s)$ — the optimal value and selected item set for the first $r$ items at weight limit $s$. The small table below it displays the values needed at each step to decide whether to include or exclude the current item.</>}>
-  <KnapsackDPAlgo client:only="react" n={4}/>
-  <PrintFallback interactiveNote />
+<Figure id="fig:knapsackRunningExample" caption={<>Solving the instance from <Ref id="tab:knapsackExampleTable"/> using <Ref id="algo:knapsackDP"/>. The top table lists each item's weight and value. The main DP table shows $f_r(s)$ and $S_r(s)$, the optimal value and selected item set for the first $r$ items at weight limit $s$. The small table below it displays the values needed at each step to decide whether to include or exclude the current item.</>}>
+  <PrintExtra interactiveNote />
+  <KnapsackDPAlgo client:only="react" instance={{
+    b: 7,
+    items: [
+      { weight: 2, value: 10 },
+      { weight: 1, value: 7 },
+      { weight: 6, value: 25 },
+      { weight: 5, value: 24 },
+    ],
+  }}/>
 </Figure>
 
-We've already discussed why this algorithm works in our discussions on <Ref id="eq:knapsackRecursion"/>, but let's go ahead and formalize it with a proof.
+For more practice, <Ref id="fig:knapsackExample"/> works the same way on randomly generated instances.
+
+<Figure id="fig:knapsackExample" caption={<>Solving random instances of <Ref id="prob:knapsack"/> using <Ref id="algo:knapsackDP"/>. The layout is the same as in <Ref id="fig:knapsackRunningExample"/>.</>}>
+  <PrintFallback interactiveNote />
+  <KnapsackDPAlgo client:only="react" n={4}/>
+</Figure>
+
+We've already touched on why this algorithm works in our discussions on <Ref id="eq:knapsackRecursion"/>, but let's go ahead and formalize it with a proof.
 
 <Theorem id="thm:knapsackDP" title="Correctness of Knapsack DP Algorithm">
 <Ref id="algo:knapsackDP"/> solves <Ref id="prob:knapsack"/> by returning a maximum-value set of items whose combined weight does not exceed the weight limit.
 </Theorem>
 
 <Proof>
-The key to this proof is to show the correctness of the recursive equation <Ref id="eq:knapsackRecursion"/>, which we will prove by <Ref id="def:induction" altLabel="induction"/>. For the base case of $b=0$, since by definition of <Ref id="prob:knapsack"/> we have $w_r>0$ for all $r\in J$, it is clear that $f_r(0)=0$ for any $r\in J$, which satisfies <Ref id="eq:knapsackRecursion"/>.
+The key to this proof is to show the correctness of the recursive equation <Ref id="eq:knapsackRecursion"/>, which will guarantee we have the optimal solution once we finish the iterations with $r=n$ and $s=b$. We will prove this by <Ref id="def:induction" altLabel="induction"/> on $r$ and $s$. For the base case of $b=0$, since by definition of <Ref id="prob:knapsack"/> we have $w_r>0$ for all $r\in J$, it is clear that $f_r(0)=0$ for any $r\in J$, which satisfies <Ref id="eq:knapsackRecursion"/>.
 
-For the inductive step, suppose we have some $s$ with $0<s\leq b$ and $r\in J$. It is clear that the solution to $P_r(s)$ either includes item $r$ or it does not. If item $r$ is not included, then the optimal solution to $P_r(s)$ is a subset of $\{1,\cdots,r-1\}$, meaning the solution value is $f_{r-1}(s)$.
+For the inductive step, suppose we have some $s$ with $0< s\leq b$ and $r\in J$. It is clear that the solution to $P_r(s)$ either includes item $r$ or it does not. If item $r$ is not included, then the optimal solution to $P_r(s)$ is a subset of $\{1,\cdots,r-1\}$, meaning the solution value is $f_{r-1}(s)$.
 
 If item $r$ _is_ included, then the optimal value is at least $v_r$. Furthermore, there is still $s-w_r$ available from the weight limit to include items from the set $\{1,\cdots,r-1\}$. By definition, the highest value we may attain for that is $f_{r-1}(s-w_r)$.
 
@@ -962,7 +987,7 @@ Or no neighbors at all.
 Let's go ahead and do that for our tree found in <Ref id="fig:tsp2ApproxExMST"/>, starting from vertex 1. You can follow through the process using <Ref id="fig:tsp2ApproxExTraversal"/>.
 
 <Figure id="fig:tsp2ApproxExTraversal" caption="Building a tree traversal, starting from node 1.">
-  {/* <PrintFallback interactiveNote /> */}
+  <PrintExtra interactiveNote />
   <TraversalAlgo client:only="react" />
 </Figure>
 
@@ -1058,7 +1083,7 @@ There you have it, your first approximation algorithm! Let's formalize this by p
 You can test your knowledge of the algorithm by working out a few examples in <Ref id="fig:tsp2ApproxExamples"/>
 
 <Figure id="fig:tsp2ApproxExamples" caption={<>Using <Ref id="algo:tsp2Approx"/> to approximate random <Ref id="prob:tsp"/> instances.</>}>
-<PrintFallback interactiveNote />
+  <PrintFallback interactiveNote />
 <TSP2Approx client:only="react" />
 </Figure>
 
@@ -1066,6 +1091,8 @@ A few notes before we wrap up:
 
 - When an approximation algorithm satisfies $z^{\text{approx}}\leq\alpha z^*$ for some $\alpha$, we often refer to the algorithm as an $\alpha$-approximation algorithm. Hence why we named this algorithm the TSP 2-approximation algorithm.
 - There is another famous approximation algorithm for the metric <Ref id="prob:tsp"/>, known as the [Christofides algorithm](https://en.wikipedia.org/wiki/Christofides_algorithm). It is similar to <Ref id="algo:tsp2Approx"/> in that it starts by finding a minimum spanning tree, but it gets slightly more complicated from there. What it gains from the minor complication is an improved approximation ratio, namely the final solution is guaranteed to be within a factor 1.5 of the optimal instead of 2.
+
+## Beyond the bespoke
 
 Hopefully you've found this section informative, and maybe even a little fun! We've seen a variety of <Ref id="prob:combOpt"/> problems and gotten a feel for how they might be useful in real-life applications. Beyond that, we've gotten into the details of how to find solutions, with both exact and approximation algorithms, along the way introducing common techniques like greedy algorithms and dynamic programming.
 

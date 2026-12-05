@@ -4,6 +4,8 @@ chapter: 6
 chapterId: branchAndBound
 ---
 
+import { Ref } from '@/components';
+
 Outline (Wolsey chapter 2 for relaxation and bounds, chapter 7 for branch and bound).
 
 ## Proving you've won {/* sec:optimalityProofs */}
@@ -53,6 +55,11 @@ Outline (Wolsey chapter 2 for relaxation and bounds, chapter 7 for branch and bo
 
 - The LP relaxation can be solved by hand: fill in order of value per unit weight, with at most one fractional item.
 - Compare with the dynamic program from chapter 2.
+- Use the running instance (<Ref id="tab:knapsackExampleTable"/>, $b=7$). Root LP: $x=(1,1,0,4/5)$, value 36.2. Optimum 34 with items $\{1,4\}$.
+  - Branch on $x_4$: bound 33.67 when $x_4=0$, bound 36 when $x_4=1$.
+  - Under $x_4=1$, branch on $x_1$: $x_1=1$ is integral (34); $x_1=0$ has bound 35.17.
+  - Under $x_1=0$, branch on $x_3$: $x_3=0$ is integral (31); $x_3=1$ is infeasible.
+  - Seven nodes, using all three pruning rules. The $x_4=0$ node is pruned once the incumbent is 34.
 
 ## Design choices {/* sec:bnbChoices */}
 

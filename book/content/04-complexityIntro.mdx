@@ -3,7 +3,7 @@ title: "Intro to Computational Complexity"
 chapter: 4
 ---
 
-import { Theorem, Definition, Proof, Ref, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, Figure, Algorithm, AlgoStep, AlgoFor, AlgoIf, AlgoElse, Table, PrintExtra, Revisit } from '@/components';
+import { Theorem, Definition, Proof, Ref, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, Figure, Algorithm, AlgoStep, AlgoFor, AlgoIf, AlgoElse, PrintExtra, Revisit } from '@/components';
 import { Graph } from '@/components/Graph';
 import { CliqueReductionGraph } from '@/components/CliqueReductionGraph';
 
@@ -35,16 +35,7 @@ For a given instance $X$ of an optimization or decision problem, the length of $
 
 Yes, that is a rather vague definition, and those scare quotes around the word "standard" are doing a lot of lifting. Like I said, we're not being completely formal here. For our purposes, it suffices to think of $L(X)$ as the size of a file holding the instance data on your computer.
 
-But just in case, let's see an example of what this might mean. Consider an instance of <Ref id="prob:knapsack"/> with item weights and values defined in <Ref id="tab:knapsackExampleTable"/> and an overall weight limit of 7.
-
-<Table id="tab:knapsackExampleTable">
-| Item | Weight | Value |
-|------|--------|-------|
-| 1    | 2      | 10    |
-| 2    | 1      | 7     |
-| 3    | 6      | 25    |
-| 4    | 5      | 24    |
-</Table>
+But just in case, let's see an example of what this might mean. Consider our running instance of <Ref id="prob:knapsack"/> from <Ref id="sec:knapsackDP"/>, with item weights and values defined in <Ref id="tab:knapsackExampleTable"/> and an overall weight limit of 7.
 
 How would we represent this instance in binary? First, we need to identify the relevant instance data, which for knapsack is the item weights and values. We could imagine the items having names, but that's not really important for solving the instance, so that can be ignored. So we just need the weights and values, making sure that these values for each respective item are linked in some manner. For convenience, let's allow ourselves spaces and newline characters in addition to the binary 1s and 0s. Then we might represent this instance as:
 
