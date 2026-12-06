@@ -668,36 +668,65 @@
   .ref-pin-btn { display: none; }
 }
 
-/* ── Tooltip drag handle ── */
-.ref-drag-handle {
-  display: block;
-  height: 16px;
-  margin-bottom: 0.2em;
-  margin-right: 1.8em;
-  cursor: grab;
-  opacity: 0.3;
-  transition: opacity 0.12s;
-  position: relative;
+/* ── Tooltip controls: close (far right), pin to its left, "Go to" at top left ── */
+.ref-tooltip--controls { padding-top: 1.8em; }
+
+.ref-close-btn {
+  position: absolute;
+  top: 0.3em;
+  right: 0.35em;
+  background: none;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  color: var(--text);
+  opacity: 0.6;
+  line-height: 1;
+  border-radius: 3px;
 }
 
-.ref-drag-handle::before {
-  content: '';
+.ref-tooltip--controls > .ref-pin-btn { right: 1.9em; }
+
+.ref-goto {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 4px;
-  border-radius: 2px;
-  background-color: var(--border);
+  top: 0.3em;
+  left: 0.9em;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--link, #2563eb);
+  text-decoration: none;
+  opacity: 0.8;
 }
+.ref-tooltip--env .ref-goto { left: 1.1em; }
 
 @media (hover: hover) {
-  .ref-drag-handle:hover { opacity: 0.65; }
+  .ref-close-btn:hover { opacity: 1; background: var(--border); }
+  .ref-goto:hover { opacity: 1; text-decoration: underline; }
 }
 
+/* A moved popup: a free-standing copy anchored at document coordinates. */
+.ref--floating {
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 100;
+}
+
+/* Closed by the × while the cursor is still over it */
+.ref--dismissed > .ref-tooltip { display: none !important; }
+
+#ref-sheet-body .ref-close-btn,
+#ref-sheet-body .ref-goto { display: none; }
+
 @media print {
-  .ref-drag-handle { display: none; }
+  .ref-close-btn, .ref-goto { display: none; }
+}
+
+/* The whole tooltip is a drag surface; its content (including cloned figures) is inert. */
+@media (hover: hover) {
+  .ref-tooltip { cursor: grab; user-select: none; }
+  .ref-tooltip a { cursor: pointer; }
+  .ref-tooltip .math-figure * { pointer-events: none; }
 }
 
 /* Dragging state */

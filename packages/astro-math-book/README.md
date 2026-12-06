@@ -434,6 +434,8 @@ Each row's `id` can be passed to `<Ref>` independently.
 
 `<Ref id="..." />` renders a hyperlink to the labeled item. Hovering shows a tooltip with the item's content.
 
+On desktop, a tooltip can be dragged from anywhere on it (except its buttons and links) to reposition it; dragging also pins it and leaves the reference free to open a fresh popup, so one reference can have several popups on screen. Closing or unpinning a moved popup discards it. Each tooltip has a "Go to →" link at the top left, and a pin button and an × button at the top right. The pin button toggles pinning; the × closes the tooltip (even if pinned) until the cursor leaves and re-enters the reference. Figure copies inside tooltips are inert, so they never respond to clicks, which would otherwise start a drag.
+
 For figures, the tooltip (or bottom sheet on touch devices) shows a copy of the whole figure. A figure on the current page is cloned from it; a figure in another chapter is copied from that chapter's HTML, fetched on first use. Fetched copies are static, and a `client:only` component, which has no server-rendered HTML, is replaced by a note asking the reader to follow the link.
 
 ```mdx

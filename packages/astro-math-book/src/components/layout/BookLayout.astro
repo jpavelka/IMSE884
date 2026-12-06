@@ -558,19 +558,29 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
         return copy;
       }
 
-      function addRefDragHandle(tooltip: HTMLElement) {
-        if (tooltip.querySelector(':scope > .ref-drag-handle')) return;
-        const handle = document.createElement('div');
-        handle.className = 'ref-drag-handle';
-        const pinBtn = tooltip.querySelector('.ref-pin-btn');
-        if (pinBtn && pinBtn.nextSibling) {
-          tooltip.insertBefore(handle, pinBtn.nextSibling);
-        } else {
-          tooltip.prepend(handle);
+      // Controls on a ref tooltip: "Go to" link (top left), pin and close (top right).
+      function addRefControls(tooltip: HTMLElement) {
+        const pinBtn = tooltip.querySelector(':scope > .ref-pin-btn');
+        const link = tooltip.closest('.ref')?.querySelector<HTMLAnchorElement>(':scope > .ref-link');
+        if (!pinBtn || !link) return;
+        tooltip.classList.add('ref-tooltip--controls');
+        if (!tooltip.querySelector(':scope > .ref-close-btn')) {
+          const btn = document.createElement('button');
+          btn.className = 'ref-close-btn';
+          btn.setAttribute('aria-label', 'Close tooltip');
+          btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>';
+          pinBtn.after(btn);
+        }
+        if (!tooltip.querySelector(':scope > .ref-goto')) {
+          const goto = document.createElement('a');
+          goto.className = 'ref-goto';
+          goto.href = link.href;
+          goto.textContent = 'Go to →';
+          pinBtn.before(goto);
         }
       }
 
-      document.querySelectorAll<HTMLElement>('.ref-tooltip').forEach(addRefDragHandle);
+      document.querySelectorAll<HTMLElement>('.ref-tooltip').forEach(addRefControls);
 
       document.querySelectorAll<HTMLElement>('.ref[data-figure-id]').forEach(refEl => {
         refEl.addEventListener('mouseenter', () => {
@@ -581,7 +591,7 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
           const pinBtn = tooltip.querySelector('.ref-pin-btn');
           const restoreControls = () => {
             if (pinBtn) tooltip.prepend(pinBtn);
-            addRefDragHandle(tooltip);
+            addRefControls(tooltip);
           };
           if (cloneFigureInto(tooltip, figureId)) {
             restoreControls();
@@ -603,7 +613,7 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
 
       // ── Ref tooltip pin (desktop) ────────────────────────────
       if (!window.matchMedia('(hover: none)').matches) {
-        function resetRefTooltipDrag(ref: HTMLElement) {
+        function resetRefTooltipDrag(ref: HTMLElement, immediate = false) {
           const tooltip = ref.querySelector<HTMLElement>('.ref-tooltip');
           if (!tooltip) return;
           function clearStyles() {
@@ -616,7 +626,7 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
             tooltip!.style.display = '';
             ref.classList.remove('ref--tooltip-detached', 'ref--hover-linger');
           }
-          if (tooltip.dataset.dragged && tooltip.matches(':hover')) {
+          if (!immediate && tooltip.dataset.dragged && tooltip.matches(':hover')) {
             ref.classList.add('ref--hover-linger');
             tooltip.addEventListener('mouseleave', function onLeave() {
               tooltip.removeEventListener('mouseleave', onLeave);
@@ -628,13 +638,23 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
         }
 
         document.addEventListener('click', e => {
-          const pinBtn = (e.target as Element).closest<HTMLElement>('.ref-pin-btn');
-          if (!pinBtn) return;
+          const target = e.target as Element;
+          const closeBtn = target.closest<HTMLElement>('.ref-close-btn');
+          const pinBtn = target.closest<HTMLElement>('.ref-pin-btn');
+          const btn = closeBtn ?? pinBtn;
+          if (!btn) return;
           e.preventDefault();
           e.stopPropagation();
-          const ref = pinBtn.closest<HTMLElement>('.ref')!;
-          const wasPinned = ref.classList.contains('ref--pinned');
-          if (wasPinned) {
+          const ref = btn.closest<HTMLElement>('.ref')!;
+          if (ref.classList.contains('ref--floating')) {
+            ref.remove();  // a moved popup is a free-standing copy: unpinning or closing discards it
+          } else if (closeBtn) {
+            ref.classList.remove('ref--pinned');
+            resetRefTooltipDrag(ref, true);
+            // Hide even though the cursor is still over the ref; show again on re-entry.
+            ref.classList.add('ref--dismissed');
+            ref.addEventListener('mouseleave', () => ref.classList.remove('ref--dismissed'), { once: true });
+          } else if (ref.classList.contains('ref--pinned')) {
             ref.classList.remove('ref--pinned');
             resetRefTooltipDrag(ref);
           } else {
@@ -649,44 +669,71 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
           origLeft: number; origTop: number;
         } | null = null;
 
+        // Dragging works from anywhere in the tooltip except its buttons and links.
+        // The tooltip detaches (and pins) once the pointer moves past a small threshold,
+        // so a plain click does nothing.
+        const DRAG_THRESHOLD = 3;
+        let pendingDrag: { tooltip: HTMLElement; ref: HTMLElement; startX: number; startY: number } | null = null;
+
         document.addEventListener('mousedown', e => {
-          const handle = (e.target as Element).closest<HTMLElement>('.ref-drag-handle');
-          if (!handle) return;
-          const tooltip = handle.closest<HTMLElement>('.ref-tooltip');
-          if (!tooltip) return;
+          if (e.button !== 0) return;
+          const target = e.target as Element;
+          const tooltip = target.closest<HTMLElement>('.ref-tooltip');
+          if (!tooltip || target.closest('button, a')) return;
           const ref = tooltip.closest<HTMLElement>('.ref');
           if (!ref) return;
-
-          const rect = tooltip.getBoundingClientRect();
-          const refRect = ref.getBoundingClientRect();
-          const origLeft = rect.left - refRect.left;
-          const origTop = rect.top - refRect.top;
-
-          // Auto-pin this ref when dragging
-          ref.classList.add('ref--pinned');
-
-          // Fix absolute position within .ref so tooltip scrolls with the document
-          tooltip.style.position = 'absolute';
-          tooltip.style.left = `${origLeft}px`;
-          tooltip.style.top = `${origTop}px`;
-          tooltip.style.bottom = 'auto';
-          tooltip.style.transform = 'none';
-          tooltip.style.display = 'block';
-          tooltip.dataset.dragged = '1';
-          ref.classList.add('ref--tooltip-detached');
-
-          document.body.classList.add('is-ref-dragging');
-          refDragState = { tooltip, ref, startX: e.clientX, startY: e.clientY, origLeft, origTop };
-          e.preventDefault();
+          pendingDrag = { tooltip, ref, startX: e.clientX, startY: e.clientY };
+          e.preventDefault();  // no text selection while dragging
         });
 
         document.addEventListener('mousemove', e => {
+          if (pendingDrag) {
+            if (Math.hypot(e.clientX - pendingDrag.startX, e.clientY - pendingDrag.startY) < DRAG_THRESHOLD) return;
+            const { tooltip, ref, startX, startY } = pendingDrag;
+            pendingDrag = null;
+
+            let floating = ref;
+            let origLeft = 0;
+            let origTop = 0;
+            if (ref.classList.contains('ref--floating')) {
+              origLeft = parseFloat(tooltip.style.left) || 0;
+              origTop = parseFloat(tooltip.style.top) || 0;
+            } else {
+              // Leave a fresh copy in the reference, so hovering it again opens a new
+              // popup, and move this one into its own free-standing wrapper.
+              const rect = tooltip.getBoundingClientRect();
+              const fresh = tooltip.cloneNode(true) as HTMLElement;
+              floating = document.createElement('span');
+              floating.className = 'ref ref--floating ref--pinned';
+              floating.style.left = '0px';
+              floating.style.top = '0px';
+              document.body.appendChild(floating);
+              const base = floating.getBoundingClientRect();
+              floating.style.left = `${rect.left - base.left}px`;
+              floating.style.top = `${rect.top - base.top}px`;
+              tooltip.before(fresh);
+              ref.classList.remove('ref--pinned', 'ref--hover-linger');
+              floating.appendChild(tooltip);
+
+              tooltip.style.position = 'absolute';
+              tooltip.style.left = '0px';
+              tooltip.style.top = '0px';
+              tooltip.style.bottom = 'auto';
+              tooltip.style.transform = 'none';
+              tooltip.style.display = 'block';
+              tooltip.dataset.dragged = '1';
+            }
+
+            document.body.classList.add('is-ref-dragging');
+            refDragState = { tooltip, ref: floating, startX, startY, origLeft, origTop };
+          }
           if (!refDragState) return;
           refDragState.tooltip.style.left = `${refDragState.origLeft + e.clientX - refDragState.startX}px`;
           refDragState.tooltip.style.top = `${refDragState.origTop + e.clientY - refDragState.startY}px`;
         });
 
         document.addEventListener('mouseup', () => {
+          pendingDrag = null;
           if (!refDragState) return;
           document.body.classList.remove('is-ref-dragging');
           refDragState = null;
@@ -803,10 +850,8 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
           const n = body.dataset.fnBody!;
           const li = document.createElement('li');
           li.id = `fn-body-${n}`;
-          // Clone the body and strip tooltips before serializing to HTML. The tooltip
-          // HTML is span-based (no <div>), so the initial DOM parse has no ejection.
-          // The ejection only happens when addRefDragHandle inserts a <div> and we
-          // re-serialize via innerHTML. Removing tooltips first avoids that entirely.
+          // Clone the body and strip tooltips before serializing to HTML, so the
+          // script-added tooltip controls never end up in the footnote.
           const clone = body.cloneNode(true) as HTMLElement;
           clone.querySelectorAll('.ref-tooltip').forEach(el => el.remove());
           // Unwrap Astro's slot wrapper so the back link joins the last paragraph.
