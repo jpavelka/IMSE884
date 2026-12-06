@@ -12,11 +12,11 @@ const BLUE_FILL = '#dbeafe';
 const GRAY = '#9ca3af';
 
 const NODES = [
-  { id: '1', x: 0.2, y: 1 },
-  { id: '2', x: 0.8, y: 1 },
+  { id: '1', x: 0.3, y: 1 },
+  { id: '2', x: 0.7, y: 1 },
   { id: '3', x: 0,   y: 0 },
   { id: '4', x: 1,   y: 0 },
-  { id: '5', x: 0.5, y: 0.5 },
+  { id: '5', x: 0.5, y: 0.4 },
 ];
 
 const MST: [string, string][] = [

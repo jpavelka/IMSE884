@@ -32,13 +32,28 @@ export const POSITIONS: Record<string, { x: number; y: number }> = {
   e: { x: 0.95, y: 0.75 }, f: { x: 0.95, y: 0.25 },
 };
 
-export function makeRandomGraph(_density = 1): { nodes: Node[]; edges: UEdge[]; root: string } {
+// Lower each weight to the cheapest path between its endpoints (Floyd-Warshall),
+// so that the weights satisfy the triangle inequality. Assumes a complete graph.
+function metricClosure(ids: string[], edges: UEdge[]) {
+  const byKey = new Map(edges.map(e => [edgeKey(e.u, e.v), e]));
+  for (const k of ids)
+    for (const i of ids)
+      for (const j of ids) {
+        if (i === j || i === k || j === k) continue;
+        const direct = byKey.get(edgeKey(i, j))!;
+        const via = byKey.get(edgeKey(i, k))!.weight + byKey.get(edgeKey(k, j))!.weight;
+        direct.weight = Math.min(direct.weight, via);
+      }
+}
+
+export function makeRandomGraph(_density = 1, metric = false): { nodes: Node[]; edges: UEdge[]; root: string } {
   const ids = GROUPS.flat() as string[];
   const nodes: Node[] = ids.map(id => ({ id, ...POSITIONS[id] }));
   const edges: UEdge[] = [];
   for (let i = 0; i < ids.length; i++)
     for (let j = i + 1; j < ids.length; j++)
       edges.push({ u: ids[i], v: ids[j], weight: randInt(1, 12) });
+  if (metric) metricClosure(ids, edges);
   const root = ids[randInt(0, ids.length - 1)];
   return { nodes, edges, root };
 }

@@ -7,8 +7,8 @@ import {
 export type { Node, UEdge, Snapshot };
 export type PrimGraph = { nodes: Node[]; edges: UEdge[]; root: string };
 
-export function usePrimPhase(density: number) {
-  const [graph, setGraph] = useState<PrimGraph>(() => makeRandomGraph(density));
+export function usePrimPhase(density: number, metric = false) {
+  const [graph, setGraph] = useState<PrimGraph>(() => makeRandomGraph(density, metric));
   const { nodes, edges, root } = graph;
 
   const [snapshots, setSnapshots] = useState<Snapshot[]>(() => [makeInitSnapshot(root, nodes.length)]);
@@ -114,7 +114,7 @@ export function usePrimPhase(density: number) {
 
   function newGraph() {
     clearTimers();
-    const g = makeRandomGraph(density);
+    const g = makeRandomGraph(density, metric);
     setGraph(g);
     setSnapshots([makeInitSnapshot(g.root, g.nodes.length)]);
     setStepIndex(0);

@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { computeEdgeGeom, toSvg, edgeKey, thStyle, tdBase } from './primAlgoUtils';
+import { computeEdgeGeom, toSvg, edgeKey } from './primAlgoUtils';
 import { usePrimPhase } from './usePrimPhase';
 import { PrimPhaseCanvas } from './PrimPhaseCanvas';
+import { PrimTracker } from './PrimTracker';
 
 interface Props {
   width?: number;
@@ -35,10 +36,6 @@ export function PrimAlgo({
     () => computeEdgeGeom(edges, posMap, nodeRadius, edgeWeightFontSize),
     [edges, posMap, nodeRadius, edgeWeightFontSize],
   );
-
-  const edgeLabel = (e: { u: string; v: string }) => `(${[e.u, e.v].sort().join(', ')})`;
-  // From history rather than the T set, so edges are listed in the order added.
-  const treeEdges = history.flatMap(rec => rec.addedEdge ? [edgeLabel(rec.addedEdge)] : []);
 
   const totalWeight = [...T].reduce((sum, k) => {
     const e = edges.find(e => edgeKey(e.u, e.v) === k);
@@ -82,39 +79,7 @@ export function PrimAlgo({
         {statusMsg}
       </div>
 
-      <div style={{ fontSize: '0.82em', textAlign: 'center', maxWidth: `${width}px` }}>
-        <div><em>U</em> = {`{${[...U].sort().join(', ')}}`}</div>
-        <em>T</em> = {treeEdges.length ? `{${treeEdges.join(', ')}}` : '∅'}
-      </div>
-
-      <div style={{ overflowX: 'auto', maxWidth: `${width}px`, width: '100%' }}>
-        <table style={{ borderCollapse: 'collapse', fontSize: '0.82em', margin: '0 auto' }}>
-          <tbody>
-            <tr>
-              <th style={{ ...thStyle, borderRight: '3px solid var(--text-muted)', whiteSpace: 'nowrap' }}>vertex added</th>
-              {history.map((rec, i) => (
-                <td key={i} style={tdBase}>
-                  {rec.U.find(v => !history[i - 1]?.U.includes(v))}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <th style={{ ...thStyle, borderRight: '3px solid var(--text-muted)', whiteSpace: 'nowrap' }}>edge added</th>
-              {history.map((rec, i) => (
-                <td key={i} style={tdBase}>
-                  {rec.addedEdge ? edgeLabel(rec.addedEdge) : '—'}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <th style={{ ...thStyle, borderRight: '3px solid var(--text-muted)', whiteSpace: 'nowrap' }}>weight added</th>
-              {history.map((rec, i) => (
-                <td key={i} style={tdBase}>{rec.addedEdge?.weight ?? '—'}</td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <PrimTracker U={U} history={history} width={width} />
     </div>
   );
 }

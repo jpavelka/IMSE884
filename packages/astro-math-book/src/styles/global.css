@@ -1,9 +1,14 @@
 /* ── Theme variables ── */
 
 :root {
-  --sidebar-width: 240px;
-  --toc-width: 200px;
-  --content-max-width: 700px;
+  --content-max-width: 940px; /* includes .content padding */
+
+  /* Sidebars have a base width, then split any space the content column
+     can't use (beyond 240 + 940 + 200 = 1380px), up to a cap. The 100%
+     resolves against .layout, so it excludes the scrollbar. */
+  --spare-width: (100% - 1380px);
+  --sidebar-width: clamp(240px, 240px + var(--spare-width) / 2, 288px);
+  --toc-width: clamp(200px, 200px + var(--spare-width) / 2, 240px);
 
   /* Light palette */
   --bg:           #ffffff;
@@ -814,7 +819,8 @@ body {
 
 .toc-nav a.toc-active {
   color: var(--text);
-  font-weight: 600;
+  /* Faux bold: a real font-weight change widens the text and can re-wrap it */
+  -webkit-text-stroke: 0.4px currentColor;
 }
 
 .toc-num {
@@ -834,7 +840,7 @@ body {
 .content {
   flex: 1;
   padding: 3rem 4rem;
-  max-width: calc(var(--sidebar-width) + var(--content-max-width));
+  max-width: var(--content-max-width);
   min-width: 0;
 }
 

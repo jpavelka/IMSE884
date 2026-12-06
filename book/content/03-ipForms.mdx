@@ -4,7 +4,7 @@ chapter: 3
 chapterId: "sec:ipForms"
 ---
 
-import { Definition, Ref, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, Figure, AnnotatedAlign, Remark, PrintExtra, Revisit } from '@/components';
+import { Definition, Ref, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, Figure, AnnotatedAlign, Remark, PrintExtra, PrintFallback, Revisit } from '@/components';
 import { Graph } from '@/components/Graph';
 import { GrowthChart } from '@/components/GrowthChart';
 
@@ -14,14 +14,17 @@ But we're not ready to talk about solving them yet. Our first step is to define 
 
 ## Definitions {/* sec:ipDefs */}
 
-What is integer programming? Clearly it has something to do with the integers, i.e. the whole numbers $0, 1, -1, 2, -2, 3, -3,\dots$
+What is integer programming? Clearly it has something to do with the integers, i.e. the numbers $0, 1, -1, 2, -2, 3, -3,\dots$
 
-Now to the "programming" part. In most modern contexts, when we talk about programming we're talking about writing computer code. That is _not_ what we mean here. We're using an older sense of the term, from a time when the word _program_ was often used as a synonym for the word _plan_. Thus the broad term _mathematical programming_ is essentially just "using math to help make a plan." This makes sense, as the goal of solving an optimization problem is to ultimately use the solution and do something with it in the real world.
+Now to the "programming" part. In most modern contexts, when we talk about programming we're talking about writing computer code. That is _not_ what we mean here. We're using an older sense of the term, from a time when the word _program_ was often used as a synonym for the word _plan_<Footnote/>. Thus the broad term _mathematical programming_ is essentially just "using math to help make a plan." This makes sense, as the goal of solving an optimization problem is to ultimately use the solution and do something with it in the real world.
+<FootnoteBody>
+A time when there were no computers to program anyway.
+</FootnoteBody>
 
 From mathematical programming we get to _linear programming_, so named because (as we'll see shortly) all the constraints and objectives are _linear_ functions of the variables. Then we get to _integer linear programming_, so-named because it looks just like a linear program except that now the variables are required to take integer values. This term is often shortened to simply _integer programming_<Footnote/>.
 
 <FootnoteBody>
-This is a little confusing, since you can certainly formulate a mathematical programming problem with nonlinear functions that also require integer variables. However, the term "integer program" is generally only used in the case of linear functions.
+This is a little confusing, since you can certainly formulate a mathematical programming problem with nonlinear functions that also requires integer variables. Nonetheless, when you see the term "integer program" in the wild, it's generally only using linear functions. Nonlinear integer programming is its own thing.
 </FootnoteBody>
 
 There are a few common components to mathematical programming or optimization problems, integer programming included.
@@ -56,17 +59,17 @@ A <Ref id="def:solution" useTitle textTransform="lowercase"/> to an optimization
 The set of all <Ref id="def:feasibleSolution" altLabel="feasible solutions"/> to an optimization problem.
 </Definition>
 
-Optimization problems often use inequality constraints, i.e. constraints of the form $f(x)\leq b$ for some function $f$ and right-hand side value $b\in\R$. Sometimes we are interested not just in if a solution satisfies a constraint, but also whether or not the constraint is met at equality ($f(x)=b$) versus having some "wiggle room".
+Optimization problems often use inequality constraints, i.e. constraints of the form $f(x)\leq b$ for some function $f$ and right-hand side value $b\in\R$. Sometimes we are interested in whether such a constraint is met at equality ($f(x)=b$) versus having some "wiggle room" ($f(x) < b$).
 
 <Definition id="def:tightConstraint" title="Tight Constraint">
-In optimization, a <Ref id="def:constraint"/> in inequality form $f(x)\leq b$ is said to be **tight** at some solution $x'$ if $f(x)=b$.
+A <Ref id="def:constraint" altLabel="constraint" /> in inequality form $f(x)\leq b$ is said to be **tight** at some solution $x'$ if $f(x')=b$.
 </Definition>
 
-<Definition id="def:relaxedConstraint" title="Relaxed Constraint" alt="Slack constraint">
-In optimization, a <Ref id="def:constraint"/> in inequality form $f(x)\leq b$ is said to be **relaxed** at some solution $x'$ if $f(x)<b$.
+<Definition id="def:slackConstraint" title="Slack Constraint">
+A <Ref id="def:constraint" altLabel="constraint"/> in inequality form $f(x)\leq b$ is said to be **slack** at some solution $x'$ if $f(x')< b$.
 </Definition>
 
-The goal of an optimization problem is to find an _optimal solution_, a feasible solution that obtains the best possible objective function value. Note the language: we're looking for _an_ optimal solution, not _the_ optimal solution. It is very possible for an optimization problem to have multiple optimal solutions, but we are generally only tasked with finding one of them. Conversely, it is also possible for a problem to have _no_ feasible solutions (a so-called _infeasible problem_), or for the problem to be under-constrained in a way that allows solutions of artitrarily high value (an _unbounded problem_). In either of these cases, there is no optimal solution.
+The goal of an optimization problem is to find an _optimal solution_, a feasible solution that obtains the best possible objective function value. Note the language: we're looking for _an_ optimal solution, not _the_ optimal solution. It is very possible for an optimization problem to have multiple optimal solutions, but we are generally only tasked with finding one of them. It is also possible for a problem to have _no_ feasible solutions (a so-called _infeasible problem_), or for the problem to be under-constrained in a way that allows solutions of arbitrarily high (for maximization) or low (for minimization) value (an _unbounded problem_). In either of these cases, there is no optimal solution.
 
 <Definition id="def:optimalSolution" title="Optimal Solution">
 A <Ref id="def:feasibleSolution" altLabel="feasible solution"/> that obtains the most favorable (maximum for a maximization problem, or minimum for a minimization problem) <Ref id="def:objectiveFunction" altLabel="objective function"/> value.
@@ -81,11 +84,11 @@ An optimization problem for which <Ref id="def:feasibleSolution" altLabel="feasi
 </Definition>
 
 <Definition id="def:unboundedProblem" title="Unbounded Problem">
-An optimization problem for which <Ref id="def:feasibleSolution" altLabel="feasible solutions"/> can attain arbitrarily high (maximization) or low (minimization) <Ref id="def:objectiveFunction" textTransform="lowercase"/> values.
+An optimization problem for which <Ref id="def:feasibleSolution" altLabel="feasible solutions"/> can attain arbitrarily favorable <Ref id="def:objectiveFunction" textTransform="lowercase"/> values.
 </Definition>
 
 <Definition id="def:boundedProblem" title="Bounded Problem">
-An optimization problem that is not <Ref id="def:unboundedProblem" label="unbounded"/>. That is, the set of objective function values over the <Ref id="def:feasibleRegion" textTransform="lowercase"/> has a finite bound.
+An optimization problem that is not <Ref id="def:unboundedProblem" altLabel="unbounded"/>.
 </Definition>
 
 We now have the vocabulary to properly define linear programming, which is an optimization problem where the objective and constraints are all linear functions of the variables.
@@ -115,7 +118,7 @@ Ax\leq b
 a_{11} & a_{12} & \cdots & a_{1n} \\
 a_{21} & a_{22} & \cdots & a_{2n} \\
 \vdots & \vdots & \ddots & \vdots \\
-a_{m1} & a_{m2} & \cdots & a_{mn} \\
+a_{m1} & a_{m2} & \cdots & a_{mn}
 \end{bmatrix}
 \begin{bmatrix}
 x_1 \\ x_2 \\ \vdots \\ x_n
@@ -126,12 +129,12 @@ b_1 \\ b_2 \\ \vdots \\ b_m
 \end{bmatrix}
 \\ \\
 & \quad\Leftrightarrow\quad
-\begin{align*}
+\begin{aligned}
     a_{11}x_1 + a_{12}x_2 + \cdots + a_{1n}x_n &\leq b_1 \\
     a_{21}x_1 + a_{22}x_2 + \cdots + a_{2n}x_n &\leq b_2 \\
     &\vdots \\
-    a_{m1}x_1 + a_{m2}x_2 + \cdots + a_{mn}x_n &\leq b_m \\
-\end{align*}
+    a_{m1}x_1 + a_{m2}x_2 + \cdots + a_{mn}x_n &\leq b_m
+\end{aligned}
 \end{align*}
 $$
 
@@ -167,13 +170,12 @@ i.e. find nonnegative integer vector $x\in\Z^n_{\geq0}$ satisfying the constrain
 It's worth pausing for a moment to note the difference between <Ref id="prob:lp"/> and <Ref id="prob:ip"/>, since it is an example of a relationship that pops up often in the study of optimization problems. The notion we are interested in is that of a _relaxation_:
 
 <Definition id="def:relaxation" title="Relaxation">
-Let $P_1, P_2$ be optimization problems with <Ref id="def:feasibleRegion" altLabel="feasible regions"/> $X_1,X_2$ and <Ref id="def:objectiveFunction" altLabel="objective functions"/> $f_1,f_2$, repsectively. $P_2$ is a **relaxation** $P_1$ if:
- - $X_1\subseteq X_2$, and
- - We have:
-   - $f_2(x)\leq f_1(x)$ if $P_1,P_2$ are minimization problems.
-   - $f_2(x)\geq f_1(x)$ if $P_1,P_2$ are maximization problems.
+Let $P_1, P_2$ be optimization problems with <Ref id="def:feasibleRegion" altLabel="feasible regions"/> $X_1,X_2$ and <Ref id="def:objectiveFunction" altLabel="objective functions"/> $f_1,f_2$, respectively. $P_2$ is a **relaxation** of $P_1$ if any feasible solution to $P_1$ is also feasible for $P_2$ and has an objective value at least as good. More formally:
 
-In other words, any feasible solution to $P_1$ is also feasible for $P_2$ and has an objective value at least as good.
+ - $X_1\subseteq X_2$, and
+ - For all $x\in X_1$ we have:
+   - $f_2(x)\leq f_1(x)$ (if $P_1,P_2$ are minimization problems).
+   - $f_2(x)\geq f_1(x)$ (if $P_1,P_2$ are maximization problems).
 </Definition>
 
 It should be obvious that any <Ref id="prob:ip"/> has associated with it a natural relaxation <Ref id="prob:lp"/>:
@@ -218,33 +220,33 @@ Sometimes a regular <Ref id="prob:ip"/> is referred to as a _pure_ integer progr
 
 It might not be immediately obvious when looking at the definition, but all kinds of problems can be modeled as <Ref id="prob:ip"/>s. At the start of your textbook <Cite id="wolsey2020"/>, in section 1.1, the author describes applications such as train scheduling, airline crew scheduling, production planning, electricity generation, telecommunications, radiation therapy, and kidney exchanges.
 
-How does this work? Let's start with a very simple production planning example:
+How does one model a problem as an <Ref id="prob:ip"/>? Let's start with a very simple production planning example:
 
 <BlockQuote>
 Your fruit farm produced 4000 apples and 3000 oranges this year. You've found that fruit juice is more profitable than raw fruit. One gallon of apple juice requires 150 apples and 3.5 tablespoons of sugar, while one gallon of orange juice requires 120 oranges and 5 tablespoons of sugar. A retailer is willing to buy any gallon bottle you can fill, at a price of \$2 per gallon of apple juice and \$2.75 per gallon of orange juice. Assuming you have 160 tablespoons of sugar, how much of each should you make?
 </BlockQuote>
 
-How do we formulate this as an <Ref id="prob:ip"/>? Let's first determine the variables in this problem, which represent the decisions we can make. In this case, our decision is how many gallons of apple and orange juice to make. So let's have $x_a$ represent the number of gallons of apple juice we produce, and similarly have $x_o$ represent the number of gallons of orange juice.
+How do we formulate this as an <Ref id="prob:ip"/>? Let's first determine the variables in this problem, which represent the decisions we can make. In this case, our decision is how many gallons of apple juice and orange juice to make. So let's have $x_a$ represent the number of gallons of apple juice we produce, and similarly have $x_o$ represent the number of gallons of orange juice.
 
 Now let's think about the objective. Clearly, your goal is to make as much money as possible. You get \$2 per gallon of apple juice, so the total amount you make from apple juice is represented by $2x_a$. Similarly, $2.75x_o$ represents the number of dollars made off orange juice. Then the full objective to maximize is $2x_a + 2.75x_o$.
 
-But we can't make unlimited money. The amount of apple juice we make is ultimately constrained by our stock of apples and sugar. For one thing, we need 150 apples per gallon of apple juice and we only have 4000 apples total. So $150x_a\leq4000$ is a constraint in our problem. Similarly, we have a constraint $120x_o\leq 3000$ imposed by our stock of oranges. The sugar is shared between the apple juice and the orange juice, with a constraint of $3.5x_a+5x_o\leq160$. One final technical constraint is that we can't produce a _negative_ amount of juice, i.e. we must have $x_a\geq0, x_o\geq0$.
+But we can't make unlimited money. The amount of apple juice we make is ultimately constrained by our stock of apples and sugar. For one thing, we need 150 apples per gallon of apple juice and we only have 4000 apples total. So $150x_a\leq4000$ is a constraint in our problem. Similarly, we have a constraint $120x_o\leq 3000$ imposed by our stock of oranges. The sugar is shared between the apple juice and the orange juice, with a constraint of $3.5x_a+5x_o\leq160$. One final technical constraint is that we can't produce a _negative_ amount of either juice, i.e. we must have $x_a\geq0, x_o\geq0$.
 
 Bringing it all together, the final formulation can be written like this:
 
-$$
+$${#eq:juiceIP}
 \begin{align*}
     \max && 2x_a + 2.75x_o\\
     \st  && 150x_a & \leq 4000 \\
          && 120x_o & \leq 3000 \\
          && 3.5x_a + 5x_o & \leq 160 \\
-         && x_o,x_a & \geq 0
+         && x_a,x_o & \in \Z_{\geq0}
 \end{align*}
 $$
 
 You'll often see mathematical programs written in this form. The "$\max$" at the start indicates that this is a maximization problem, and the particular function to maximize follows. The "$\st$" is shorthand for "subject to", and the lines that follow list out the problem's constraints.
 
-Does this fit the definition of an <Ref id="prob:ip"/>? If we define $A$, $b$, and $c$ from the definition of <Ref id="prob:ip"/> as<Footnote/>:
+Does this fit the definition of an <Ref id="prob:ip"/>? If we set $A$, $b$, and $c$ from the definition of <Ref id="prob:ip"/> as<Footnote/>:
 
 <FootnoteBody>
 You'll notice that I write $b$ here as a column vector and $c$ as a row vector. Why the difference? It's really just because these are the shapes I need for all the multiplications from the definition of <Ref id="prob:ip"/> to be properly defined. That said, I'll be a little sloppy with this at times, but you should usually be able to determine the true dimensions from context.
@@ -264,10 +266,29 @@ $$
 
 will recover the formulation from above. So this is indeed an integer program.
 
-### Logical constraints
-<Revisit>
-e.g. fixed charges, big-M, either/or constraints (variables are not just numeric, with 0/1 we can encode logic)
-</Revisit>
+### Encoding logic
+While that juice production formulation <Ref id="eq:juiceIP"/> is valid, it's kind of... plain? It's an <Ref id="prob:ip"/> no doubt, but not a real exciting one. The integer variables $x_a$ and $x_o$ only encode numeric values. For my money, the real magic in <Ref id="prob:ip"/> comes from using binary variables to encode some kind of logical constraint.
+
+How about an example. We'll return to the juice production scenario, with an extra complication. Before making any of either juice, you must have its production line cleaned and inspected. This process costs a one-time fee of \$25 per juice if carried out. You can avoid the charge for either juice if you decide not to produce it.
+
+This is a very common type of requirement, known in the business as a _fixed charge_. Can we model this scenario as an <Ref id="prob:ip"/>? Consider the following:
+
+$${#eq:juiceIPFixedCharge}
+\begin{align*}
+    \max && 2x_a + 2.75x_o - 25y_a - 25y_o\\
+    \st  && 150x_a & \leq 4000y_a \\
+         && 120x_o & \leq 3000y_o \\
+         && 3.5x_a + 5x_o & \leq 160 \\
+         && y_a,y_o & \leq 1 \\
+         && x_a,x_o,y_a,y_o & \in \Z_{\geq0}
+\end{align*}
+$$
+
+This is nearly identical to <Ref id="eq:juiceIP"/>, except we now have two new binary variables $y_a,y_o$. What are they doing there? If we look in the objective function, we see a term $-25y_a$. We said cleaning each juice line costs \$25, so it seems like setting $y_a=1$ is supposed to correspond to cleaning the apple juice line and paying the associated cost.
+
+What about the $150x_a \leq 4000y_a$ constraint? If $y_a=1$ (i.e. we are allowed to produce apple juice) then nothing is changed from the previous formulation. But if $y_a=0$, this forces $x_a=0$ as well, i.e. production of apple juice is not possible. Similar logic applies for $y_o$ and orange juice production.
+
+So it looks like <Ref id="eq:juiceIPFixedCharge"/> properly encodes that fixed charge logic! This type of logical constraint is really only possible by using integer-value (in particular, binary-value) variables in your formulations, and is the key to what makes <Ref id="prob:ip"/> so powerful. As you'll see in the following sections, it's exactly these kinds of "logical" constraint tricks that let us encode <Ref id="prob:combOpt"/>s as <Ref id="prob:ip"/>s.
 
 ## Equivalent forms
 
@@ -275,7 +296,7 @@ Looking at the definitions for <Ref id="prob:lp"/> and <Ref id="prob:ip"/>, you 
 
 The answer to that question is no, your problem is still an <Ref id="prob:ip"/>. We stick to the one form in the definition because it makes writing algorithms and theorems simpler. But if you know the right tricks, there are other constraint and objective forms that can be transformed into the definitional form.
 
-For example, suppose you want to solve a minimization problem. The simple trick is to realize that for two numbers $a$ and $b$, $a\leq b$ if and only if $-b\geq-a$. Hence minimizing the objective function $cx$ is the same as maximizing $-cx$. So to state your problem in the maximization form required for <Ref id="prob:ip"/>, you need only negate the objective vector<Footnote/>.
+For example, suppose you want to solve a minimization problem. The simple trick is to realize that for two numbers $a$ and $b$, $a\leq b$ if and only if $-a\geq-b$. Hence minimizing the objective function $cx$ is the same as maximizing $-cx$. So to state your problem in the maximization form required for <Ref id="prob:ip"/>, you need only negate the objective vector<Footnote/>.
 
 <FootnoteBody>
 Such a negation is allowed since the definition of <Ref id="prob:ip"/> requires $c\in\R^n$, i.e. its entries could be positive or negative.
@@ -303,7 +324,7 @@ So, to recap, the linearity of the objective and constraints is not negotiable, 
 With the correct transformations, any of the following may be included in an <Ref id="prob:lp"/> or <Ref id="prob:ip"/> formulation:
 - Objectives may be minimized or maximized.
 - Constraints may be of $\leq$, $\geq$, or $=$ form.
-- Variables may be bounded or unbounded.
+- Variables may be nonnegative or unrestricted.
 </Remark>
 
 ## <Ref id="prob:combOpt"/>s as <Ref id="prob:ip"/>s {/* sec:combOptIps */}
@@ -314,7 +335,7 @@ In this section, we'll give <Ref id="prob:ip"/> formulations for several of the 
 
 ### <Ref id="prob:maxWeightIndSet"/> {/* sec:maxWeightIndSetIp */}
 
-Let's first return to our fun little game from <Ref id="sec:combOptGames"/>, the <Ref id="prob:maxWeightIndSet"/>. Here we are given a graph, and are supposed to select a group of non-adjacent vertices in a manner that will maximize the sum of the weights of the vertices.
+Let's first return to our fun little game from <Ref id="fig:indSetEx"/>, the <Ref id="prob:maxWeightIndSet"/>. Here we are given a graph, and are supposed to select a group of non-adjacent vertices in a manner that will maximize the sum of the weights of the vertices.
 
 Since our decisions are which vertices to select, it makes sense to let our decision variables be binary variables $x_v\in\{0,1\}$ for $v\in V$, where the interpretation is that $x_v=1$ if we select vertex $v$ and $x_v=0$ otherwise. The quantity to maximize is the sum of weights of selected vertices, i.e. $\sum_{v\in V}w_vx_v$. The only thing we must ensure is that for any edge $(u,v)\in E$ we don't have both $x_u=1$ and $x_v=1$. So the <Ref id="prob:ip"/> formulation is:
 
@@ -371,15 +392,48 @@ The objective is the cost of all edges selected. The constraint <Ref id="eq:shor
 It's subtly important here that our definition of <Ref id="prob:shortestPath"/> requires the edge costs be positive. Otherwise, if there were a cycle in the graph with negative or 0 overall cost, this formulation could yield a solution that includes that cycle alongside the otherwise shortest $s$-$t$ path, and thus it would not be valid.
 </FootnoteBody>
 
+For the instance in <Ref id="fig:shortestPathEx"/>, we get one variable for each of the 14 edges, e.g. $x_{sa}$ for the edge from $s$ to $a$. Here is the full model:
+
+<div style="font-size: 0.9em">
+
+$$
+\begin{align*}
+    \min&&5x_{sa}+2x_{sb}+3x_{sd}+x_{ac}+5x_{ad}+4x_{ae}+6x_{af}+2x_{bd}+2x_{ce}+5x_{ct}+5x_{df}+9x_{dt}+x_{et}+5x_{ft} \\
+    \st&&x_{sa}+x_{sb}+x_{sd}&\geq 1\\
+    &&x_{ct}+x_{dt}+x_{et}+x_{ft}&\geq 1\\
+    &&x_{sa}&=x_{ac}+x_{ad}+x_{ae}+x_{af} &&\text{(vertex } a\text{)}\\
+    &&x_{sb}&=x_{bd} &&\text{(vertex } b\text{)}\\
+    &&x_{ac}&=x_{ce}+x_{ct} &&\text{(vertex } c\text{)}\\
+    &&x_{sd}+x_{ad}+x_{bd}&=x_{df}+x_{dt} &&\text{(vertex } d\text{)}\\
+    &&x_{ae}+x_{ce}&=x_{et} &&\text{(vertex } e\text{)}\\
+    &&x_{af}+x_{df}&=x_{ft} &&\text{(vertex } f\text{)}\\
+    &&x_e&\in\{0,1\}&&\forall\ e\in E
+\end{align*}
+$$
+
+</div>
+
+The first two constraints are <Ref id="eq:shortestPathIpConstr1"/> and <Ref id="eq:shortestPathIpConstr2"/>, and the six flow constraints are <Ref id="eq:shortestPathIpConstr3"/>, one for each vertex other than $s$ and $t$.
+
 ### <Ref id="prob:knapsack"/> {/* sec:knapsackIp */}
 
-After a couple examples, modeling the <Ref id="prob:knapsack"/> should be no problem. For each item $j\in J$, let variable $x_j=1$ if the item is selected and $x_j=0$ otherwise. Then the <Ref id="prob:ip"/> formulation is:
+After a couple examples, modeling <Ref id="prob:knapsack"/> should be no problem. For each item $j\in J$, let variable $x_j=1$ if the item is selected and $x_j=0$ otherwise. Then the <Ref id="prob:ip"/> formulation is:
 
 $$
 \begin{align*}
     \max&&\sum_{j\in J}v_jx_j \\
     \st&&\sum_{j\in J}w_jx_j&\leq b \\
     &&x_j&\in\{0,1\}&\forall\ j\in J
+\end{align*}
+$$
+
+For the instance in <Ref id="tab:knapsackExampleTable"/>, with a weight limit of $b=7$, the model is:
+
+$$
+\begin{align*}
+    \max&&10x_1+7x_2+25x_3+24x_4 \\
+    \st&&2x_1+x_2+6x_3+5x_4&\leq 7 \\
+    &&x_1,x_2,x_3,x_4&\in\{0,1\}
 \end{align*}
 $$
 
@@ -390,13 +444,30 @@ For <Ref id="prob:assignment"/>, let's take $x_{ij}\in\{0,1\}$ for each $(i,j)\i
 <AnnotatedAlign
   rows={[
     { math: "\\min&&\\sum_{(i,j)\\in E}c_{ij}x_{ij}" },
-    { math: "\\st&&\\sum_{j\\in J}x_{ij}&=1&\\forall\\ i\\in V_1", id: "eq:assignIpConstr1" },
-    { math: "&&\\sum_{i\\in I}x_{ij}&=1&\\forall\\ j\\in V_2", id: "eq:assignIpConstr2" },
+    { math: "\\st&&\\sum_{j\\in V_2}x_{ij}&=1&\\forall\\ i\\in V_1", id: "eq:assignIpConstr1" },
+    { math: "&&\\sum_{i\\in V_1}x_{ij}&=1&\\forall\\ j\\in V_2", id: "eq:assignIpConstr2" },
     { math: "&&x_{ij}&\\in\\{0,1\\}&\\forall\\ (i,j)\\in E" },
   ]}
 />
 
 In the plain English setting of the problem, constraints <Ref id="eq:assignIpConstr1"/> ensure that each person is assigned to exactly one job, and constraints <Ref id="eq:assignIpConstr2"/> ensure each job is given to one person.
+
+For the instance in <Ref id="fig:assignmentExample"/>, we have a variable for each of the 9 person-job pairs, and the model is:
+
+$$
+\begin{align*}
+    \min&&4x_{A1}+x_{A2}+6x_{A3}+2x_{B1}+5x_{B2}+7x_{B3}+8x_{C1}+3x_{C2}+9x_{C3} \\
+    \st&&x_{A1}+x_{A2}+x_{A3}&=1 &&\text{(person }A\text{)}\\
+    &&x_{B1}+x_{B2}+x_{B3}&=1 &&\text{(person }B\text{)}\\
+    &&x_{C1}+x_{C2}+x_{C3}&=1 &&\text{(person }C\text{)}\\
+    &&x_{A1}+x_{B1}+x_{C1}&=1 &&\text{(job }1\text{)}\\
+    &&x_{A2}+x_{B2}+x_{C2}&=1 &&\text{(job }2\text{)}\\
+    &&x_{A3}+x_{B3}+x_{C3}&=1 &&\text{(job }3\text{)}\\
+    &&x_{ij}&\in\{0,1\}&&\forall\ i\in\{A,B,C\},j\in\{1,2,3\}
+\end{align*}
+$$
+
+The first three constraints are <Ref id="eq:assignIpConstr1"/> and the last three are <Ref id="eq:assignIpConstr2"/>.
 
 ### <Ref id="prob:setCover"/> {/* sec:setCoverIp */}
 
@@ -455,13 +526,13 @@ Each column describes one tower location: column $D$, for instance, has ones in 
   ]}
 />
 
-The optimal solution shown in the figure is $x_D=x_E=1$, with all other variables zero. Notice also that cities $1$ and $4$ produce identical constraints, since they can be served by exactly the same locations. One of the two could be dropped without changing the feasible region.
+Notice that cities $1$ and $4$ produce identical constraints, since they can be served by exactly the same locations. One of the two could be dropped without changing the feasible region.
 
 ### <Ref id="prob:tsp"/> {/* sec:tspIp */}
 
-<Ref id="prob:tsp"/> is the trickiest one yet, though it might not look like it at first. Indeed, on an initial reading it may seem that this problem is basically the same as <Ref id="prob:shortestPath"/>, which we modeled in <Ref id="eq:shortestPathIp"/>. But instead of choosing one edge out of both $s$ and $t$, and either zero or two edges out of all other vertices, this problem requires us to visit each and every vertex exactly once.
+<Ref id="prob:tsp"/> is the trickiest one yet, though it might not look like it at first. Indeed, on an initial reading it may seem that this problem is basically the same as <Ref id="prob:shortestPath"/>, which we modeled in <Ref id="eq:shortestPathIp"/>. But instead of leaving $s$, entering $t$, and visiting all other edges either one or zero times, this problem requires us to visit each and every vertex exactly once.
 
-Another slight difference between <Ref id="prob:tsp"/> and the <Ref id="prob:shortestPath"/> is that the graph for <Ref id="prob:tsp"/> is not directed. So in this case, analogous to the sets $E^+(v)$ and $E^-(v)$ we defined earlier, let's define the sets $E(v)\subseteq E$ for each $v\in V$ as simply the set of edges in $E$ with one end in $v$. Then, again letting $x_e$ be a binary variable where we include edge $e$ if and only if $x_e=1$, we'll try the straightforward alteration of <Ref id="eq:shortestPathIp"/>:
+Another slight difference between <Ref id="prob:tsp"/> and <Ref id="prob:shortestPath"/> is that the graph for <Ref id="prob:tsp"/> is not directed. So in this case, analogous to the sets $E^+(v)$ and $E^-(v)$ we defined earlier, let's define the sets $E(v)\subseteq E$ for each $v\in V$ as simply the set of edges in $E$ with one end at $v$. Then, again letting $x_e$ be a binary variable where we include edge $e$ if and only if $x_e=1$, we'll try the straightforward alteration of <Ref id="eq:shortestPathIp"/>:
 
 <AnnotatedAlign
   id="eq:tspIpFailure"
@@ -588,7 +659,7 @@ However, consider the following selection of edges:
 
 Indeed, there are exactly two incident edges for each vertex in the graph, meaning this selection satisfies all constraints of <Ref id="eq:tspIpFailure"/> but with a lower cost of 6!
 
-This is illustrative of a common pitfall of <Ref id="prob:ip"/> modeling — not fully capturing the essence of the modeled problem. In this case, the formulation guaranteed that all solutions to <Ref id="prob:tsp"/> will satisfy the constraints of the formulation. But we neglected the other direction, guaranteeing that any solution to the <Ref id="prob:ip"/> constraints will correspond to a valid solution of the <Ref id="prob:tsp"/> instance.
+This is illustrative of a common pitfall of <Ref id="prob:ip"/> modeling — not fully capturing the essence of the modeled problem. In this case, the formulation guaranteed that all valid tours will satisfy the constraints of the formulation. But we neglected the other direction, guaranteeing that any solution to the <Ref id="prob:ip"/> constraints will correspond to a valid solution of the <Ref id="prob:tsp"/> instance.
 
 How can we fix the formulation? Even though every vertex is part of _some_ cycle, our constraints do not guarantee that every vertex is part of the _same_ cycle. The solution is to add a group of so-called _subtour elimination constraints_, which will guarantee that the resultant graph is connected and thus only contains the one cycle consisting of all vertices.
 
@@ -598,7 +669,7 @@ $$
 \sum_{(i,j)\in E:i\in\{a,b,f\},j\in\{c,d,e\}}x_{ij}\geq 1
 $$
 
-This would be equivalent to constraining that no cycle is allowed amongst either the set $\{a,b,f\}$ or $\{c,d,e\}$. For the set $\{a,b,f\}$ that would look like
+This has the same effect here as constraining that no cycle is allowed amongst either the set $\{a,b,f\}$ or $\{c,d,e\}$. For the set $\{a,b,f\}$ that would look like
 
 $$
 \sum_{(i,j)\in E:i,j\in\{a,b,f\}}x_{ij}\leq 2
@@ -657,10 +728,10 @@ See a pattern? If we add a fourth element $d$, we have all the options we listed
 
 Another way to think about it: For each element of the set, you have two choices — do you include it in the subset, or not? That's two options for each of the $|V|$ elements of the set, a total of $2^{|V|}$ different options!
 
-How does that number change with the number of variables? If there's anything to know about exponentials, it's that they grow fast! As a demo, consider <Ref id="fig:growthChart"/>. Here, we plot the value of several different functions of $x$ for integers from 0 to $n$, starting with $n=8$. At this value of $n$, the functions $f(x)=x^3$ and especially $f(x)=x^4$ are far above the exponential function $f(x)=2^x$. But this doesn't stay the case for long. By $n=16$ the exponential has caught up to even $x^4$, and from there it just leaves it in the dust. By the time you hit $n=28$, the exponential is so far ahead that all the polynomial functions might as well be the same.
+How does that number change with the number of vertices? If there's anything to know about exponentials, it's that they grow fast! As a demo, consider <Ref id="fig:growthChart"/>. Here, we plot the value of several different functions of $x$ for integers from 0 to $n$, starting with $n=8$. At this value of $n$, the functions $f(x)=x^3$ and especially $f(x)=x^4$ are far above the exponential function $f(x)=2^x$. But this doesn't stay the case for long. By $n=16$ the exponential has caught up to even $x^4$, and from there it just leaves it in the dust. By the time you hit $n=28$, the exponential is so far ahead that all the polynomial functions might as well be the same.
 
 <Figure id="fig:growthChart" caption="Growth rate of different functions. Exponentials eventually dominate polynomials.">
-  <PrintExtra interactiveNote />
+  <PrintFallback interactiveNote />
   <GrowthChart />
 </Figure>
 
@@ -668,4 +739,4 @@ How does that number change with the number of variables? If there's anything to
 
 This visual will let you plot numbers up to 30, at which point we see that $2^{30}>10^9$. So for even a 30-city <Ref id="prob:tsp"/> instance, our formulation in <Ref id="eq:tspIp"/> requires over a billion constraints! None of our other formulations show this same kind of growth rate.
 
-And you are right to be concerned by it! It will turn out that even if our formulations don't blow up quite like the <Ref id="prob:tsp"/> formulation, algorithms for solving many of our problems may still suffer from this problem known as "combinatorial explosion", an exponential growth rate in aspects of the solution procedure. How do we know when this will happen? Are some problems worse than others? These are the types of questions we'll explore in the next section.
+And you are right to be concerned by it! It will turn out that even if our formulations don't blow up quite like the <Ref id="prob:tsp"/> formulation, algorithms for solving many of our problems may still suffer from this problem known as "combinatorial explosion", an exponential growth rate in aspects of the solution procedure associated with growing instance size. How do we know when this will happen? Are some problems worse than others? These are the types of questions we'll explore in the next chapter.

@@ -14,7 +14,7 @@ import { TraversalAlgo } from '@/components/TraversalAlgo';
 import { TSP2Approx } from '@/components/TSP2Approx';
 import { SetCoverMap, SetCoverStatic } from '@/components/SetCoverMap';
 
-In this section, we'll introduce the field of combinatorial optimization. We'll describe several common problems that fall under the combinatorial optimization umbrella. We've actually seen a few already, both the games we played in <Ref id="sec:combOptGames"/> were examples. For a few of these problems, we'll also present special-case algorithms used to solve them.
+In this section, we'll introduce the field of combinatorial optimization. We'll describe several common problems that fall under the combinatorial optimization umbrella. We've actually seen a few already: both the games we played in <Ref id="sec:combOptGames"/> were examples. For a few of these problems, we'll also present special-case algorithms used to solve them.
 
 ## Definitions {/* sec:combOptDefs */}
 
@@ -131,7 +131,7 @@ N = \{&(s,a), (s,b), (a,c), (a,d),\\
 \end{align*}
 $$
 
-The weights $c_j$ for each $j\in N$ are the edge distances displayed in the diagram, so $c_{sa}=3$, $c_{sb}=2$, and so on. And the set $\mathcal{F}$ of feasible subsets of $N$ are sets of edges that create a valid path from $s$ to $t$. So for example we have
+The weights $c_j$ for each $j\in N$ are the edge distances displayed in the diagram, so $c_{sa}=3$, $c_{sb}=2$, and so on. And the set $\mathcal{F}$ of feasible subsets of $N$ is the collection of sets of edges that create a valid path from $s$ to $t$. So for example we have
 
 $$
 \begin{align*}
@@ -249,7 +249,7 @@ Find a minimum-cost <Ref id="def:spanningTree" useTitle textTransform="lowercase
 </ProblemQuestion>
 </Problem>
 
-<Ref id="fig:exampleSpanningTree"/> gives a visual example of a spanning tree on a graph. An example application here: A utility company is trying to build connections to all the houses in some neighborhood. They need _some_ physical connection from their service to each house, i.e. they need a spanning tree connecting all of the houses.
+<Ref id="fig:exampleSpanningTree"/> gives a visual example of a spanning tree on a graph. An example application here: A utility company is trying to build connections to all the houses in some neighborhood. They need _some_ physical connection from their service to each house, i.e. they need a spanning tree connecting all of the houses. They naturally want to keep connection costs low, so they want a minimum spanning tree.
 
 Here's another common problem. Admittedly, the mathematical definition is a little harder to parse initially. Hopefully the "in English" example helps you work through it.
 
@@ -331,7 +331,7 @@ Lying somewhere in the middle of these two is the _approximation algorithm_.
   A finite sequence of instructions for finding solutions to a problem. Instead of guaranteeing optimal solutions, the solution is provably within some pre-defined distance of the optimal value.
 </Definition>
 
- So while an algorithm may find the optimal value to some minimization problem, an approximation algorithm will find a solution that is, say, at most 10% more than optimal (or 50% more, or \$2 more, or whatever).
+ So while an algorithm will find the optimal value to some minimization problem, an approximation algorithm will find a solution that is, say, at most 10% more than optimal (or 50% more, or \$2 more, or whatever).
 
 In what follows, we will present both algorithms and approximation algorithms for a few of the <Ref id="prob:combOpt"/>s defined in the previous section. We will return to the concept of heuristics later in the course.
 
@@ -342,7 +342,7 @@ Let's start with an algorithm for <Ref id="prob:shortestPath"/> known as <Ref id
 The goal of <Ref id="prob:shortestPath"/> is to find the shortest possible path between vertices $s$ and $t$. During the iterations of the algorithm, we will find shortest paths between $s$ and other vertices $v\in V$. In fact, before we even start, we already know the shortest path from $s$ to one other vertex. Namely, the shortest path from $s$ to itself starts at $s$ and goes... well, nowhere! You're already at your destination!<Footnote/>
 
 <FootnoteBody>
-There are actually a couple subtly important points here: We know that 0 is the minimum distance because our definition of the <Ref id="prob:shortestPath"/> specifies that all distances are non-negative. Furthermore, here as with every path we define in the algorithm, the path we give is _a_ shortest path, though not necessarily _the_ (unique) shortest path. It's always possible that alternate paths of equal distance will exist.
+There are actually a couple of subtly important points here: We know that 0 is the minimum distance because our definition of the <Ref id="prob:shortestPath"/> specifies that all distances are non-negative. Furthermore, here as with every path we define in the algorithm, the path we give is _a_ shortest path, though not necessarily _the_ (unique) shortest path. It's always possible that alternate paths of equal distance will exist.
 </FootnoteBody>
 
 So the shortest path from $s$ to $s$ has distance 0.
@@ -417,7 +417,7 @@ Update the predecessor of $v$ to be $u$.
 </FootnoteBody>
 
 <FootnoteBody>
-Initialize the path to an empty list.
+Initialize the path.
 </FootnoteBody>
 
 You can click through the buttons in <Ref id="fig:dijkstraExample"/> to work through a full example of <Ref id="algo:dijkstra"/>. You step through the main iterations by making the correct selection for the next $u$ vertex, then selecting the neighbors of $u$ whose $d(v)$ value can improve by routing through $u$. Once $u=t$, use the $p(v)$ values to trace back the optimal $s$-$t$ path. If you get stuck, you can use the "Next" button to move forward in the algorithm. Similarly, the "Prev" button will rewind a step if you need to see something again.
@@ -526,7 +526,7 @@ It should be clear that if an $s$-$t$ path exists, $t$ will eventually be remove
 
 For each vertex $v\in V$, let $d^*(v)$ represent the length of a shortest $s$-$v$ path in $G$. Contrast this with $d(v)$, which tracks the length of the best-known $s$-$v$ path while running the algorithm. What we need to prove is that $d(t)=d^*(t)$ at the end of the algorithm. We'll actually show something slightly stronger: throughout the main iterations of <Ref id="algo:dijkstra"/>, whichever vertex $u$ we select in <Ref id="algoStep:uSelection" short/> will satisfy $d(u) = d^*(u)$. That is, at each iteration, we have found the shortest path to each vertex we remove from $U$<Footnote/>.
 
-The proof goes by <Ref id="def:induction" altLabel='induction'/> on the number of iterations of the algorithm. As a base case, it is clear that in the first iteration $u=s$ and $d(s)=d^*(s)=0$. Now for the inductive step. Let's suppose for <Ref id="def:proofByContradiction"altLabel='contradiction'/> that, for the first time while running the algorithm, the vertex $u$ in <Ref id="algoStep:uSelection" short/> actually has $d(u) > d^*(u)$ (i.e. the algorithm identified a sub-optimal $s-u$ path). That would mean there is a shorter $s$-$u$ path than the one found by the algorithm. The sequence of vertices in that shortest path looks like:
+The proof goes by <Ref id="def:induction" altLabel='induction'/> on the number of iterations of the algorithm. As a base case, it is clear that in the first iteration $u=s$ and $d(s)=d^*(s)=0$. Now for the inductive step. Let's suppose for <Ref id="def:proofByContradiction"altLabel='contradiction'/> that, for the first time while running the algorithm, the vertex $u$ in <Ref id="algoStep:uSelection" short/> actually has $d(u) > d^*(u)$ (i.e. the algorithm identified a sub-optimal $s$-$u$ path). That would mean there is a shorter $s$-$u$ path than the one found by the algorithm. The sequence of vertices in that shortest path looks like:
 $${#eq:dijkstraProofAltPath}
 v_0\rightarrow v_1\rightarrow \cdots\rightarrow v_{k-1}\rightarrow v_k
 $$
@@ -614,13 +614,13 @@ Now let's prove the correctness of <Ref id="algo:prim"/>. Note that this proof m
 <Proof>
 We will show by <Ref id="def:induction" altLabel="induction"/> that at any point in the algorithm, the tree $T$ that we build is a subset of some minimum spanning tree of $G$. Since the algorithm terminates with $T$ itself being a spanning tree, this will complete the proof. Note that since we start with $T=\emptyset$, this hypothesis is trivially true in the base case<Footnote/>.
 
-For the inductive step, suppose we are at some point in the algorithm having $T$ as a subset of some minimum spanning tree $M$. Let $e$ be the edge identified during <Ref id="algoStep:primEdgeSelect" short/> of the algorithm. We need to show that $T\cup\lbrace e\rbrace$ is also the subset of some minimum spanning tree of $G$.
+For the inductive step, suppose we are at some point in the algorithm having $T$ as a subset of some minimum spanning tree $M$. Let $e$ be the edge identified during <Ref id="algoStep:primEdgeSelect" short/> of the algorithm. We need to show that $T\cup\lbrace e\rbrace$ is also a subset of some minimum spanning tree of $G$.
 
 If $e\in M$ then we are done, so suppose $e\not\in M$. By <Ref id="thm:newSpanningTree"/>, if we add $e$ to $M$ we create a <Ref id="def:cycle" altLabel="cycle"/> $C$. Since $e$ comes from <Ref id="algoStep:primEdgeSelect" short/> of the algorithm, one end of $e$ is in $U$ while the other is in $V\setminus U$. Since $C$ is a cycle, if we follow around it we must return to $U$ at some point. Therefore there must be some other edge $e'\in C$ which also has one end in $V\setminus U$ and the other in $U$<Footnote/>.
 
 Now consider the set of edges $M'=(M\setminus\lbrace e'\rbrace)\cup\lbrace e\rbrace$ (See <Ref id="fig:primExchange"/> for an illustration). By <Ref id="thm:newSpanningTree"/> (again), $M'$ is a spanning tree. Furthermore, $M$ and $M'$ are both spanning trees, with the only differences being that $M$ contains $e'$ while $M'$ contains $e$. Since both edges have one end in $U$ and one end in $V\setminus U$, the fact that $e$ was selected by the algorithm implies $c_e\leq c_{e'}$. Thus $M'$ has cost no greater than the cost of $M$, i.e. $M'$ is also a minimum spanning tree. Further, $e'\not\in T$, since every edge in $T$ has both ends in $U$. So removing $e'$ keeps all of $T$, and $T\cup\lbrace e\rbrace$ is a subset of $M'$ (a minimum spanning tree) as required.
 
-<Figure id="fig:primExchange" caption={<>The exchange argument in the proof of <Ref id="thm:prim"/>. The blue edges are $T$, the highligthed edges are the rest of $M$, and the shaded region is $U$. Dashed edges are not in the tree shown. On the left, $e$ is not in $M$: adding it to the highlighted path in $M$ creates the cycle $C$. Removing $e'$ breaks the cycle, leaving the spanning tree $M'$ (right).</>}>
+<Figure id="fig:primExchange" caption={<>The exchange argument in the proof of <Ref id="thm:prim"/>. The blue edges are $T$, the highlighted edges are the rest of $M$, and the shaded region is $U$. Dashed edges are not in the tree shown. On the left, $e$ is not in $M$: adding it to the highlighted path in $M$ creates the cycle $C$. Removing $e'$ breaks the cycle, leaving the spanning tree $M'$ (right).</>}>
   <PrimExchangeFigure />
 </Figure>
 </Proof>
@@ -629,7 +629,7 @@ Now consider the set of edges $M'=(M\setminus\lbrace e'\rbrace)\cup\lbrace e\rbr
 By definition, the empty set is a subset of any other set.
 </FootnoteBody>
 <FootnoteBody>
-Spelling out this logic a bit more: Say we're traveling along the cycle and traverse $e$ such that we leave $v\in V\setminus U$ and enter $u\in U$. Traveling along the cycle will eventually bring us back to $u$, i.e. there was some edge that led us out of $V\setminus U$ and back into $U$. Check <Ref id="fig:primExchange"/> for a visual aid.
+Spelling out this logic a bit more: Say we're traveling along the cycle and traverse $e$ such that we leave $v\in V\setminus U$ and enter $u\in U$. Traveling along the cycle will eventually bring us back to $v$, i.e. there was some edge that led us out of $U$ and back into $V\setminus U$. Check <Ref id="fig:primExchange"/> for a visual aid.
 </FootnoteBody>
 
 <Ref id="algo:prim"/> is an example of what is called a _greedy algorithm_.
@@ -710,7 +710,7 @@ An algorithmic technique that involves recursively breaking down a problem into 
 
 We've actually already seen an example of dynamic programming in <Ref id="algo:dijkstra"/>. There, the subproblems are to find a shortest path from $s$ to each other vertex $v$, with length $d^*(v)$. These subproblems are related: a shortest $s$-$v$ path whose last edge is $(u,v)$ must begin with a shortest $s$-$u$ path, so $d^*(v)=d^*(u)+c_{uv}$. The algorithm solves the subproblems in order of increasing distance from $s$, using each solution to improve the best-known paths to the neighboring vertices.
 
-We'll now define the particular subproblems of interest for us for the knapsack algorithm. For a given instance $P$ of <Ref id="prob:knapsack"/>, let's assume that the set of items $J$ has $n$ elements, and in particular $J=\{1,2,\cdots,n\}$. For $r\in J$ and integer<Footnote/> $s\leq b$, let $P_r(s)$ be a knapsack instance nearly identical to $P$, except with $J=\{1,\cdots,r\}$ (if $r=0$, let $J=\emptyset$) and $b=s$. In other words, restrict the set of items to only the first $r$ items, and reduce the weight limit from $b$ to $s$. Let $f_r(s)$ be the value of the optimal solution to $P_r(s)$. Note that with these definitions, the original problem is $P=P_n(b)$ and has optimal value $f_n(b)$.
+We'll now define the particular subproblems of interest for us for the knapsack algorithm. For a given instance $P$ of <Ref id="prob:knapsack"/>, let's assume that the set of items $J$ has $n$ elements, and in particular $J=\{1,2,\cdots,n\}$. For $r\in J$ and nonnegative integer<Footnote/> $s\leq b$, let $P_r(s)$ be a knapsack instance nearly identical to $P$, except with $J=\{1,\cdots,r\}$ (if $r=0$, let $J=\emptyset$) and $b=s$. In other words, restrict the set of items to only the first $r$ items, and reduce the weight limit from $b$ to $s$. Let $f_r(s)$ be the value of the optimal solution to $P_r(s)$. Note that with these definitions, the original problem is $P=P_n(b)$ and has optimal value $f_n(b)$.
 
 In our running instance, $n=4$ and $b=7$, so the value we're ultimately after is $f_4(7)$. As an example of a smaller subproblem, $P_3(6)$ allows only items $\{1,2,3\}$ and has a weight limit of 6. Its best option is to take item 3 alone, so $f_3(6)=25$.
 
@@ -823,30 +823,22 @@ We've already touched on why this algorithm works in our discussions on <Ref id=
 </Theorem>
 
 <Proof>
-The key to this proof is to show the correctness of the recursive equation <Ref id="eq:knapsackRecursion"/>, which will guarantee we have the optimal solution once we finish the iterations with $r=n$ and $s=b$. We will prove this by <Ref id="def:induction" altLabel="induction"/> on $r$ and $s$. For the base case of $b=0$, since by definition of <Ref id="prob:knapsack"/> we have $w_r>0$ for all $r\in J$, it is clear that $f_r(0)=0$ for any $r\in J$, which satisfies <Ref id="eq:knapsackRecursion"/>.
+We will show by <Ref id="def:induction" altLabel="induction"/> on $r$ that, for every $0\leq s\leq b$, $f_r(s)$ as computed by <Ref id="algo:knapsackDP"/> is the optimal value of $P_r(s)$, and $S_r(s)$ is a set of items attaining it. Taking $r=n$ and $s=b$ then gives the result.
 
-For the inductive step, suppose we have some $s$ with $0< s\leq b$ and $r\in J$. It is clear that the solution to $P_r(s)$ either includes item $r$ or it does not. If item $r$ is not included, then the optimal solution to $P_r(s)$ is a subset of $\{1,\cdots,r-1\}$, meaning the solution value is $f_{r-1}(s)$.
+For the base case $r=0$, there are no items, so the only solution is $\emptyset$, with value 0. This matches the initialization.
 
-If item $r$ _is_ included, then the optimal value is at least $v_r$. Furthermore, there is still $s-w_r$ available from the weight limit to include items from the set $\{1,\cdots,r-1\}$. By definition, the highest value we may attain for that is $f_{r-1}(s-w_r)$.
-
-So the optimal value $f_r(s)$ must be the best of these two values, i.e.
-
-$$
-f_r(s) = \max\{f_{r-1}(s), v_r + f_{r-1}(s-w_r)\}
-$$
-
-as prescribed by <Ref id="eq:knapsackRecursion"/>.
+For the inductive step, take $r\geq1$ and suppose the claim holds for $r-1$. If $s=0$, then since all weights are positive, the only feasible solution is $\emptyset$, again matching the initialization. If $s>0$, an optimal solution to $P_r(s)$ either includes item $r$ or it does not. The best solution without it has value $f_{r-1}(s)$, attained by $S_{r-1}(s)$. A solution with it is possible only if $w_r\leq s$, and the best one has value $v_r+f_{r-1}(s-w_r)$, attained by $S_{r-1}(s-w_r)\cup\{r\}$. (If $w_r>s$, our convention makes this value $-\infty$.) The algorithm takes the better of the two, which is exactly the recursion <Ref id="eq:knapsackRecursion"/>.
 </Proof>
 
 ### TSP approximation {/* sec:tspApprox */}
 
 Let's switch gears a little bit now. Where in the previous sections we were discussing <Ref id="def:algorithm" altLabel={'algorithms'}/> for <Ref id="prob:combOpt"/>s, we will now give our first example <Ref id="def:approximationAlgorithm" altLabel='approximation algorithm'/>.
 
-Why an approximation, instead of an algorithm proper? The problem of interest here is the <Ref id="prob:tsp"/> which is a pretty hard problem! There are algorithms to solve it, of course, but they're either simple but hopelessly slow (like enumerating every possible tour in the graph and selecting the shortest one) or too complicated to fit neatly into this section of the notes.
+Why an approximation, instead of an algorithm proper? The problem of interest here is <Ref id="prob:tsp"/>, which is a pretty hard problem! There are algorithms to solve it, of course, but they're either simple but hopelessly slow (like enumerating every possible tour in the graph and selecting the shortest one) or too complicated to fit neatly into this section of the notes.
 
 What makes <Ref id="prob:tsp"/> so hard? We'll tackle that question formally later in the class. For now let's just convince ourselves that several basic methods you may come up with don't work.
 
-Let's start with a simple, "greedy" type heuristic known as the "nearest neighbor" heuristic. To start, you select some vertex as your starting vertex. Now choose the vertex in the graph closest to the start vertex, i.e. the vertex whose connecting edge has the lowest cost. Now, among the vertices not yet visited, choose the one closest to the vertex you last selected. Iterate like this until all the vertices have been chosen, and finish off the tour by returning to the start vertex.
+Let's start with a simple, "greedy" type heuristic known as the "nearest neighbor" heuristic. To begin, you select some vertex as your starting vertex. Now choose the vertex in the graph closest to the start vertex, i.e. the vertex whose connecting edge has the lowest cost. Now, among the vertices not yet visited, choose the one closest to the vertex you last selected. Iterate like this until all the vertices have been chosen, and finish off the tour by returning to the start vertex.
 
 It may seem like this should give you a good (maybe optimal?) solution, but it turns out this can go hilariously wrong. Consider the graph in <Ref id="fig:nearestNeighborBad"/>.
 
@@ -876,7 +868,7 @@ It may seem like this should give you a good (maybe optimal?) solution, but it t
 
 Say you start at vertex 1. The nearest neighbor is vertex 2, with an edge cost of 1. Then the nearest neighbor to vertex 2 is vertex 4, and vertex 4's nearest neighbor is vertex 3. Having visited every vertex, you must now return to vertex 1 with an edge cost of... _1000!_ So the heuristic returns a tour of cost 1003, while an optimal tour (say $1\rightarrow2\rightarrow3\rightarrow4\rightarrow1$) would have cost only 6.
 
-The failure mode of nearest neighbor and other greedy algorithms should be pretty clear: By making certain choices early in the algorithm, you may lock yourself into suboptimal decisions later on. A hallmark of greedy algorithms is the inability to alter your path in later portions of the algorithm. Only certain types of problems can be solved by greedy algorithms<Footnote/>, and <Ref id="prob:tsp"/> is not one of them.
+The failure mode of nearest neighbor and other greedy algorithms should be pretty clear: By making certain choices early in the algorithm, you may lock yourself into suboptimal decisions later on. A hallmark of greedy algorithms is the inability to undo bad decisions in later iterations. Only certain types of problems can be solved by greedy algorithms<Footnote/>, and <Ref id="prob:tsp"/> is not one of them.
 
 <FootnoteBody>
 Reminder: we'll discuss later in the course precisely which problems _can_ be solved by greedy algorithms.
@@ -888,7 +880,7 @@ $$
 c_{ij} + c_{jk} \geq c_{ik}
 $$
 
-be satisfied for any three vertices $i,j,k\in V$. That cost-1000 edge in <Ref id="fig:nearestNeighborBad"/> makes the inequality fail (e.g. $c_{12}+c_{23} < c_{13}$). Alas, it is not too hard to find metric instances for which nearest neighbor fails to find an optimal solution (though it's a little trickier to show on small graphs, and the failures are less dramatic). Indeed, in most natural instances, the greedy algorithm will not find an optimal solution.
+be satisfied for any three vertices $i,j,k\in V$. That cost-1000 edge in <Ref id="fig:nearestNeighborBad"/> makes the inequality fail (e.g. $c_{12}+c_{23} < c_{13}$). Alas, it is not too hard to find metric instances for which nearest neighbor fails to uncover an optimal solution (though it's a little trickier to show on small graphs, and the failures are less dramatic). Indeed, in most natural instances, the greedy algorithm will not find an optimal solution.
 
 To convince yourself of this, I'd suggest visiting [tspvis.com](https://tspvis.com), a slick site that will let you try various <Ref id="prob:tsp"/> heuristics on instances you create on a map. Since these are using real-world distances, the triangle inequality will always be satisfied. Note that the exact solution methods they provide are not at all state-of-the-art, so if you want to find optimal solutions in a short amount of time I'd suggest creating instances with a small (single-digit) number of cities.
 
@@ -902,7 +894,7 @@ where in the multiplicative case $\alpha>1$ and in the additive case $\beta>0$.
 
 I should stress that this is often more of a theoretical win than a practical one. The algorithm we are about to show gives a multiplicative guarantee with $\alpha=2$. Is that good? Well, maybe and maybe not. If you told the titular salesman that you can get him on his way and he'll need to drive perhaps twice as far as his best route, he may not be too happy. Of course, these are worst-case guarantees, and in practice most applications of the algorithm will return a solution noticeably better than the guarantee. But many heuristics may perform better as well, even with no theoretical guarantee.
 
-Anyway, let's put that matter aside and talk about the actual algorithm! Throughout, we'll use the graph in <Ref id="fig:tsp2ApproxExBase"/> to guide our discussion.
+Anyway, let's put that matter aside and talk about the actual algorithm! This algorithm's guarantee only holds for the metric variant of <Ref id="prob:tsp"/>, so we'll assume from here on out that we're only dealing with metric instances. Throughout, we'll use the graph in <Ref id="fig:tsp2ApproxExBase"/> to guide our discussion.
 
 <Figure id="fig:tsp2ApproxExBase" caption={<>An example graph for demonstrating <Ref id="algo:tsp2Approx"/>.</>}>
   <Graph
@@ -933,13 +925,13 @@ Anyway, let's put that matter aside and talk about the actual algorithm! Through
   />
 </Figure>
 
-The first step uses something we already know. Take the graph $G$ and find a minimum spanning tree $T$, using e.g. <Ref id="algo:prim"/>. Now, $T$ is not an optimal solution to the problem, nor is it even a tour in $G$. But, we can still say something about the costs of the edges in $T$ in relation to the optimal tour. Let $z^*$ represent the value of the optimal solution to our <Ref id="prob:tsp"/> instance. We know that the sum of the costs of the edges in $T$ is no more than $z^*$, i.e.
+The first step uses something we already know. Take the graph $G$ and find a minimum spanning tree $T$, using e.g. <Ref id="algo:prim"/>. Now, $T$ is not an optimal solution to the problem. It's not even a tour in $G$. But, we can still say something about the costs of the edges in $T$ in relation to the optimal tour. Let $z^*$ represent the value of the optimal solution to our <Ref id="prob:tsp"/> instance. We know that the sum of the costs of the edges in $T$ is no more than $z^*$, i.e.
 
 $$ {#eq:tsp2ApproxObservation1}
 \sum_{e\in T} c_e\leq z^*
 $$
 
-Why is that? We know that $z^*$ comes from a minimum-cost tour in $G$. If you remove any edge from that tour, what remains is a spanning tree on $G$, which we'll call $T'$. Since all edge costs are nonnegative, clearly $z^*\geq\sum_{e\in T'} c_e$, and since both $T$ and $T'$ are spanning trees and $T$ is also a minimum spanning tree, $\sum_{e\in T'} c_e\geq\sum_{e\in T} c_e$. Combining these two inequalities yields <Ref id="eq:tsp2ApproxObservation1"/>.
+Why is that? We know that $z^*$ comes from a minimum-cost tour in $G$. If you remove any edge from that tour, what remains is a spanning tree on $G$, which we'll call $T'$. Since all edge costs are nonnegative, clearly $z^*\geq\sum_{e\in T'} c_e$, and since both $T$ and $T'$ are spanning trees and $T$ is a minimum spanning tree, $\sum_{e\in T'} c_e\geq\sum_{e\in T} c_e$. Combining these two inequalities yields <Ref id="eq:tsp2ApproxObservation1"/>.
 
 Let's return to our example graph <Ref id="fig:tsp2ApproxExBase"/>. We can quickly find a minimum spanning tree on this graph (using <Ref id="algo:prim"/> or just simply by visual inspection). In this case, the set of edges $\{(1,2), (2,4), (2,5), (3,5)\}$ defines a minimum spanning tree, which we can see in <Ref id="fig:tsp2ApproxExMST"/>.
 
@@ -951,8 +943,8 @@ Let's return to our example graph <Ref id="fig:tsp2ApproxExBase"/>. We can quick
     edgeWeightFontSize={16}
     edgeWeightOnTop
     nodes={[
-      {id: '1', x: 0.2,  y: 1},
-      {id: '2', x: 0.8,  y: 1},
+      {id: '1', x: 0.3,  y: 1},
+      {id: '2', x: 0.7,  y: 1},
       {id: '3', x: 0,    y: 0},
       {id: '4', x: 1,    y: 0},
       {id: '5', x: 0.5,  y: 0.4},
@@ -960,11 +952,11 @@ Let's return to our example graph <Ref id="fig:tsp2ApproxExBase"/>. We can quick
     edges={[
       {from: '1', to: '2', weight: 1},
       {from: '1', to: '3', weight: 3},
-      {from: '1', to: '4', weight: 2},
-      {from: '1', to: '5', weight: 3},
-      {from: '2', to: '3', weight: 1},
+      {from: '1', to: '4', weight: 4},
+      {from: '1', to: '5', weight: 2},
+      {from: '2', to: '3', weight: 3},
       {from: '2', to: '4', weight: 3},
-      {from: '2', to: '5', weight: 4},
+      {from: '2', to: '5', weight: 1},
       {from: '3', to: '4', weight: 4},
       {from: '3', to: '5', weight: 2},
       {from: '4', to: '5', weight: 4},
@@ -978,7 +970,7 @@ Let's return to our example graph <Ref id="fig:tsp2ApproxExBase"/>. We can quick
   />
 </Figure>
 
-So we have a spanning tree, but what we really need is a tour! How do we get there from here? Well, for any tree you can build what is known as a _traversal_ of the tree, which is a particular way of visiting every vertex in the tree via the edges. We won't formally specify the algorithm (though you can [check here](https://en.wikipedia.org/wiki/Tree_traversal) for more discussion), but the notion is very simple. Pick some arbitrary vertex as your starting point. At each step of the algorithm, examine the neighbors of your current node $v$. If you have yet to explore any of the neighbors, then select one of them to explore next. If the vertex has no unexplored neighbors<Footnote/> then return to the vertex you first visited $v$ from. You continue like this until you return back to the initial node.
+So we have a spanning tree, but what we really need is a tour! How do we get there from here? Well, for any tree you can build what is known as a _traversal_ of the tree, which is a particular way of visiting every vertex in the tree via the edges. We won't formally specify the algorithm (though you can [check here](https://en.wikipedia.org/wiki/Tree_traversal) for more discussion), but the notion is very simple. Pick some arbitrary vertex as your starting point. At each step of the algorithm, examine the neighbors of your current node $v$. If any of the neighbors have not been explored yet, select one of them to explore next. If the vertex has no unexplored neighbors<Footnote/> then return to the vertex you first visited $v$ from. You continue like this until you return back to the initial node.
 
 <FootnoteBody>
 Or no neighbors at all.
@@ -991,7 +983,11 @@ Let's go ahead and do that for our tree found in <Ref id="fig:tsp2ApproxExMST"/>
   <TraversalAlgo client:only="react" />
 </Figure>
 
-So we build a traversal, which in this case looks like $1\rightarrow2\rightarrow5\rightarrow3\rightarrow5\rightarrow2\rightarrow4\rightarrow2\rightarrow1$. This is technically a tour, though a seemingly wasteful one since it visits several vertices multiple times. Nevertheless, we can say something about the length of this tour, which we'll call $R$, in relation to the optimal solution for our <Ref id="prob:tsp"/> instance. In particular, we already knew that $\sum_{e\in T} c_e\leq z^*$ where $z^*$ was the cost of the optimal tour, and $T$ was a minimum spanning tree on the graph. Well, by construction, $R$ contains all the edges from $T$ exactly twice, so that means
+So we build a traversal, which in this case looks like $1\rightarrow2\rightarrow5\rightarrow3\rightarrow5\rightarrow2\rightarrow4\rightarrow2\rightarrow1$<Footnote/>. This is technically a tour, though a seemingly wasteful one since it visits several vertices multiple times. Nevertheless, we can say something about the length of this tour, which we'll call $R$, in relation to the optimal solution for our <Ref id="prob:tsp"/> instance. In particular, we already knew that $\sum_{e\in T} c_e\leq z^*$ where $z^*$ was the cost of the optimal tour, and $T$ was a minimum spanning tree on the graph. Well, by construction, $R$ contains all the edges from $T$ exactly twice, so that means
+
+<FootnoteBody>
+Alternatively, after vertex 2 we could have chosen to visit vertex 4 before vertex 5. This would have made the traversal $1\rightarrow2\rightarrow4\rightarrow2\rightarrow5\rightarrow3\rightarrow5\rightarrow2\rightarrow1$.
+</FootnoteBody>
 
 $$
 \sum_{e\in R} c_e\leq 2z^*
@@ -1007,7 +1003,11 @@ $$
 
 and so it would be shorter to take the shortcut and simply do $2\rightarrow4\rightarrow1$.
 
-So the final step of the algorithm is to take the traversal we built and simply "skip" each vertex that we've already visited (and finish by returning to the start vertex). So our traversal from above, $1\rightarrow2\rightarrow5\rightarrow3\rightarrow5\rightarrow2\rightarrow4\rightarrow2\rightarrow1$, becomes simply $1\rightarrow2\rightarrow5\rightarrow3\rightarrow4\rightarrow1$. As we saw above, none of these shortcuts will add any cost to the resultant tour. So the final tour still has the same guarantee, to be no more than twice the cost of the optimal tour. (In fact, in this instance we got lucky and the solution returned is indeed an optimal solution.)
+So the final step of the algorithm is to take the traversal we built and simply "skip" each vertex that we've already visited (and finish by returning to the start vertex). So our traversal from above, $1\rightarrow2\rightarrow5\rightarrow3\rightarrow5\rightarrow2\rightarrow4\rightarrow2\rightarrow1$, becomes simply $1\rightarrow2\rightarrow5\rightarrow3\rightarrow4\rightarrow1$. As we saw above, none of these shortcuts will add any cost to the resultant tour. So the final tour still has the same guarantee, to be no more than twice the cost of the optimal tour. (In fact, in this instance we got lucky and the solution returned is indeed an optimal solution.<Footnote/>)
+
+<FootnoteBody>
+One way we got lucky: Had we used the other traversal from an earlier footnote, $1\rightarrow2\rightarrow4\rightarrow2\rightarrow5\rightarrow3\rightarrow5\rightarrow2\rightarrow1$, shortcutting would have given the tour $1\rightarrow2\rightarrow4\rightarrow5\rightarrow3\rightarrow1$ with cost 13 (instead of the optimal 12).
+</FootnoteBody>
 
 <Figure id="fig:tsp2ApproxFinalTour" caption={<>The tour created by the TSP 2-approximation algorithm on the graph in <Ref id="fig:tsp2ApproxExBase"/>.</>}>
   <Graph
@@ -1017,8 +1017,8 @@ So the final step of the algorithm is to take the traversal we built and simply 
     edgeWeightFontSize={16}
     edgeWeightOnTop
     nodes={[
-      {id: '1', x: 0.2,  y: 1},
-      {id: '2', x: 0.8,  y: 1},
+      {id: '1', x: 0.3,  y: 1},
+      {id: '2', x: 0.7,  y: 1},
       {id: '3', x: 0,    y: 0},
       {id: '4', x: 1,    y: 0},
       {id: '5', x: 0.5,  y: 0.4},
@@ -1026,11 +1026,11 @@ So the final step of the algorithm is to take the traversal we built and simply 
     edges={[
       {from: '1', to: '2', weight: 1},
       {from: '1', to: '3', weight: 3},
-      {from: '1', to: '4', weight: 2},
-      {from: '1', to: '5', weight: 3},
-      {from: '2', to: '3', weight: 1},
+      {from: '1', to: '4', weight: 4},
+      {from: '1', to: '5', weight: 2},
+      {from: '2', to: '3', weight: 3},
       {from: '2', to: '4', weight: 3},
-      {from: '2', to: '5', weight: 4},
+      {from: '2', to: '5', weight: 1},
       {from: '3', to: '4', weight: 4},
       {from: '3', to: '5', weight: 2},
       {from: '4', to: '5', weight: 4},
@@ -1045,17 +1045,17 @@ So the final step of the algorithm is to take the traversal we built and simply 
   />
 </Figure>
 
-There you have it, your first approximation algorithm! Let's formalize this by presenting the algorithm and writing the proof of correctness.
+There you have it, your first approximation algorithm! Let's formalize this by presenting the algorithm (at a very high level) and writing the proof of correctness.
 
 <Algorithm id="algo:tsp2Approx" caption="TSP 2-Approximation" label="TSP 2-Approx">
 <AlgoStep>Find a minimum spanning tree $T$ of $G$.</AlgoStep>
 <AlgoStep>Find a traversal $R$ of $T$.</AlgoStep>
-<AlgoStep>Build the final tour by iterating through $R$ and skipping any vertices that have already been visited.</AlgoStep>
+<AlgoStep>Build the final tour $R^{\text{final}}$ by iterating through $R$ and skipping any vertices that have already been visited.</AlgoStep>
 <AlgoReturn>The final tour with cost at most $2z^*$, where $z^*$ is the cost of an optimal tour.</AlgoReturn>
 </Algorithm>
 
 <Theorem id="thm:tsp2Approx" title="TSP 2-Approximation Guarantee">
-  <Ref id="algo:tsp2Approx"/> returns a tour with cost at most $2z^*$, where $z^*$ is the cost of an optimal tour.
+  When run on a metric <Ref id="prob:tsp"/> instance, <Ref id="algo:tsp2Approx"/> returns a tour with cost at most $2z^*$, where $z^*$ is the cost of an optimal tour.
 </Theorem>
 
 <Proof>
@@ -1080,9 +1080,9 @@ There you have it, your first approximation algorithm! Let's formalize this by p
   as required.
 </Proof>
 
-You can test your knowledge of the algorithm by working out a few examples in <Ref id="fig:tsp2ApproxExamples"/>
+You can test your knowledge of the algorithm by working out a few examples in <Ref id="fig:tsp2ApproxExamples"/>.
 
-<Figure id="fig:tsp2ApproxExamples" caption={<>Using <Ref id="algo:tsp2Approx"/> to approximate random <Ref id="prob:tsp"/> instances.</>}>
+<Figure id="fig:tsp2ApproxExamples" caption={<>Using <Ref id="algo:tsp2Approx"/> to approximate random metric <Ref id="prob:tsp"/> instances.</>}>
   <PrintFallback interactiveNote />
 <TSP2Approx client:only="react" />
 </Figure>

@@ -21,7 +21,7 @@ We will begin the class by exploring a selection of different combinatorial opti
 
 In these discussions, we'll begin to notice how some problems seem to require more resources than others while modeling and solving them. This will motivate a discussion on computational complexity. We will not develop this topic completely formally, but at least at enough depth to help frame our discussions on what problems may be easier to solve than others. We'll then look at some of these "easy" problems and uncover some common characteristics among them.
 
-From there, we'll take a deep dive into the theory of solving integer programs. We'll need to start with a review of linear programming and polyhedra. This will allow us to discuss the main integer programming techniques of and branch-and-bound cutting planes. From there we will cover some more specialized solving techniques, and spend some time discussing practical matters of solving integer programs in real-life applications.
+From there, we'll take a deep dive into the theory of solving integer programs. We'll need to start with a review of linear programming and polyhedra. This will allow us to discuss the main integer programming techniques of branch-and-bound and cutting planes. From there we will cover some more specialized solving techniques, and spend some time discussing practical matters of solving integer programs in real-life applications.
 
 ### Textbooks
 
@@ -51,9 +51,9 @@ These notes were built to be accessible from any device with a web browser (thou
 - **Display options.** At the top of the sidebar you can change the font size or switch between light and dark themes. On smaller screens, open the menu to find the sidebar.
 - **Offline reading.** Once the site has loaded, your browser saves a copy, so you can keep reading without a connection.
 
-If PDF files and physical copies are your thing, you can download PDFs (either the full book or one chapter at a time) by pressing the "PDF" button in the sidebar menu. You won't be able to interact with the PDFs exactly like you would the site, but the full text is available and hyperlinks should still work (and work across chapters if you download the full book version). A word of caution: I may need to edit course content as the semester progresses, so if you're working off the PDFs you may need to download new copies occassionally. I'll try to keep alterations to a minimum and will communicate any big changes.
+If PDF files and physical copies are your thing, you can download PDFs (either the full book or one chapter at a time) by pressing the "PDF" button in the sidebar menu. You won't be able to interact with the PDFs exactly like you would the site, but the full text is available and hyperlinks should still work (and work across chapters if you download the full book version). A word of caution: I may need to edit course content as the semester progresses, so if you're working off the PDFs you may need to download new copies occasionally. I'll try to keep alterations to a minimum and will communicate any big changes.
 
-Importantly, I'd love to hear your feedback on the notes! That means both content (any thing that looks wrong, from false statements to typos or unclear wordings) and user experience. If you find mistakes or have any ideas for how to make the notes better, I'd love to hear about them! (Though my ability to deliver on any of your technical suggestions may be limited.) Feel free to email me, <RepoLink path="/issues">raise an issue on GitHub</RepoLink>, or just let me know in person.
+Importantly, I'd love to hear your feedback on the notes! That means both content (anything that looks wrong, from false statements to typos or unclear wordings) and user experience. If you find mistakes or have any ideas for how to make the notes better, I'd love to hear about them! (Though my ability to deliver on any of your technical suggestions may be limited.) Feel free to email me, <RepoLink path="/issues">raise an issue on GitHub</RepoLink>, or just let me know in person.
 
 These notes © 2026 Jeffrey Pavelka are licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). You may share and adapt them for non-commercial purposes, as long as you give credit and note any changes. Quotations and other third-party material remain under their owners' terms.
 
@@ -65,7 +65,7 @@ But even beyond personal preferences, this stuff is seriously useful in the real
 
 ### Fun and games {/* sec:combOptGames */}
 
-Do you enjoy puzzle games? I'm particularly thinking about games like [sudoku](https://en.wikipedia.org/wiki/Sudoku), [peg solitaire](https://en.wikipedia.org/wiki/Peg_solitaire), [rush hour](https://en.wikipedia.org/wiki/Rush_Hour_(puzzle)), or [minesweeper](https://en.wikipedia.org/wiki/Minesweeper_(video_game)). The kind of game with simple rules and a clear goal that require you to think through some logic or sequence of steps to accomplish the goal. There are no opponents, no physical skills to master, and luck plays little to no role in the outcome. It's just you and your wits trying to solve the puzzle.
+Do you enjoy puzzle games? I'm particularly thinking about games like [sudoku](https://en.wikipedia.org/wiki/Sudoku), [peg solitaire](https://en.wikipedia.org/wiki/Peg_solitaire), [rush hour](https://en.wikipedia.org/wiki/Rush_Hour_(puzzle)), or [minesweeper](https://en.wikipedia.org/wiki/Minesweeper_(video_game)). The kind of game with simple rules and a clear goal that requires you to think through some logic or sequence of steps to accomplish the goal. There are no opponents, no physical skills to master, and luck plays little to no role in the outcome. It's just you and your wits trying to solve the puzzle.
 
 I happen to adore these kinds of games. As a kid, I could spend hours getting lost in them. Fast-forward to my college years, and I'm taking my first class in combinatorial optimization<Footnote/>. I find that lots of the problems we're studying scratch the same itch as those puzzle games.
 
@@ -87,7 +87,7 @@ Want an example? Let's go ahead and define one right now, though don't worry abo
   </ProblemQuestion>
 </Problem>
 
-Excited yet? No? Well, I wouldn't have been the first time I saw this either. Luckily the professor didn't introduce it like that. Instead, he went to the whiteboard and drew something like <Ref id="fig:indSetEx"/>.
+Excited yet? No? Well, I wouldn't have been either, the first time I saw this. Luckily the professor didn't introduce it like that. Instead, he went to the whiteboard and drew something like <Ref id="fig:indSetEx"/>.
 
 <Figure id="fig:indSetEx" caption={<>An example <Ref id='prob:maxWeightIndSet'/> instance.</>}>
   <PrintExtra interactiveNote />
@@ -221,7 +221,7 @@ For concrete examples, we'll turn to some recent finalists for the [Franz Edelma
     </Edelman>
     <Edelman year={2023} company="DHL Supply Chain" benefit="$98M" benefitNote="estimated annual savings of the broader program this was part of"
         href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2023_Edelman_Gala_Book.pdf">
-        Fill trucks for both inbound and outbound operations based on clustering, involving standard branch-and-cut methods.
+        Filling trucks for both inbound and outbound operations based on clustering, involving standard branch-and-cut methods.
     </Edelman>
     <Edelman year={2023} company="Meituan" benefit="20%" benefitNote="reduction in order delivery time"
         href="https://3449182.fs1.hubspotusercontent-na1.net/hubfs/3449182/2023_Edelman_Gala_Book.pdf">

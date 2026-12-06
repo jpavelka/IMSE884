@@ -1,10 +1,11 @@
 import { useState, useMemo, useEffect, useRef, useId } from 'react';
 import {
   computeEdgeGeom, toSvg, edgeKey,
-  labelPos, labelSize, thStyle, tdBase,
+  labelPos, labelSize,
 } from './primAlgoUtils';
 import { usePrimPhase } from './usePrimPhase';
 import { PrimPhaseCanvas } from './PrimPhaseCanvas';
+import { PrimTracker } from './PrimTracker';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -62,7 +63,7 @@ export function TSP2Approx({
 
   // ── Prim phase ────────────────────────────────────────────────────────────
 
-  const prim = usePrimPhase(density);
+  const prim = usePrimPhase(density, true);
   const { graph, snap: primSnap, stepIndex: primStepIdx,
           handleEdgeClick, goPrev: primGoPrev, goNext: primGoNext,
           reset: primReset, newGraph: primNewGraph, toast, wrongEdge } = prim;
@@ -439,7 +440,7 @@ export function TSP2Approx({
       return `All neighbors explored. Click ${parent} or press Next → to backtrack.`;
     }
     if (overallPhase === 'tour' && tourSnap) {
-      if (tourSnap.done) return `Tour complete! Tour cost: ${tourCost()}. Optimal cost: ${optimalCost ?? '…'}.`;
+      if (tourSnap.done) return `Tour complete! The algorithm's tour has cost ${tourCost()}.`;
       const addIdx = getNextAddIdx(tourSnap);
       if (addIdx === null) return '';
       const isReturn = addIdx === scanSeq.length - 1;
@@ -751,6 +752,16 @@ export function TSP2Approx({
         {statusMsg()}
       </div>
 
+      {/* Kept apart from the status line: this value is not produced by the algorithm */}
+      {overallPhase === 'tour' && tourDone && optimalCost !== null && (
+        <div style={{
+          fontSize: '0.85em', textAlign: 'center', maxWidth: `${width}px`, color: 'var(--text-muted)',
+          borderTop: '1px dashed var(--text-muted)', paddingTop: '6px',
+        }}>
+          Optimal tour (found separately by enumeration) has cost {optimalCost}.
+        </div>
+      )}
+
       {/* Traversal path */}
       {overallPhase === 'traversal' && travSnap && (
         <div style={{
@@ -779,26 +790,7 @@ export function TSP2Approx({
       )}
 
       {overallPhase === 'prim' && (
-        <div style={{ overflowX: 'auto', maxWidth: `${width}px`, width: '100%' }}>
-          <table style={{ borderCollapse: 'collapse', fontSize: '0.82em', margin: '0 auto' }}>
-            <thead>
-              <tr>
-                <th style={thStyle}>edge added</th>
-                <th style={{ ...thStyle, borderRight: '3px solid var(--text-muted)' }}>weight</th>
-                <th style={thStyle}><em>U</em></th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((rec, row) => (
-                <tr key={row}>
-                  <td style={tdBase}>{rec.addedEdge ? `(${[rec.addedEdge.u, rec.addedEdge.v].sort().join(', ')})` : '—'}</td>
-                  <td style={{ ...tdBase, borderRight: '3px solid var(--text-muted)' }}>{rec.addedEdge?.weight ?? '—'}</td>
-                  <td style={tdBase}>{`{${rec.U.join(', ')}}`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <PrimTracker U={U} history={history} width={width} />
       )}
     </div>
   );
