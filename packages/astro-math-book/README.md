@@ -751,6 +751,8 @@ import { Figure, Table } from 'astro-math-book/components';
 
 Both components are numbered automatically and support `<Ref>` links.
 
+Tables scroll horizontally when they are wider than the page. The exception is a table containing `<Ref>`s on a hover-capable device: it overflows visibly instead, so hover popups opened from a cell aren't clipped by the table edge. Keep such tables narrow enough to fit.
+
 ### Captions with cross-references
 
 The `caption` prop accepts a plain string (with `$...$` inline math) or JSX. When the caption needs a `<Ref>` or other React component, pass JSX directly. Astro pre-renders children of server-rendered React components before the parent runs, so child-based approaches cannot work; a JSX `caption` value is passed as an Astro JSX descriptor and converted to a React element at render time.

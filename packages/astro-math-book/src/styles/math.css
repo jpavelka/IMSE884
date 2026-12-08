@@ -339,6 +339,15 @@
   overflow-x: auto;
 }
 
+/* overflow-x:auto also clips vertically, which cuts off <Ref> hover popups that
+   open from inside a table cell. Where popups are hover-driven, let tables that
+   contain refs overflow visibly instead (touch devices use the bottom sheet). */
+@media (hover: hover) {
+  .math-table-content:has(.ref) {
+    overflow: visible;
+  }
+}
+
 .math-table-content table {
   border-collapse: collapse;
   width: 100%;
