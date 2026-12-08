@@ -1,8 +1,9 @@
 ---
 import { getCollection } from 'astro:content';
+import { notHiddenDraft } from 'astro-math-book/drafts';
 import { BASE_PATH } from '../../config.ts';
 
-const chapters = await getCollection('sample');
+const chapters = await getCollection('sample', notHiddenDraft);
 chapters.sort((a, b) => {
   const ca = a.data.chapter ?? Infinity;
   const cb = b.data.chapter ?? Infinity;

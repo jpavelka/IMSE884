@@ -342,6 +342,16 @@ The sum is at most $n^2$.
 
 Each `astro build` logs one warning per `<Revisit>` found in the content directory, with its file, line number and reason. The build still succeeds. The dev server does not warn.
 
+## Drafts
+
+Unfinished content can live in the repo without being published. Drafts are visible in `npm run dev` and hidden from `astro build`, which covers the website, the search index, the registry (so a `<Ref>` from published content to something in a draft will not resolve) and the PDFs.
+
+**Whole chapter:** add `draft: true` to the frontmatter. The chapter page is not generated, it leaves the nav and `pdf.ts` skips it. In dev it gets a "draft" badge in the nav and a banner. Its chapter number is unchanged, so later chapters are not renumbered.
+
+**Rest of a file:** put `{/* draft-start */}` on its own line at the top level of the file. Everything after it is dropped in production, so headings, equation numbers and environments below it are never numbered or listed in the ToC. In dev it renders as a "Draft" divider.
+
+Set `INCLUDE_DRAFTS=1` to include drafts in a build or PDF export, for example `INCLUDE_DRAFTS=1 npm run pdf`.
+
 ---
 
 ### createMathEnv

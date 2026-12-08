@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from 'astro:content';
+import { notHiddenDraft } from '../../plugins/drafts.mjs';
 import type { MarkdownHeading } from 'astro';
 import TOC from './TOC.astro';
 import ChapterNav from './ChapterNav.astro';
@@ -40,7 +41,7 @@ const chapterPdfLabel = chapter === undefined ? 'This page' : typeof chapter ===
 const base = chapterBase !== undefined ? chapterBase : `/${bookSlug}`;
 const isAppendix = (ch: any) => typeof ch.data.chapter === 'string';
 
-const chapters = await getCollection(bookSlug as any);
+const chapters = await getCollection(bookSlug as any, notHiddenDraft);
 chapters.sort((a, b) => {
   const ca = a.data.order ?? a.data.chapter ?? Infinity;
   const cb = b.data.order ?? b.data.chapter ?? Infinity;
@@ -51,13 +52,14 @@ const chaptersWithSections = await Promise.all(
   chapters.map(async ch => {
     const { headings: chHeadings, remarkPluginFrontmatter } = await render(ch);
     const chTexts: string[] = remarkPluginFrontmatter.headingTexts ?? [];
-    const sections: { slug: string; html: string; subsections: { slug: string; html: string }[] }[] = [];
+    const chDraftFrom: number = remarkPluginFrontmatter.draftHeadingFrom ?? Infinity;
+    const sections: { slug: string; html: string; draft: boolean; subsections: { slug: string; html: string; draft: boolean }[] }[] = [];
     for (const [i, h] of chHeadings.entries()) {
       const html = renderInlineMath(chTexts[i] ?? h.text);
       if (h.depth === 2) {
-        sections.push({ slug: h.slug, html, subsections: [] });
+        sections.push({ slug: h.slug, html, draft: i >= chDraftFrom, subsections: [] });
       } else if (h.depth === 3 && sections.length > 0) {
-        sections[sections.length - 1].subsections.push({ slug: h.slug, html });
+        sections[sections.length - 1].subsections.push({ slug: h.slug, html, draft: i >= chDraftFrom && !sections[sections.length - 1].draft });
       }
     }
     return { ...ch, sections };
@@ -186,6 +188,7 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
                       <span class="chapter-num">{ch.data.chapter}.</span>
                     )}
                     <span set:html={renderInlineMath(ch.data.title)} />
+                    {ch.data.draft && <span class="draft-badge">draft</span>}
                   </a>
                   {ch.sections.length > 0 && (
                     <button
@@ -205,6 +208,7 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
                               <span class="section-num">{ch.data.chapter}.{i + 1}</span>
                             )}
                             <span set:html={s.html} />
+                            {s.draft && <span class="draft-badge">draft</span>}
                           </a>
                           {s.subsections.length > 0 && (
                             <button
@@ -223,6 +227,7 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
                                     <span class="section-num">{ch.data.chapter}.{i + 1}.{j + 1}</span>
                                   )}
                                   <span set:html={sub.html} />
+                                  {sub.draft && <span class="draft-badge">draft</span>}
                                 </a>
                               </li>
                             ))}

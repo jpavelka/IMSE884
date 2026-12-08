@@ -8,4 +8,6 @@ export const chapterSchema = z.object({
   order: z.number().optional(),
   section: z.number().optional(),
   pagefind: z.boolean().optional(),
+  /** Unfinished chapter: shown in dev, hidden from production builds and PDFs. */
+  draft: z.boolean().optional(),
 });

@@ -325,6 +325,8 @@ Unfortunately, [the original proof](https://en.wikipedia.org/wiki/Cook%E2%80%93L
 That text has also been my main inspiration for most of this section.
 </FootnoteBody>
 
+{/* draft-start */}
+
 <Revisit reason="AI-drafted sketch of the Cook–Levin proof. Check that I'm comfortable with it and that the level fits the course.">
 Even though the full proof is out of scope, the _idea_ is surprisingly approachable. Take any problem $A$ in $\NP$. By definition it has a quick verifier: a program that takes the instance $w$ plus a certificate $c$ and, in at most $n^k$ steps (where $n=|w|$ and $k$ is some constant), says YES or NO. Our goal is to turn $w$ into a Boolean formula $\phi_w$ that is satisfiable exactly when some certificate $c$ makes the verifier say YES.
 

@@ -343,6 +343,7 @@ async function collectChapters(dir: string): Promise<Array<{ slug: string; title
 
   const meta = await Promise.all(slugs.map(async (slug, i) => {
     const src = await readFile(join(dir, `${slug}.mdx`), 'utf8');
+    const isDraft = readFrontmatterField(src, 'draft') === 'true';
     const title = readFrontmatterField(src, 'title') ?? slug;
     const bookPart = readFrontmatterField(src, 'bookPart') ?? null;
     const order = readFrontmatterField(src, 'order');
@@ -368,10 +369,13 @@ async function collectChapters(dir: string): Promise<Array<{ slug: string; title
         key = Infinity;
       }
     }
-    return { slug, title, key, i, chapterNum, bookPart };
+    return { slug, title, key, i, chapterNum, bookPart, isDraft };
   }));
 
+  // Drafts are hidden from the built site (unless INCLUDE_DRAFTS is set), so they have no page to print.
+  const includeDrafts = !!process.env.INCLUDE_DRAFTS && !['0', 'false'].includes(process.env.INCLUDE_DRAFTS);
   return meta
+    .filter(c => includeDrafts || !c.isDraft)
     .sort((a, b) => a.key !== b.key ? a.key - b.key : a.i - b.i)
     .map(({ slug, title, chapterNum, bookPart }) => ({ slug, title, chapterNum, bookPart }));
 }

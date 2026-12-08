@@ -16,6 +16,7 @@ import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
 import katex from 'katex';
+import { findDraftMarker } from './drafts.mjs';
 
 // ── Structural fingerprinting ────────────────────────────────────────────────
 // Used in dev to skip registry rebuilds for prose-only edits.
@@ -103,7 +104,9 @@ function parseFrontmatter(content) {
   const title = yaml.match(/^title:\s*["']?(.*?)["']?\s*$/m)?.[1];
   const chapterId = yaml.match(/^chapterId:\s*["']?([\w:.-]+)["']?\s*$/m)?.[1] ?? null;
   const label = yaml.match(/^label:\s*["']?(.*?)["']?\s*$/m)?.[1];
+  const draft = /^draft:\s*true\s*$/m.test(yaml);
   return {
+    draft,
     chapter,
     title: title?.trim() ?? null,
     chapterId,
@@ -727,7 +730,7 @@ function buildSubEqContentHTML(rawMath, idNumbers, katexMacros) {
 
 const processor = unified().use(remarkParse).use(remarkMdx).use(remarkMath).use(remarkGfm);
 
-function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], symbolsSlug = 'b-notation', bookSlug = 'chapters', contentDir, chapterBase) {
+function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], symbolsSlug = 'b-notation', bookSlug = 'chapters', contentDir, chapterBase, showDrafts = false) {
   const resolvedContentDir = contentDir ?? `src/content/${bookSlug}`;
   const base = chapterBase !== undefined ? chapterBase : `/${bookSlug}`;
   const chaptersDir = join(root, resolvedContentDir);
@@ -743,6 +746,7 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
   for (const file of files) {
     const raw = readFileSync(file, 'utf-8');
     const frontmatter = parseFrontmatter(raw);
+    if (frontmatter.draft && !showDrafts) continue;
     const slug = relative(chaptersDir, file).replace(/\.mdx$/, '').toLowerCase();
     // Strip frontmatter before parsing (avoids remark treating --- as thematic break)
     const body = raw.replace(/^---[\s\S]*?---\r?\n/, '');
@@ -752,6 +756,10 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
     } catch (e) {
       console.warn(`[registry] parse error in ${file}: ${e.message}`);
       continue;
+    }
+    if (!showDrafts) {
+      const cut = findDraftMarker(tree.children);
+      if (cut !== -1) tree.children.length = cut;
     }
     fileData.push({ frontmatter, slug, items: collectItems(tree, katexMacros, environments), proofRefs: collectProofRefs(tree) });
   }
@@ -1033,7 +1041,7 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
  * @param {{ katexMacros?: Record<string,string>, environments?: import('../integration.mjs').EnvDescriptor[], symbols?: import('../components/math/NotationTable').SymbolEntry[], symbolsSlug?: string, bookSlug?: string, contentDir?: string }} [options]
  */
 export function registryIntegration(options = {}) {
-  const { katexMacros = {}, environments = [], symbols = [], symbolsSlug = 'b-notation', bookSlug = 'chapters', contentDir, chapterBase } = options;
+  const { katexMacros = {}, environments = [], symbols = [], symbolsSlug = 'b-notation', bookSlug = 'chapters', contentDir, chapterBase, showDrafts = false } = options;
   const resolvedContentDir = contentDir ?? `src/content/${bookSlug}`;
   let projectRoot;
   return {
@@ -1059,7 +1067,7 @@ export function registryIntegration(options = {}) {
                   allFiles = findMdxFiles(absContentDir);
                   for (const file of allFiles) this.addWatchFile(file);
                 } catch {}
-                buildRegistry(projectRoot, katexMacros, environments, symbols, symbolsSlug, bookSlug, resolvedContentDir, chapterBase);
+                buildRegistry(projectRoot, katexMacros, environments, symbols, symbolsSlug, bookSlug, resolvedContentDir, chapterBase, showDrafts);
                 // Seed fingerprints so the first watchChange has a baseline to compare
                 for (const file of allFiles) {
                   try { fingerprints.set(file, fnv1a(registryFingerprint(readFileSync(file, 'utf-8')))); } catch {}
@@ -1075,7 +1083,7 @@ export function registryIntegration(options = {}) {
                   return;
                 }
                 fingerprints.set(id, fp);
-                buildRegistry(projectRoot, katexMacros, environments, symbols, symbolsSlug, bookSlug, resolvedContentDir, chapterBase);
+                buildRegistry(projectRoot, katexMacros, environments, symbols, symbolsSlug, bookSlug, resolvedContentDir, chapterBase, showDrafts);
               },
             }],
           },

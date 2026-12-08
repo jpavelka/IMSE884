@@ -1,10 +1,11 @@
 ---
 import { getCollection, render } from 'astro:content';
+import { notHiddenDraft } from 'astro-math-book/drafts';
 import BookLayout from 'astro-math-book/BookLayout.astro';
 import { SITE_TITLE, SITE_TITLE_SHORT, BASE_PATH, PDF_FILENAME } from '../../config.ts';
 
 export async function getStaticPaths() {
-  const entries = await getCollection('sample');
+  const entries = await getCollection('sample', notHiddenDraft);
   return entries.map(entry => ({
     params: { slug: entry.id },
     props: { entry },
@@ -38,7 +39,8 @@ const headingTexts: string[] = remarkPluginFrontmatter.headingTexts ?? [];
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)" />
   </Fragment>
-  <Content />
+  {entry.data.draft && <p class="draft-banner">Draft chapter: visible in dev only. It is hidden from production builds and PDFs.</p>}
+  <div class={entry.data.draft ? 'draft-zone' : undefined}><Content /></div>
   <Fragment slot="footer">
     © 2026 Jeffrey Pavelka · Licensed under
     <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license">CC BY-NC 4.0</a>

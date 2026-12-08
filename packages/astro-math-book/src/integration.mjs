@@ -10,6 +10,7 @@ import { remarkSectionRefs } from './plugins/remark-section-refs.mjs';
 import { remarkHeadingTexts } from './plugins/remark-heading-texts.mjs';
 import { remarkEquations } from './plugins/remark-equations.mjs';
 import { remarkNumberEnvs } from './plugins/remark-number-envs.mjs';
+import { remarkDrafts, shouldShowDrafts } from './plugins/drafts.mjs';
 import { remarkInteractiveNotes } from './plugins/remark-interactive-notes.mjs';
 import { registryIntegration } from './plugins/astro-registry.mjs';
 import { bibliographyIntegration } from './plugins/bibliography.mjs';
@@ -70,6 +71,7 @@ export function mathBook(options = {}) {
         const getBibPath      = () => join(projectRoot, '.astro/bibliography.json');
 
         const isDev = command === 'dev';
+        const showDrafts = shouldShowDrafts(command);
         const wrap = isDev ? timed : (_name, p) => p;
 
         // Bracket plugins: record start time on the VFile at remark phase,
@@ -117,7 +119,7 @@ export function mathBook(options = {}) {
             }],
           },
           integrations: [
-            registryIntegration({ katexMacros, environments, symbols, symbolsSlug, bookSlug, contentDir, chapterBase: urlBase }),
+            registryIntegration({ katexMacros, environments, symbols, symbolsSlug, bookSlug, contentDir, chapterBase: urlBase, showDrafts }),
             bibliographyIntegration(),
             revisitWarningsIntegration({ contentDir: resolvedContentDir }),
             // Astro 7's default Markdown processor (satteri) ignores remark/rehype
@@ -128,6 +130,7 @@ export function mathBook(options = {}) {
                 smartypants: false,
                 remarkPlugins: [
                   ...(isDev ? [pipelineStart] : []),
+                  [wrap('drafts', remarkDrafts), { showDrafts }],
                   wrap('section-refs',  remarkSectionRefs),
                   [wrap('heading-texts', remarkHeadingTexts), { getRegistryPath }],
                   wrap('remark-math',   remarkMath),

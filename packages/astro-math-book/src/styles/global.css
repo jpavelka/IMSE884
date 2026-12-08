@@ -1576,3 +1576,49 @@ main[data-chapter] h3::before {
   font-size: 0.8rem;
   color: var(--text-muted);
 }
+
+/* Drafts (dev only; hidden from production builds) */
+.draft-badge {
+  margin-left: 0.4em;
+  padding: 0 0.4em;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 0.7em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  /* In the nav the link is a flex row: keep the pill its natural height, at the top. */
+  align-self: flex-start;
+  flex-shrink: 0;
+  white-space: nowrap;
+  line-height: 1.4;
+  margin-top: 0.15em;
+}
+.draft-banner,
+.draft-divider {
+  margin: 1.5rem 0;
+  padding: 0.5rem 0.9rem;
+  border-left: 4px solid #d97706;
+  background: rgba(217, 119, 6, 0.1);
+  font-size: 0.9em;
+}
+.draft-divider p { margin: 0; }
+/* Stripe down the left margin beside draft content, with "DRAFT" repeated along it. */
+.draft-zone { position: relative; }
+.draft-zone::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2.6rem;
+  width: 1.4rem;
+  border-left: 3px solid #d97706;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='260'%3E%3Ctext transform='translate(15 130) rotate(-90)' text-anchor='middle' font-family='system-ui,sans-serif' font-size='11' font-weight='700' letter-spacing='3' fill='%23d97706'%3EDRAFT%3C/text%3E%3C/svg%3E") repeat-y left top;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .draft-zone::before { left: -1rem; width: 0; background: none; border-left-width: 4px; }
+}
+@media print {
+  .draft-badge, .draft-banner, .draft-divider { display: none; }
+  .draft-zone::before { display: none; }
+}

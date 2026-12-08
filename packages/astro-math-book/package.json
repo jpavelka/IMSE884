@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./components": "./src/components/math/index.ts",
+    "./drafts": "./src/plugins/drafts.mjs",
     "./BookLayout.astro": "./src/components/layout/BookLayout.astro",
     "./styles/*": "./src/styles/*"
   },
