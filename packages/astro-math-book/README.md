@@ -85,7 +85,7 @@ mathBook({
   katexMacros?: Record<string, string>;
 
   // Environment types to auto-number (default: Theorem, Definition, Lemma,
-  // Corollary, Remark, Figure, Table). Replaces the default list entirely.
+  // Proposition, Corollary, Remark, Figure, Table). Replaces the default list entirely.
   numberedEnvironments?: string[];
 
   // Additional numbered, referenceable environments. Merged with the defaults —
@@ -258,12 +258,12 @@ In `BookLayout`, links to another origin open in a new tab. This applies to Mark
 Import components in your MDX files:
 
 ```mdx
-import { Theorem, Definition, Lemma, Corollary, Remark, Proof, Ref, Equation } from 'astro-math-book/components';
+import { Theorem, Definition, Lemma, Proposition, Corollary, Remark, Proof, Ref, Equation } from 'astro-math-book/components';
 ```
 
-### Theorem, Definition, Lemma, Corollary, Remark
+### Theorem, Definition, Lemma, Proposition, Corollary, Remark
 
-All five environments share the same props:
+All six environments share the same props:
 
 | Prop | Type | Description |
 |---|---|---|
@@ -284,7 +284,7 @@ By <Ref id="thm:bolzano" />, every bounded sequence has a convergent subsequence
 {/* renders: "By BWT, every bounded sequence..." */}
 ```
 
-`label` is also supported on `Definition`, `Lemma`, `Corollary`, `Remark`, `Figure`, `Table`, `Algorithm`, and any custom environment registered via `environments`.
+`label` is also supported on `Definition`, `Lemma`, `Proposition`, `Corollary`, `Remark`, `Figure`, `Table`, `Algorithm`, and any custom environment registered via `environments`.
 
 ```mdx
 <Theorem id="thm:pythagorean" title="Pythagorean Theorem">
@@ -344,7 +344,7 @@ Each `astro build` logs one warning per `<Revisit>` found in the content directo
 
 ## Drafts
 
-Unfinished content can live in the repo without being published. Drafts are visible in `npm run dev` and hidden from `astro build`, which covers the website, the search index, the registry (so a `<Ref>` from published content to something in a draft will not resolve) and the PDFs.
+Unfinished content can live in the repo without being published. Drafts are visible in `npm run dev` and hidden from `astro build`, which covers the website, the search index, the PDFs, and all draft content from the registry except a bare label. A `<Ref>` from published content to something in a draft still renders its number or label (e.g. "§5.1") as plain text, with no link or tooltip, and draft entries are left out of search and the glossary.
 
 **Whole chapter:** add `draft: true` to the frontmatter. The chapter page is not generated, it leaves the nav and `pdf.ts` skips it. In dev it gets a "draft" badge in the nav and a banner. Its chapter number is unchanged, so later chapters are not renumbered.
 
@@ -400,6 +400,14 @@ environments: [{ name: 'Listing', kind: 'float' }]
 ```
 
 When `for` is provided, the proof block is labeled "Proof of Theorem 2.3" and a backlink from the theorem to the proof is generated automatically.
+
+Add the `sketch` prop for informal, non-rigorous arguments. The label becomes "Proof Sketch" (or "Proof Sketch of Theorem 2.3" with `for`):
+
+```mdx
+<Proof sketch>
+  Intuitively, ...
+</Proof>
+```
 
 ---
 

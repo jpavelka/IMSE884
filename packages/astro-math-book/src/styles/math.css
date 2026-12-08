@@ -31,6 +31,7 @@
 /* Italic body text for theorem-like environments */
 .math-env--theorem .math-env-body,
 .math-env--lemma .math-env-body,
+.math-env--proposition .math-env-body,
 .math-env--corollary .math-env-body {
   font-style: italic;
 }
@@ -863,6 +864,7 @@ body.is-ref-dragging * { cursor: grabbing !important; }
 .math-env--theorem   { border-color: var(--env-theorem-border);    background: var(--env-theorem-bg); }
 .math-env--definition{ border-color: var(--env-definition-border); background: var(--env-definition-bg); }
 .math-env--lemma     { border-color: var(--env-lemma-border);      background: var(--env-lemma-bg); }
+.math-env--proposition { border-color: var(--env-proposition-border); background: var(--env-proposition-bg); }
 .math-env--corollary { border-color: var(--env-corollary-border);  background: var(--env-corollary-bg); }
 .math-env--remark    { border-color: var(--env-remark-border);     background: var(--env-remark-bg); }
 .math-env--proof     { border-color: var(--env-proof-border);      background: transparent; }

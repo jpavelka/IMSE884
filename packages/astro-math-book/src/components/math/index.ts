@@ -6,6 +6,7 @@ export { Equation } from './Equation';
 export { Theorem } from './Theorem';
 export { Definition } from './Definition';
 export { Lemma } from './Lemma';
+export { Proposition } from './Proposition';
 export { Corollary } from './Corollary';
 export { Proof } from './Proof';
 export { Remark } from './Remark';

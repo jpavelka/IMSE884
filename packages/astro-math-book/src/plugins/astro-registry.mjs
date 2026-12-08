@@ -76,7 +76,7 @@ function makeSymbolIds(symbols) {
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-const NUMBERED_ENVS = new Set(['Theorem', 'Definition', 'Lemma', 'Corollary', 'Remark', 'Figure', 'Table', 'YouTubeEmbed', 'Algorithm', 'Problem']);
+const NUMBERED_ENVS = new Set(['Theorem', 'Definition', 'Lemma', 'Proposition', 'Corollary', 'Remark', 'Figure', 'Table', 'YouTubeEmbed', 'Algorithm', 'Problem']);
 const LABEL_RE = /\{#([\w:.-]+)(?:\|([^}]*))?\}/;
 
 // ── Filesystem helpers ───────────────────────────────────────────────────────
@@ -746,7 +746,9 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
   for (const file of files) {
     const raw = readFileSync(file, 'utf-8');
     const frontmatter = parseFrontmatter(raw);
-    if (frontmatter.draft && !showDrafts) continue;
+    // Hidden drafts still get registry entries (flagged `draft`, no href) so that a <Ref>
+    // to them renders its label as plain text instead of "[?:id]".
+    const hiddenChapter = !!frontmatter.draft && !showDrafts;
     const slug = relative(chaptersDir, file).replace(/\.mdx$/, '').toLowerCase();
     // Strip frontmatter before parsing (avoids remark treating --- as thematic break)
     const body = raw.replace(/^---[\s\S]*?---\r?\n/, '');
@@ -757,11 +759,20 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
       console.warn(`[registry] parse error in ${file}: ${e.message}`);
       continue;
     }
-    if (!showDrafts) {
+    let items;
+    let draftFrom = hiddenChapter ? 0 : Infinity; // index of first hidden item
+    if (!showDrafts && !hiddenChapter) {
       const cut = findDraftMarker(tree.children);
-      if (cut !== -1) tree.children.length = cut;
+      if (cut !== -1) {
+        const tail = { ...tree, children: tree.children.slice(cut + 1) };
+        tree.children.length = cut;
+        const head = collectItems(tree, katexMacros, environments);
+        draftFrom = head.length;
+        items = [...head, ...collectItems(tail, katexMacros, environments)];
+      }
     }
-    fileData.push({ frontmatter, slug, items: collectItems(tree, katexMacros, environments), proofRefs: collectProofRefs(tree) });
+    items ??= collectItems(tree, katexMacros, environments);
+    fileData.push({ frontmatter, slug, items, draftFrom, proofRefs: hiddenChapter ? [] : collectProofRefs(tree) });
   }
 
   // Sort: numeric chapters first (ascending), then string chapters (alphabetical), then null last
@@ -787,8 +798,10 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
     }
     seenLabels.set(label, id);
   };
-  for (const { frontmatter, slug, items } of fileData) {
+  for (const { frontmatter, slug, items, draftFrom } of fileData) {
     const ch = frontmatter.chapter ?? 0;
+    // Registry entries added from this key index onward belong to hidden draft content.
+    let draftKeyStart = draftFrom === 0 ? Object.keys(registry).length : -1;
     let count = 0;
     let sectionCount = 0;
     let subsectionCount = 0;
@@ -813,7 +826,8 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
         href: `${base}/${slug}`,
       };
     }
-    for (const item of items) {
+    for (const [itemIdx, item] of items.entries()) {
+      if (itemIdx === draftFrom && draftKeyStart === -1) draftKeyStart = Object.keys(registry).length;
       if (item.type === 'AlgoLine') {
         if (item.id) {
           checkDupe(item.id);
@@ -937,6 +951,15 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
         };
       }
     }
+    if (draftKeyStart !== -1) {
+      for (const key of Object.keys(registry).slice(draftKeyStart)) {
+        const e = registry[key];
+        // Keep only what a plain-text reference needs; don't ship draft content.
+        for (const f of ['href', 'title', 'captionHTML', 'alt']) delete e[f];
+        e.contentHTML = '';
+        e.draft = true;
+      }
+    }
   }
 
   // Inject proofHref onto entries that have a delayed proof
@@ -975,6 +998,7 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
     else if (ref.type === 'Definition' && ref.title) rawLabel = ref.title;
     else rawLabel = ref.label ?? `${ref.type} ${ref.number}`;
     if (textTransform) rawLabel = applyRefTransform(rawLabel, textTransform);
+    if (ref.draft) return `<span class="ref-link ref-link--draft">${renderRefLabel(rawLabel)}</span>`;
     return `<a href="${esc(ref.href)}" class="ref-link">${renderRefLabel(rawLabel)}</a>`;
   };
   for (const entry of Object.values(registry)) {

@@ -7,11 +7,13 @@ const registry = registryJson;
 
 interface Props {
   for?: string;
+  sketch?: boolean;
   children: ReactNode;
 }
 
-export function Proof({ for: forId, children }: Props) {
-  let label: ReactNode = <em>Proof.</em>;
+export function Proof({ for: forId, sketch, children }: Props) {
+  const word = sketch ? 'Proof Sketch' : 'Proof';
+  let label: ReactNode = <em>{word}.</em>;
 
   if (forId) {
     const entry = registry[forId];
@@ -31,7 +33,7 @@ export function Proof({ for: forId, children }: Props) {
 
       label = (
         <em>
-          Proof of{' '}
+          {word} of{' '}
           <span className="ref">
             <a href={entry.href} className="ref-link">{entry.type} {entry.number}</a>
             <span
@@ -43,7 +45,7 @@ export function Proof({ for: forId, children }: Props) {
         </em>
       );
     } else {
-      label = <em>Proof of [?:{forId}].</em>;
+      label = <em>{word} of [?:{forId}].</em>;
     }
   }
 

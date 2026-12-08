@@ -39,6 +39,7 @@
   --env-theorem-border:    #1d4ed8; --env-theorem-bg:    #eff6ff;
   --env-definition-border: #15803d; --env-definition-bg: #f0fdf4;
   --env-lemma-border:      #1d4ed8; --env-lemma-bg:      #eff6ff;
+  --env-proposition-border: #1d4ed8; --env-proposition-bg: #eff6ff;
   --env-corollary-border:  #1d4ed8; --env-corollary-bg:  #eff6ff;
   --env-remark-border:     #6b7280; --env-remark-bg:     #f9fafb;
   --env-proof-border:      #d1d5db;
@@ -74,6 +75,7 @@
     --env-theorem-border:    #3b82f6; --env-theorem-bg:    rgba(59,130,246,.10);
     --env-definition-border: #22c55e; --env-definition-bg: rgba(34,197, 94,.10);
     --env-lemma-border:      #3b82f6; --env-lemma-bg:      rgba(59,130,246,.10);
+    --env-proposition-border: #3b82f6; --env-proposition-bg: rgba(59,130,246,.10);
     --env-corollary-border:  #3b82f6; --env-corollary-bg:  rgba(59,130,246,.10);
     --env-remark-border:     #6b7280; --env-remark-bg:     rgba(107,114,128,.07);
     --env-proof-border:      #374151;
@@ -107,6 +109,7 @@
   --env-theorem-border:    #3b82f6; --env-theorem-bg:    rgba(59,130,246,.10);
   --env-definition-border: #22c55e; --env-definition-bg: rgba(34,197, 94,.10);
   --env-lemma-border:      #3b82f6; --env-lemma-bg:      rgba(59,130,246,.10);
+  --env-proposition-border: #3b82f6; --env-proposition-bg: rgba(59,130,246,.10);
   --env-corollary-border:  #3b82f6; --env-corollary-bg:  rgba(59,130,246,.10);
   --env-remark-border:     #6b7280; --env-remark-bg:     rgba(107,114,128,.07);
   --env-proof-border:      #374151;

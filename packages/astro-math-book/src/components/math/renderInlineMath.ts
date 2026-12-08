@@ -57,6 +57,8 @@ export function renderAnnotationText(text: string): string {
           : `${entry.type} ${entry.number}`);
       }
 
+      if ((entry as any).draft) return `<span class="ref ref--draft">${altLabel ?? linkLabel}</span>`;
+
       // Same <p>→<span> substitution that Ref.tsx applies (block elements are
       // invalid inside the <span> tooltip).
       const bodyHTML = entry.contentHTML

@@ -26,7 +26,9 @@ export interface RegistryEntry {
   copyText?: string;
   chapter: number | string;
   contentHTML: string;
-  href: string;
+  href: string; // absent when `draft` is true
+  /** Hidden draft content: kept so a <Ref> renders its label, but with no link, tooltip or content. */
+  draft?: boolean;
   proofHref?: string;
 }
 

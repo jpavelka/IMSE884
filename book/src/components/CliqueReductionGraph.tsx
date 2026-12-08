@@ -43,6 +43,13 @@ const EDGES = [
   { from: '2x3', to: '3x2' },
 ];
 
+// Literal signs per clause (true = negated), matching NODES ids "[clause]x[variable]"
+const CLAUSES: { id: string; neg: boolean }[][] = [
+  [{ id: '1x1', neg: false }, { id: '1x2', neg: false }, { id: '1x3', neg: false }],
+  [{ id: '2x1', neg: true }, { id: '2x2', neg: true }, { id: '2x3', neg: false }],
+  [{ id: '3x1', neg: true }, { id: '3x2', neg: false }, { id: '3x3', neg: true }],
+];
+
 const WIDTH = 480;
 const HEIGHT = 336;
 const NODE_RADIUS = 24;
@@ -56,7 +63,9 @@ function toSvg(x: number, y: number) {
 }
 
 export function CliqueReductionGraph() {
-  const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null); // click-to-pin, for touch devices
+  const selected = hovered ?? pinned;
 
   const pos = new Map(NODES.map(n => [n.id, toSvg(n.x, n.y)]));
 
@@ -72,13 +81,46 @@ export function CliqueReductionGraph() {
   const isEdgeActive = (from: string, to: string) =>
     selected === null || from === selected || to === selected;
 
+  const hoverProps = (id: string) => ({
+    onMouseEnter: () => setHovered(id),
+    onMouseLeave: () => setHovered(null),
+    onClick: (e: React.MouseEvent) => { e.stopPropagation(); setPinned(p => p === id ? null : id); },
+  });
+
+  const literalStyle = (id: string): React.CSSProperties => {
+    const isSel = selected === id;
+    const isAdj = selected !== null && (adj.get(selected)?.has(id) ?? false);
+    return {
+      cursor: 'pointer',
+      padding: '1px 3px',
+      borderRadius: 4,
+      background: isSel ? 'var(--env-theorem-bg)' : 'transparent',
+      outline: isSel ? '1.5px solid var(--link)' : isAdj ? '1px dashed var(--link)' : 'none',
+      opacity: selected !== null && !isSel && !isAdj ? 0.5 : 1,
+    };
+  };
+
   return (
+    <div onClick={() => setPinned(null)}>
+    <div style={{ textAlign: 'center', marginBottom: 12, fontSize: '1.05em', lineHeight: 1.8 }}>
+      {CLAUSES.map((clause, ci) => (
+        <span key={ci} style={{ whiteSpace: 'nowrap' }}>
+          {ci > 0 && ' ∧ '}({clause.map((lit, li) => (
+            <React.Fragment key={lit.id}>
+              {li > 0 && ' ∨ '}
+              <span {...hoverProps(lit.id)} style={literalStyle(lit.id)}>
+                {lit.neg ? '¬' : ''}<i>x</i><sub>{lit.id[2]}</sub>
+              </span>
+            </React.Fragment>
+          ))})
+        </span>
+      ))}
+    </div>
     <svg
       width={WIDTH}
       height={HEIGHT}
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       style={{ display: 'block', maxWidth: '100%', height: 'auto', color: 'var(--text)' }}
-      onClick={() => setSelected(null)}
     >
       {EDGES.map((e, i) => {
         const s = pos.get(e.from)!;
@@ -102,7 +144,7 @@ export function CliqueReductionGraph() {
         return (
           <g
             key={node.id}
-            onClick={e => { e.stopPropagation(); setSelected(s => s === node.id ? null : node.id); }}
+            {...hoverProps(node.id)}
             style={{ cursor: 'pointer' }}
           >
             <circle
@@ -111,6 +153,7 @@ export function CliqueReductionGraph() {
               stroke={active && selected !== null ? 'var(--link)' : 'currentColor'}
               strokeWidth={isSelected ? 2.5 : 1.5}
               strokeOpacity={!active && selected !== null ? 0.35 : 1}
+              strokeDasharray={active && selected !== null && !isSelected ? '5 3' : undefined}
             />
             <text
               x={p.x} y={p.y}
@@ -127,5 +170,6 @@ export function CliqueReductionGraph() {
         );
       })}
     </svg>
+    </div>
   );
 }

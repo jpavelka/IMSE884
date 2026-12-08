@@ -7,7 +7,7 @@ import { goToText, makeJumpTarget, resumeTextJump } from '../../lib/textJump';
 
 // ── Registry search ───────────────────────────────────────────────────────────
 
-const ALL_ENTRIES = Object.values(registryJson) as RegistryEntry[];
+const ALL_ENTRIES = (Object.values(registryJson) as RegistryEntry[]).filter(e => !(e as any).draft);
 const ALL_ENV_ENTRIES = ALL_ENTRIES.filter(e => e.type !== 'Symbol');
 const ALL_SYM_ENTRIES = ALL_ENTRIES.filter(e => e.type === 'Symbol');
 
@@ -126,7 +126,7 @@ function buildItems(
   return all.sort((a, b) => b.score - a.score).slice(0, MAX_RESULTS);
 }
 
-const ENV_TYPES = new Set(['theorem', 'definition', 'lemma', 'corollary', 'remark']);
+const ENV_TYPES = new Set(['theorem', 'definition', 'lemma', 'proposition', 'corollary', 'remark']);
 
 function typeColor(type: string) {
   return ENV_TYPES.has(type.toLowerCase())

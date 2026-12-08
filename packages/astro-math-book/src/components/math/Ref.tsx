@@ -87,6 +87,12 @@ export function Ref({ id, altLabel, useTitle, useEnvNum, short, showChildren, te
       : `${entry.type} ${entry.number}`);
   }
 
+  if ((entry as any).draft) {
+    // Hidden draft content: show the label, but no link or tooltip.
+    const text = altLabel ?? (useEnvNum ? `${entry.type} ${entry.number}` : label);
+    return <span className="ref ref--draft" dangerouslySetInnerHTML={{ __html: renderInlineMath(textTransform ? applyTextTransform(text, textTransform) : text) }} />;
+  }
+
   const bodyHTML = entry.contentHTML
     .replace(/<p>/g, '<span style="display:block;margin:0.25em 0">')
     .replace(/<\/p>/g, '</span>');
