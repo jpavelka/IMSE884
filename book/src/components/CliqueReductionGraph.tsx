@@ -104,8 +104,9 @@ export function CliqueReductionGraph() {
     <div onClick={() => setPinned(null)}>
     <div style={{ textAlign: 'center', marginBottom: 12, fontSize: '1.05em', lineHeight: 1.8 }}>
       {CLAUSES.map((clause, ci) => (
-        <span key={ci} style={{ whiteSpace: 'nowrap' }}>
-          {ci > 0 && ' ∧ '}({clause.map((lit, li) => (
+        <React.Fragment key={ci}>
+          {ci > 0 && '\u00a0∧ '}
+          <span style={{ whiteSpace: 'nowrap' }}>({clause.map((lit, li) => (
             <React.Fragment key={lit.id}>
               {li > 0 && ' ∨ '}
               <span {...hoverProps(lit.id)} style={literalStyle(lit.id)}>
@@ -113,7 +114,8 @@ export function CliqueReductionGraph() {
               </span>
             </React.Fragment>
           ))})
-        </span>
+          </span>
+        </React.Fragment>
       ))}
     </div>
     <svg

@@ -59,7 +59,6 @@
   overflow-x: auto;
   overflow-y: hidden;
   display: flex;
-  justify-content: center;
 }
 
 /* Remove default katex-display margins inside our flex container and tooltips.
@@ -69,6 +68,13 @@
 .ref-tooltip .katex-display {
   margin: 0;
   overflow: visible;
+}
+
+/* Centre via auto margins rather than justify-content:center: when content is
+   wider than the box, auto margins collapse to 0 so the left edge stays
+   scrollable (centred flex overflow clips the left side unreachably). */
+.equation-block .eq-content > .katex-display {
+  margin: 0 auto;
 }
 
 /* Sub-equation block — CSS table layout so numbers use real .eq-number spans */

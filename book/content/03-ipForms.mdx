@@ -353,7 +353,8 @@ To make it more clear how a compact, general formulation like the above translat
 
 $$
 \begin{align*}
-    \max&&3x_a + 6x_b + 4x_c + 6x_d + 2x_e + 8x_f + 3x_g + 2x_h \\
+    \max&&3x_a + 6x_b + 4x_c + 6x_d \\
+        &&+ 2x_e + 8x_f + 3x_g + 2x_h \\
     \st&&x_a+x_b&\leq 1 \\
     &&x_b+x_c&\leq 1\\
     &&x_b+x_e&\leq 1\\
@@ -398,7 +399,8 @@ For the instance in <Ref id="fig:shortestPathEx"/>, we get one variable for each
 
 $$
 \begin{align*}
-    \min&&5x_{sa}+2x_{sb}+3x_{sd}+x_{ac}+5x_{ad}+4x_{ae}+6x_{af}+2x_{bd}+2x_{ce}+5x_{ct}+5x_{df}+9x_{dt}+x_{et}+5x_{ft} \\
+    \min&&5x_{sa}+2x_{sb}+3x_{sd}+x_{ac}+5x_{ad}+4x_{ae}+6x_{af}\\
+        &&+2x_{bd}+2x_{ce}+5x_{ct}+5x_{df}+9x_{dt}+x_{et}+5x_{ft} \\
     \st&&x_{sa}+x_{sb}+x_{sd}&\geq 1\\
     &&x_{ct}+x_{dt}+x_{et}+x_{ft}&\geq 1\\
     &&x_{sa}&=x_{ac}+x_{ad}+x_{ae}+x_{af} &&\text{(vertex } a\text{)}\\
@@ -456,7 +458,8 @@ For the instance in <Ref id="fig:assignmentExample"/>, we have a variable for ea
 
 $$
 \begin{align*}
-    \min&&4x_{A1}+x_{A2}+6x_{A3}+2x_{B1}+5x_{B2}+7x_{B3}+8x_{C1}+3x_{C2}+9x_{C3} \\
+    \min&&4x_{A1}+x_{A2}+6x_{A3}+2x_{B1}+5x_{B2}\\
+        &&+7x_{B3}+8x_{C1}+3x_{C2}+9x_{C3} \\
     \st&&x_{A1}+x_{A2}+x_{A3}&=1 &&\text{(person }A\text{)}\\
     &&x_{B1}+x_{B2}+x_{B3}&=1 &&\text{(person }B\text{)}\\
     &&x_{C1}+x_{C2}+x_{C3}&=1 &&\text{(person }C\text{)}\\

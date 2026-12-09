@@ -784,10 +784,12 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
             sheetFooter.style.display = 'none';
           }
           backdrop.classList.add('is-open');
+          document.documentElement.classList.add('ref-sheet-open');
         }
 
         function closeSheet() {
           backdrop.classList.remove('is-open');
+          document.documentElement.classList.remove('ref-sheet-open');
         }
 
         document.addEventListener('click', e => {
@@ -808,12 +810,70 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
         sheetJump.addEventListener('click', () => closeSheet());
 
         const sheet = document.getElementById('ref-sheet')!;
+        // Stop drags on the backdrop, handle and footer from scrolling the page
+        // behind the sheet; that would collapse/expand the mobile browser's
+        // address bar and make the sheet jump as the viewport resizes.
+        backdrop.addEventListener('touchmove', e => {
+          if (!sheetBody.contains(e.target as Node)) e.preventDefault();
+        }, { passive: false });
+        // Only dismiss on a downward swipe that began with the body scrolled to
+        // the top (or outside the body, e.g. the handle/footer). Otherwise a
+        // scroll-up gesture would close the sheet.
+        let swipeCanDismiss = false;
         sheet.addEventListener('touchstart', e => {
           touchStartY = e.touches[0].clientY;
+          const inBody = sheetBody.contains(e.target as Node);
+          swipeCanDismiss = !inBody || sheetBody.scrollTop <= 0;
         }, { passive: true });
         sheet.addEventListener('touchend', e => {
-          if (e.changedTouches[0].clientY - touchStartY > 60) closeSheet();
+          if (swipeCanDismiss && e.changedTouches[0].clientY - touchStartY > 60) closeSheet();
         }, { passive: true });
+      }
+    </script>
+
+    <script>
+      // ── Scroll hints for horizontally scrollable math ────────────
+      {
+        const SELECTOR = '.equation-block .eq-content, .katex-display, .subeq-block, .annot-align-block';
+        const hints = new Map<HTMLElement, HTMLElement>();
+
+        function isScroller(el: HTMLElement) {
+          if (el.closest('.ref-tooltip')) return false;
+          const ox = getComputedStyle(el).overflowX;
+          return (ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth + 8; // ignore tiny overflow (rounding, KaTeX side bearings)
+        }
+
+        function update(el: HTMLElement) {
+          const anchor = el.classList.contains('eq-content') ? (el.parentElement as HTMLElement) : el;
+          let hint = hints.get(el);
+          // A classic (space-taking) scrollbar is its own hint; overlay ones take no space.
+          const hasVisibleBar = el.offsetHeight - el.clientHeight > 2;
+          if (!isScroller(el) || hasVisibleBar) { hint?.remove(); hints.delete(el); return; }
+          if (!hint) {
+            hint = document.createElement('div');
+            hint.className = 'scroll-hint';
+            hint.setAttribute('aria-hidden', 'true');
+            anchor.after(hint);
+            hints.set(el, hint);
+          }
+          const canLeft = el.scrollLeft > 2;
+          const canRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+          // Arrows are always laid out (just hidden) so "scroll" never shifts.
+          hint.innerHTML =
+            `<span style="visibility:${canLeft ? 'visible' : 'hidden'}">←</span> scroll ` +
+            `<span style="visibility:${canRight ? 'visible' : 'hidden'}">→</span>`;
+        }
+
+        function init() {
+          const ro = new ResizeObserver(entries => entries.forEach(e => update(e.target as HTMLElement)));
+          document.querySelectorAll<HTMLElement>(SELECTOR).forEach(el => {
+            ro.observe(el);
+            el.addEventListener('scroll', () => update(el), { passive: true });
+            update(el);
+          });
+        }
+        // Wait for fonts so KaTeX widths are final.
+        (document.fonts?.ready ?? Promise.resolve()).then(init);
       }
     </script>
 
