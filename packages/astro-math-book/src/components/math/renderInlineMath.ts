@@ -1,6 +1,7 @@
 import katex from 'katex';
 import { katexMacros } from 'virtual:astro-math-book/katex-macros';
 import registry from 'virtual:astro-math-book/registry';
+import { refKind, tooltipShell } from '../../lib/refTooltip';
 
 /** Renders a string that may contain $...$ inline math via KaTeX. */
 export function renderInlineMath(text: string): string {
@@ -34,12 +35,7 @@ export function renderAnnotationText(text: string): string {
       const entry = registry[id];
       if (!entry) return `<span class="ref--unknown">[?:${id}]</span>`;
 
-      const isEquation = entry.kind === 'equation' || (entry.kind == null && entry.type === 'Equation');
-      const isSection  = entry.kind === 'section'  || (entry.kind == null && entry.type === 'Section');
-      const isChapter  = entry.kind === 'chapter';
-      const isAlgoLine = entry.kind === 'algoline';
-      const isFloat    = entry.kind === 'float'    || (entry.kind == null && ['Figure', 'Table', 'Video'].includes(entry.type));
-      const isEnvStyled = !isEquation && !isSection && !isChapter && !isFloat && !isAlgoLine;
+      const { isEquation, isSection, isChapter, isAlgoLine } = refKind(entry);
 
       let linkLabel: string;
       if (isEquation) {
@@ -59,44 +55,17 @@ export function renderAnnotationText(text: string): string {
 
       if ((entry as any).draft) return `<span class="ref ref--draft">${altLabel ?? linkLabel}</span>`;
 
-      // Same <p>→<span> substitution that Ref.tsx applies (block elements are
-      // invalid inside the <span> tooltip).
-      const bodyHTML = entry.contentHTML
-        .replace(/<p>/g, '<span style="display:block;margin:0.25em 0">')
-        .replace(/<\/p>/g, '</span>');
-
-      let tooltipInner: string;
-      let tooltipCls = 'ref-tooltip';
-      let tooltipStyle = '';
-
-      if (isEquation) {
-        tooltipInner = bodyHTML;
-      } else if (isSection) {
-        const titleHTML = entry.title ? `: <em>${renderInlineMath(entry.title)}</em>` : '';
-        tooltipInner = `<strong>Section ${entry.number}</strong>${titleHTML}`;
-      } else {
-        const titleHTML = entry.title
-          ? ` <em>(${renderInlineMath(entry.title)})</em>`
-          : '';
-        tooltipInner =
-          `<span style="display:block;margin-bottom:0.4em">` +
-          `<strong>${entry.type} ${entry.number}</strong>${titleHTML}.</span>` +
-          bodyHTML;
-        if (isEnvStyled) {
-          const envType = entry.type.toLowerCase();
-          tooltipCls += ' ref-tooltip--env';
-          tooltipStyle =
-            `border-left-color:var(--env-${envType}-border);` +
-            `--ref-tooltip-bg:var(--env-${envType}-bg)`;
-        }
-      }
-
-      const styleAttr = tooltipStyle ? ` style="${tooltipStyle}"` : '';
+      const shell = tooltipShell(entry);
+      const styleAttr = shell.style
+        ? ` style="${Object.entries(shell.style)
+            .map(([k, v]) => `${k.startsWith('--') ? k : k.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}:${v}`)
+            .join(';')}"`
+        : '';
       const displayLabel = altLabel?.trim() || linkLabel;
       return (
         `<span class="ref">` +
         `<a href="${entry.href}" class="ref-link">${displayLabel}</a>` +
-        `<span class="${tooltipCls}"${styleAttr}>${tooltipInner}</span>` +
+        `<span class="${shell.className}"${styleAttr} data-ref-tooltip="${id}"></span>` +
         `</span>`
       );
     });

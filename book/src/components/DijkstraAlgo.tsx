@@ -154,14 +154,11 @@ export function DijkstraAlgo({
 
   const [toast, setToast] = useState<{ msg: React.ReactNode; key: number } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
-  const [transitioning, setTransitioning] = useState(false);
-  const transitionTimer = useRef<ReturnType<typeof setTimeout>>();
   const [wrongNode, setWrongNode] = useState<{ id: string; key: number } | null>(null);
   const wrongTimer = useRef<ReturnType<typeof setTimeout>>();
   const updatesDoneBtnRef = useRef<HTMLButtonElement>(null);
   useEffect(() => () => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    if (transitionTimer.current) clearTimeout(transitionTimer.current);
     if (wrongTimer.current) clearTimeout(wrongTimer.current);
   }, []);
 
@@ -331,7 +328,6 @@ export function DijkstraAlgo({
   // ── Dispatch click ────────────────────────────────────────────────────────
 
   function handleNodeClick(nodeId: string) {
-    if (transitioning) return;
     if (phase === 'select-u') handleSelectU(nodeId);
     else if (phase === 'update-edges') handleEdgeUpdate(nodeId);
     else if (phase === 'build-path') handlePathBuild(nodeId);
@@ -341,13 +337,12 @@ export function DijkstraAlgo({
 
   function goPrev() {
     if (stepIndex === 0) return;
-    if (transitionTimer.current) { clearTimeout(transitionTimer.current); setTransitioning(false); }
     if (wrongTimer.current) { clearTimeout(wrongTimer.current); setWrongNode(null); }
     setStepIndex(s => s - 1);
   }
 
   function goNext() {
-    if (phase === 'done' || transitioning) return;
+    if (phase === 'done') return;
     if (wrongTimer.current) { clearTimeout(wrongTimer.current); setWrongNode(null); }
 
     if (phase === 'select-u') {
@@ -367,15 +362,12 @@ export function DijkstraAlgo({
           allUpdated.add(v);
         }
       }
-      if (allUpdated.size === 0) {
-        applyUpdatesDone(finalD, finalP);
+      // Show any remaining updates and stay; the following Next moves on. They get
+      // their own snapshot, so Prev can step back to before them.
+      if (allUpdated.size > identifiedUpdates.size) {
+        pushSnap({ ...snap, workingD: finalD, workingP: finalP, identifiedUpdates: allUpdated });
       } else {
-        patchSnap({ workingD: finalD, workingP: finalP, identifiedUpdates: allUpdated });
-        setTransitioning(true);
-        transitionTimer.current = setTimeout(() => {
-          setTransitioning(false);
-          applyUpdatesDone(finalD, finalP);
-        }, 750);
+        applyUpdatesDone(finalD, finalP);
       }
     } else if (phase === 'build-path') {
       applyPathBuild(pMap.get(pathCurrent!)!);
@@ -428,10 +420,8 @@ export function DijkstraAlgo({
     setSnapshots([makeInitSnapshot(nodes, source)]);
     setStepIndex(0);
     setToast(null);
-    setTransitioning(false);
     setWrongNode(null);
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    if (transitionTimer.current) clearTimeout(transitionTimer.current);
     if (wrongTimer.current) clearTimeout(wrongTimer.current);
   }
 
@@ -441,10 +431,8 @@ export function DijkstraAlgo({
     setSnapshots([makeInitSnapshot(g.nodes, g.source)]);
     setStepIndex(0);
     setToast(null);
-    setTransitioning(false);
     setWrongNode(null);
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    if (transitionTimer.current) clearTimeout(transitionTimer.current);
     if (wrongTimer.current) clearTimeout(wrongTimer.current);
   }
 

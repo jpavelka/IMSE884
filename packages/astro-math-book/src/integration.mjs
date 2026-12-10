@@ -63,7 +63,12 @@ export function mathBook(options = {}) {
           ? fileURLToPath(config.root)
           : String(config.root);
       },
-      'astro:config:setup': ({ config, updateConfig, command }) => {
+      'astro:config:setup': ({ config, updateConfig, injectRoute, command }) => {
+        injectRoute({
+          pattern: '/ref-tooltips.json',
+          entrypoint: new URL('./routes/ref-tooltips.json.ts', import.meta.url),
+        });
+
         // Lazy path — safe to use in load/build hooks because projectRoot
         // is set by astro:config:done before Vite buildStart runs.
         const getRegistryPath  = () => join(projectRoot, '.astro/registry.json');

@@ -108,6 +108,35 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
       const _fsStep = parseInt(localStorage.getItem('font-size-step') ?? '2');
       document.documentElement.style.fontSize = _fsSizes[Math.max(0, Math.min(_fsStep, _fsSizes.length - 1))] + 'px';
     </script>
+    <!-- A long page that will open partway down (a #link, or a reload or
+         back/forward to a scrolled position) shows a spinner in place of the
+         text until it is there, not the top of the page followed by a jump. -->
+    <script is:inline>
+      {
+        const root = document.documentElement;
+        const key = 'scroll-y:' + location.pathname;
+        addEventListener('pagehide', () => sessionStorage.setItem(key, String(Math.round(scrollY))));
+
+        const id = decodeURIComponent(location.hash.slice(1));
+        const fresh = performance.getEntriesByType('navigation')[0]?.type === 'navigate';
+        if (fresh ? id : Number(sessionStorage.getItem(key)) > 0) {
+          root.classList.add('is-seeking');
+          let done = false;
+          const reveal = () => {
+            if (done) return;
+            done = true;
+            // On reload or back/forward the browser restores the position itself.
+            if (fresh) document.getElementById(id)?.scrollIntoView();
+            // Two frames, so the scroll has happened before the page is uncovered.
+            requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-seeking')));
+          };
+          addEventListener('load', reveal);
+          // "load" also waits for images and embeds; don't wait long for those.
+          document.addEventListener('DOMContentLoaded', () => setTimeout(reveal, 1000));
+          setTimeout(reveal, 15000);
+        }
+      }
+    </script>
     <slot name="head" />
   </head>
   <body>
@@ -244,6 +273,12 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
         </div><!-- /.sidebar-scroll -->
       </aside>
 
+      <!-- Right TOC. Comes before <main> so a partly loaded page already has it
+           (and doesn't shift the content later); CSS order puts it on the right. -->
+      <aside class="toc-sidebar" data-pagefind-ignore>
+        <TOC title={title} headings={headings} headingTexts={headingTexts} chapter={chapter} />
+      </aside>
+
       <!-- Main content -->
       <main
         class="content"
@@ -274,11 +309,6 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
           </footer>
         )}
       </main>
-
-      <!-- Right TOC -->
-      <aside class="toc-sidebar" data-pagefind-ignore>
-        <TOC title={title} headings={headings} headingTexts={headingTexts} chapter={chapter} />
-      </aside>
 
     </div>
 
@@ -563,6 +593,70 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
         return copy;
       }
 
+      // ── Ref popup contents ───────────────────────────────────
+      // <Ref> renders an empty popup; the contents of all of them are in one
+      // file, fetched once the page has loaded and used to fill each popup on
+      // first hover, tap or click.
+      const tooltipsUrl = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/ref-tooltips.json`;
+      let tooltipData: Record<string, string> | undefined;
+      let tooltipRequest: Promise<void> | undefined;
+
+      function loadTooltips(): Promise<void> {
+        tooltipRequest ??= fetch(tooltipsUrl)
+          .then(async res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status} loading ${tooltipsUrl}`);
+            tooltipData = await res.json();
+          })
+          .catch(() => { tooltipRequest = undefined; });  // allow a retry
+        return tooltipRequest;
+      }
+
+      const PIN_BUTTON = '<button class="ref-pin-btn" aria-label="Pin tooltip"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M4.146.146A.5.5 0 0 1 4.5 0h7a.5.5 0 0 1 .5.5c0 .68-.342 1.174-.646 1.479-.126.125-.25.224-.354.298v4.431l.078.048c.203.127.476.314.751.555C12.36 7.775 13 8.527 13 9.5a.5.5 0 0 1-.5.5h-4v4.5c0 .276-.224 1.5-.5 1.5s-.5-1.224-.5-1.5V10h-4a.5.5 0 0 1-.5-.5c0-.973.64-1.725 1.17-2.189A5.921 5.921 0 0 1 5 6.708V2.277a2.77 2.77 0 0 1-.354-.298C4.342 1.674 4 1.179 4 .5a.5.5 0 0 1 .146-.354z"/></svg></button>';
+
+      function setTooltipHTML(tooltip: HTMLElement, html: string) {
+        tooltip.innerHTML = PIN_BUTTON + html;
+        addRefControls(tooltip);
+      }
+
+      // Resolves when the popup has its contents, or has said it can't get them.
+      // Popups that were rendered with contents (citations, footnotes) are left alone.
+      function fillTooltip(tooltip: HTMLElement): Promise<void> {
+        const key = tooltip.dataset.refTooltip;
+        // An upgraded one holds a copy of its figure, which mustn't be overwritten.
+        if (!key || tooltip.dataset.filled === key || tooltip.dataset.upgraded) return Promise.resolve();
+        const fill = () => {
+          if (tooltip.dataset.filled === key) return;
+          const html = tooltipData?.[key];
+          if (html === undefined) {
+            setTooltipHTML(tooltip, '<span class="ref-figure-loading">Preview unavailable.</span>');
+            return;
+          }
+          setTooltipHTML(tooltip, html);
+          tooltip.dataset.filled = key;
+        };
+        if (tooltipData) { fill(); return Promise.resolve(); }
+        setTooltipHTML(tooltip, '<span class="ref-figure-loading" role="status">Loading…</span>');
+        return loadTooltips().then(fill);
+      }
+
+      // Delegated, so refs that React islands render later work too.
+      function onRefIntent(e: Event) {
+        const ref = (e.target as Element).closest?.<HTMLElement>('.ref');
+        const tooltip = ref?.querySelector<HTMLElement>(':scope > .ref-tooltip');
+        if (!ref || !tooltip) return;
+        const filled = fillTooltip(tooltip);
+        if (ref.dataset.figureId) filled.then(() => upgradeFigureRef(ref, tooltip));
+      }
+      for (const type of ['pointerover', 'pointerdown', 'click']) {
+        document.addEventListener(type, onRefIntent, true);
+      }
+
+      if (document.querySelector('[data-ref-tooltip], astro-island')) {
+        const prefetch = () => (window.requestIdleCallback ?? setTimeout)(() => loadTooltips());
+        if (document.readyState === 'complete') prefetch();
+        else window.addEventListener('load', prefetch);
+      }
+
       // Controls on a ref tooltip: "Go to" link (top left), pin and close (top right).
       function addRefControls(tooltip: HTMLElement) {
         const pinBtn = tooltip.querySelector(':scope > .ref-pin-btn');
@@ -576,7 +670,8 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
           btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>';
           pinBtn.after(btn);
         }
-        if (!tooltip.querySelector(':scope > .ref-goto')) {
+        // Footnote markers are buttons, so they have nowhere to "Go to".
+        if (link instanceof HTMLAnchorElement && !tooltip.querySelector(':scope > .ref-goto')) {
           const goto = document.createElement('a');
           goto.className = 'ref-goto';
           goto.href = link.href;
@@ -587,37 +682,63 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
 
       document.querySelectorAll<HTMLElement>('.ref-tooltip').forEach(addRefControls);
 
-      document.querySelectorAll<HTMLElement>('.ref[data-figure-id]').forEach(refEl => {
-        refEl.addEventListener('mouseenter', () => {
-          const tooltip = refEl.querySelector<HTMLElement>('.ref-tooltip');
-          if (!tooltip || tooltip.dataset.upgraded) return;
-          tooltip.dataset.upgraded = 'true';
-          const figureId = refEl.dataset.figureId!;
-          const pinBtn = tooltip.querySelector('.ref-pin-btn');
-          const restoreControls = () => {
-            if (pinBtn) tooltip.prepend(pinBtn);
-            addRefControls(tooltip);
-          };
-          if (cloneFigureInto(tooltip, figureId)) {
-            restoreControls();
+      function upgradeFigureRef(refEl: HTMLElement, tooltip: HTMLElement) {
+        // A dragged popup moves to a copy of the ref, leaving the original a fresh one.
+        if (tooltip.dataset.upgraded) return;
+        tooltip.dataset.upgraded = 'true';
+        const figureId = refEl.dataset.figureId!;
+        const pinBtn = tooltip.querySelector('.ref-pin-btn');
+        const restoreControls = () => {
+          if (pinBtn) tooltip.prepend(pinBtn);
+          addRefControls(tooltip);
+        };
+        if (cloneFigureInto(tooltip, figureId)) {
+          restoreControls();
+          return;
+        }
+        const href = refEl.querySelector<HTMLAnchorElement>(':scope > .ref-link')!.href;
+        setFigureLoading(tooltip, true);
+        fetchFigure(href, figureId).then(copy => {
+          if (!copy) {
+            setFigureLoading(tooltip, false);
+            delete tooltip.dataset.upgraded;
             return;
           }
-          const href = refEl.querySelector<HTMLAnchorElement>(':scope > .ref-link')!.href;
-          setFigureLoading(tooltip, true);
-          fetchFigure(href, figureId).then(copy => {
-            if (!copy) {
-              setFigureLoading(tooltip, false);
-              delete tooltip.dataset.upgraded;
-              return;
-            }
-            showFigureCopy(tooltip, copy);
-            restoreControls();
-          });
+          showFigureCopy(tooltip, copy);
+          restoreControls();
         });
-      });
+      }
 
-      // ── Ref tooltip pin (desktop) ────────────────────────────
-      if (!window.matchMedia('(hover: none)').matches) {
+      // Small screens preview refs in a bottom sheet, everything else in popups.
+      // Checked on each tap, so resizing and rotating work. Keep in sync with the
+      // popup media queries in math.css.
+      const refSheetQuery = window.matchMedia('(max-width: 640px), (max-height: 500px)');
+
+      // ── Ref popups: tap to open, pin, close, drag ────────────
+      {
+        // A click event doesn't reliably say what produced it, so remember the pointer.
+        let lastPointerType = 'mouse';
+        document.addEventListener('pointerdown', e => { lastPointerType = e.pointerType; }, true);
+
+        // Mouse clicks follow the link (hover shows the popup). A touch or pen tap
+        // toggles the popup instead; "Go to" inside it follows the link.
+        document.addEventListener('click', e => {
+          const target = e.target as Element;
+          const link = target.closest('.ref-link');
+          const ref = link?.closest<HTMLElement>('.ref');
+          const isTap = e.detail !== 0 && lastPointerType !== 'mouse';  // detail 0 = keyboard
+          const tapped = !refSheetQuery.matches && isTap && ref?.querySelector(':scope > .ref-tooltip') ? ref : null;
+          const wasOpen = tapped?.classList.contains('ref--open');
+          // Tapping or clicking outside a tapped-open popup closes it.
+          document.querySelectorAll('.ref--open').forEach(open => {
+            if (!open.contains(target)) open.classList.remove('ref--open');
+          });
+          if (!tapped) return;
+          e.preventDefault();
+          tapped.classList.remove('ref--dismissed');
+          tapped.classList.toggle('ref--open', !wasOpen);
+        });
+
         function resetRefTooltipDrag(ref: HTMLElement, immediate = false) {
           const tooltip = ref.querySelector<HTMLElement>('.ref-tooltip');
           if (!tooltip) return;
@@ -651,6 +772,7 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
           e.preventDefault();
           e.stopPropagation();
           const ref = btn.closest<HTMLElement>('.ref')!;
+          if (closeBtn) ref.classList.remove('ref--open');
           if (ref.classList.contains('ref--floating')) {
             ref.remove();  // a moved popup is a free-standing copy: unpinning or closing discards it
           } else if (closeBtn) {
@@ -674,24 +796,46 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
           origLeft: number; origTop: number;
         } | null = null;
 
-        // Dragging works from anywhere in the tooltip except its buttons and links.
+        // Dragging (mouse, pen or finger) works from anywhere in the tooltip except its buttons and links.
         // The tooltip detaches (and pins) once the pointer moves past a small threshold,
         // so a plain click does nothing.
         const DRAG_THRESHOLD = 3;
         let pendingDrag: { tooltip: HTMLElement; ref: HTMLElement; startX: number; startY: number } | null = null;
 
-        document.addEventListener('mousedown', e => {
-          if (e.button !== 0) return;
+        // The scrollable area inside the tooltip that contains the element, if any.
+        function findScroller(el: Element, tooltip: Element): Element | null {
+          for (let node: Element | null = el; node && node !== tooltip; node = node.parentElement) {
+            const { overflowX, overflowY } = getComputedStyle(node);
+            const scrolls = (overflow: string) => overflow === 'auto' || overflow === 'scroll';
+            // Small overflows are rounding or KaTeX side bearings, not worth scrolling.
+            if (scrolls(overflowX) && node.scrollWidth > node.clientWidth + 8) return node;
+            if (scrolls(overflowY) && node.scrollHeight > node.clientHeight + 8) return node;
+          }
+          return null;
+        }
+
+        document.addEventListener('pointerdown', e => {
+          if (e.button !== 0 || !e.isPrimary || refSheetQuery.matches) return;
           const target = e.target as Element;
           const tooltip = target.closest<HTMLElement>('.ref-tooltip');
           if (!tooltip || target.closest('button, a')) return;
           const ref = tooltip.closest<HTMLElement>('.ref');
           if (!ref) return;
+          // Scrolling wins over dragging: for a finger or pen anywhere in a scrollable
+          // area, and for a mouse on its scrollbar.
+          const scroller = findScroller(target, tooltip);
+          if (scroller && (e.pointerType !== 'mouse' || (target === scroller &&
+              (e.offsetX > scroller.clientWidth || e.offsetY > scroller.clientHeight)))) return;
           pendingDrag = { tooltip, ref, startX: e.clientX, startY: e.clientY };
-          e.preventDefault();  // no text selection while dragging
         });
 
-        document.addEventListener('mousemove', e => {
+        // Stop the browser's own image/link dragging from taking over.
+        document.addEventListener('dragstart', e => {
+          if (pendingDrag || refDragState) e.preventDefault();
+        });
+
+        document.addEventListener('pointermove', e => {
+          if (!e.isPrimary) return;
           if (pendingDrag) {
             if (Math.hypot(e.clientX - pendingDrag.startX, e.clientY - pendingDrag.startY) < DRAG_THRESHOLD) return;
             const { tooltip, ref, startX, startY } = pendingDrag;
@@ -717,7 +861,7 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
               floating.style.left = `${rect.left - base.left}px`;
               floating.style.top = `${rect.top - base.top}px`;
               tooltip.before(fresh);
-              ref.classList.remove('ref--pinned', 'ref--hover-linger');
+              ref.classList.remove('ref--pinned', 'ref--open', 'ref--hover-linger');
               floating.appendChild(tooltip);
 
               tooltip.style.position = 'absolute';
@@ -737,16 +881,18 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
           refDragState.tooltip.style.top = `${refDragState.origTop + e.clientY - refDragState.startY}px`;
         });
 
-        document.addEventListener('mouseup', () => {
+        function endDrag() {
           pendingDrag = null;
           if (!refDragState) return;
           document.body.classList.remove('is-ref-dragging');
           refDragState = null;
-        });
+        }
+        document.addEventListener('pointerup', endDrag);
+        document.addEventListener('pointercancel', endDrag);
       }
 
-      // ── Mobile ref bottom sheet ──────────────────────────────
-      if (window.matchMedia('(hover: none)').matches) {
+      // ── Ref bottom sheet (small screens) ─────────────────────
+      {
         const backdrop = document.getElementById('ref-sheet-backdrop')!;
         const sheetBody = document.getElementById('ref-sheet-body')!;
         const sheetJump = document.getElementById('ref-sheet-jump') as HTMLAnchorElement;
@@ -768,12 +914,16 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
               fetchFigure(href, figureId).then(copy => {
                 if (openCount !== sheetOpenCount) return;
                 if (copy) showFigureCopy(sheetBody, copy);
-                else setFigureLoading(sheetBody, false);
+                else sheetBody.innerHTML = tooltipEl.innerHTML;  // keep the registry content
               });
             }
           } else {
             sheetBody.innerHTML = tooltipEl.innerHTML;
             sheetBody.setAttribute('style', tooltipEl.getAttribute('style') ?? '');
+            // Still loading: copy again once the contents are in.
+            fillTooltip(tooltipEl).then(() => {
+              if (openCount === sheetOpenCount) sheetBody.innerHTML = tooltipEl.innerHTML;
+            });
             sheetBody.classList.toggle('is-env', tooltipEl.classList.contains('ref-tooltip--env'));
           }
           if (href) {
@@ -794,7 +944,7 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
 
         document.addEventListener('click', e => {
           const link = (e.target as Element).closest<HTMLAnchorElement>('.ref-link');
-          if (!link) return;
+          if (!link || !refSheetQuery.matches) return;
           const ref = link.closest('.ref')!;
           const tooltipEl = ref.querySelector<HTMLElement>('.ref-tooltip');
           if (!tooltipEl) return;
@@ -808,6 +958,7 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
         });
 
         sheetJump.addEventListener('click', () => closeSheet());
+        refSheetQuery.addEventListener('change', e => { if (!e.matches) closeSheet(); });
 
         const sheet = document.getElementById('ref-sheet')!;
         // Stop drags on the backdrop, handle and footer from scrolling the page

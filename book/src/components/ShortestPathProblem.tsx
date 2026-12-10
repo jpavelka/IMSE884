@@ -127,7 +127,7 @@ export function ShortestPathProblem({
     clearWrong();
     const next = [...path, id];
     setPath(next);
-    if (id === target && (!best || length + weight < best.length))
+    if (id === target && (!best || length + weight <= best.length))
       setBest({ ids: next, length: length + weight });
   }
 
@@ -147,8 +147,9 @@ export function ShortestPathProblem({
   function revealOptimal() {
     clearWrong();
     const opt = shortestPath(nodes, edges, source, target);
-    // If the player already found a path this short, highlight theirs.
+    // If the player already found a path this short, show the latest one they found.
     setOptimal(opt && best?.length === opt.length ? best : opt);
+    setPath([source]);
   }
 
   function newGraph() {

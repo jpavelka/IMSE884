@@ -5,8 +5,11 @@ const { count, size } = await generateSW({
   globDirectory: 'dist',
   globPatterns: [
     '**/*.{html,js,css,woff,woff2,ico,png,svg,webp,webmanifest}',
+    'ref-tooltips.json',
     'pagefind/**',
   ],
+  // The default (2 MiB) leaves larger files out of the offline cache.
+  maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
   skipWaiting: true,
   clientsClaim: true,
 });

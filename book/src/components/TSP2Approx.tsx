@@ -1,17 +1,17 @@
 import { useState, useMemo, useEffect, useRef, useId } from 'react';
 import {
-  computeEdgeGeom, toSvg, edgeKey,
+  edgeKey,
   labelPos, labelSize,
 } from './primAlgoUtils';
 import { usePrimPhase } from './usePrimPhase';
-import { PrimPhaseCanvas } from './PrimPhaseCanvas';
-import { PrimTracker } from './PrimTracker';
+import { NavButtons, PrimView, usePrimGeometry } from './PrimView';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type TraversalStep = { from: string; to: string; backtrack: boolean };
 
 type TravSnap = {
+  root: string;              // '' until a starting vertex has been chosen
   steps: TraversalStep[];
   currentNode: string;
   parentStack: string[];
@@ -63,12 +63,13 @@ export function TSP2Approx({
 
   // ── Prim phase ────────────────────────────────────────────────────────────
 
+  const size = { width, height, nodeRadius, labelFontSize, edgeWeightFontSize };
   const prim = usePrimPhase(density, true);
   const { graph, snap: primSnap, stepIndex: primStepIdx,
-          handleEdgeClick, goPrev: primGoPrev, goNext: primGoNext,
-          reset: primReset, newGraph: primNewGraph, toast, wrongEdge } = prim;
-  const { nodes, edges, root } = graph;
-  const { phase: primPhase, U, T, history } = primSnap;
+          goPrev: primGoPrev, goNext: primGoNext,
+          reset: primReset, newGraph: primNewGraph } = prim;
+  const { nodes, edges } = graph;
+  const { phase: primPhase, T } = primSnap;
 
   // ── Overall phase ─────────────────────────────────────────────────────────
 
@@ -80,6 +81,8 @@ export function TSP2Approx({
   const [travSnaps, setTravSnaps] = useState<TravSnap[]>([]);
   const [travIdx, setTravIdx] = useState(0);
   const travSnap = travSnaps[travIdx] ?? null;
+  /** Starting vertex of the traversal, and so of the tour. */
+  const root = travSnap?.root ?? '';
 
   const [travToast, setTravToast] = useState<{ msg: string; key: number } | null>(null);
   const travToastRef = useRef<ReturnType<typeof setTimeout>>();
@@ -102,15 +105,8 @@ export function TSP2Approx({
 
   // ── Geometry ──────────────────────────────────────────────────────────────
 
-  const pad = nodeRadius + 6;
-  const posMap = useMemo(
-    () => new Map(nodes.map(n => [n.id, toSvg(n.x, n.y, width, height, pad)])),
-    [nodes, width, height, pad],
-  );
-  const edgeGeom = useMemo(
-    () => computeEdgeGeom(edges, posMap, nodeRadius, edgeWeightFontSize),
-    [edges, posMap, nodeRadius, edgeWeightFontSize],
-  );
+  const geometry = usePrimGeometry(graph, size);
+  const { posMap, edgeGeom } = geometry;
   const geomMap = useMemo(
     () => new Map(edgeGeom.map(g => [edgeKey(g.edge.u, g.edge.v), g])),
     [edgeGeom],
@@ -171,6 +167,7 @@ export function TSP2Approx({
     const newVisited = new Set(snap.visited);
     newVisited.add(neighbor);
     return {
+      root: snap.root,
       steps: [...snap.steps, { from: snap.currentNode, to: neighbor, backtrack: false }],
       currentNode: neighbor,
       parentStack: [...snap.parentStack, snap.currentNode],
@@ -184,6 +181,7 @@ export function TSP2Approx({
     const newStack = snap.parentStack.slice(0, -1);
     const done = newStack.length === 0 && snap.visited.size === nodes.length;
     return {
+      root: snap.root,
       steps: [...snap.steps, { from: snap.currentNode, to: parent, backtrack: true }],
       currentNode: parent,
       parentStack: newStack,
@@ -271,7 +269,7 @@ export function TSP2Approx({
   function enterTraversalPhase() {
     const mst = new Set(T);
     setFinalMst(mst);
-    setTravSnaps([{ steps: [], currentNode: root, parentStack: [], visited: new Set([root]), done: false }]);
+    setTravSnaps([{ root: '', steps: [], currentNode: '', parentStack: [], visited: new Set(), done: false }]);
     setTravIdx(0);
     setOverallPhase('traversal');
   }
@@ -296,6 +294,10 @@ export function TSP2Approx({
 
   function handleTravNodeClick(nodeId: string) {
     if (!travSnap || travSnap.done) return;
+    if (!travSnap.root) {
+      pushTravSnap({ ...travSnap, root: nodeId, currentNode: nodeId, visited: new Set([nodeId]) });
+      return;
+    }
     const unvisited = getUnvisited(travSnap);
     if (unvisited.length > 0) {
       if (unvisited.includes(nodeId)) {
@@ -339,6 +341,7 @@ export function TSP2Approx({
       else primGoNext();
     } else if (overallPhase === 'traversal' && travSnap) {
       if (travSnap.done) { enterTourPhase(travSnap); }
+      else if (!travSnap.root) { handleTravNodeClick(nodes[0].id); }
       else {
         const unvisited = getUnvisited(travSnap);
         if (unvisited.length > 0) pushTravSnap(applyForward(travSnap, unvisited[0]));
@@ -389,6 +392,7 @@ export function TSP2Approx({
     const isWrong = wrongNode?.id === nodeId;
     if (isWrong) return { fill: '#fee2e2', stroke: '#dc2626', text: '#dc2626', sw: 2.5, cursor: 'default' as const };
     if (!travSnap || travSnap.done) return { fill: '#bbf7d0', stroke: '#16a34a', text: '#16a34a', sw: 2.5, cursor: 'default' as const };
+    if (!travSnap.root) return { fill: 'var(--bg)', stroke: 'currentColor', text: 'currentColor', sw: 1.5, cursor: 'pointer' as const };
     const isCurrent = nodeId === travSnap.currentNode;
     const unvisited = getUnvisited(travSnap);
     const parent = travSnap.parentStack[travSnap.parentStack.length - 1];
@@ -410,13 +414,6 @@ export function TSP2Approx({
 
   // ── Status & labels ───────────────────────────────────────────────────────
 
-  function mstWeight() {
-    return [...T].reduce((s, k) => {
-      const e = edges.find(e => edgeKey(e.u, e.v) === k);
-      return s + (e?.weight ?? 0);
-    }, 0);
-  }
-
   function tourCost() {
     if (!tourSnap) return 0;
     let cost = 0;
@@ -428,11 +425,8 @@ export function TSP2Approx({
   }
 
   function statusMsg() {
-    if (overallPhase === 'prim') {
-      if (primPhase === 'done') return `MST complete (weight ${mstWeight()}). Press Next → to build the traversal.`;
-      return 'Click the minimum-cost edge with one endpoint in the tree (blue) and one outside.';
-    }
     if (overallPhase === 'traversal' && travSnap) {
+      if (!travSnap.root) return 'Click any vertex to choose the starting vertex.';
       if (travSnap.done) return 'Traversal complete. Press Next → to build the shortcut tour.';
       const unvisited = getUnvisited(travSnap);
       if (unvisited.length > 0) return `At node ${travSnap.currentNode}. Click a neighbor: {${unvisited.join(', ')}}`;
@@ -713,6 +707,13 @@ export function TSP2Approx({
 
   // ── Render ────────────────────────────────────────────────────────────────
 
+  const navButtons = (
+    <NavButtons
+      onPrev={goPrev} onNext={goNext} onReset={resetAll}
+      prevDisabled={atStart} nextDisabled={nextDisabled} showReset={showReset}
+    />
+  );
+
   const phaseLabel = overallPhase === 'prim' ? 'Step 1: Build MST'
     : overallPhase === 'traversal' ? 'Step 2: Tree traversal'
     : 'Step 3: Shortcut tour';
@@ -724,33 +725,27 @@ export function TSP2Approx({
         <span style={{ fontSize: '0.85em', color: 'var(--text-muted)', fontStyle: 'italic' }}>{phaseLabel}</span>
       </div>
 
-      {overallPhase === 'prim' && (
-        <PrimPhaseCanvas
-          nodes={nodes} posMap={posMap} edgeGeom={edgeGeom}
-          U={U} T={T} phase={primPhase}
-          wrongEdge={wrongEdge} toast={toast}
-          onEdgeClick={handleEdgeClick}
-          width={width} height={height}
-          nodeRadius={nodeRadius} labelFontSize={labelFontSize}
-          edgeWeightFontSize={edgeWeightFontSize}
+      {overallPhase === 'prim' ? (
+        <PrimView
+          prim={prim} geometry={geometry} {...size}
+          controls={navButtons}
+          doneHint="Press Next → to build the traversal."
         />
+      ) : (
+        <>
+          {overallPhase === 'traversal' ? renderTraversalSvg() : renderTourSvg()}
+
+          {navButtons}
+
+          <div style={{
+            fontSize: '0.9em', textAlign: 'center', maxWidth: `${width}px`,
+            color: (tourDone || travDone) ? '#16a34a' : 'var(--text-muted)',
+            fontWeight: (tourDone || travDone) ? 600 : 400,
+          }}>
+            {statusMsg()}
+          </div>
+        </>
       )}
-      {overallPhase === 'traversal' && renderTraversalSvg()}
-      {overallPhase === 'tour' && renderTourSvg()}
-
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
-        <button onClick={goPrev} disabled={atStart}>← Prev</button>
-        <button onClick={showReset ? resetAll : () => {}} style={{ visibility: showReset ? 'visible' : 'hidden' }}>Reset</button>
-        <button onClick={goNext} disabled={nextDisabled}>Next →</button>
-      </div>
-
-      <div style={{
-        fontSize: '0.9em', textAlign: 'center', maxWidth: `${width}px`,
-        color: (tourDone || isInPrimDone || travDone) ? '#16a34a' : 'var(--text-muted)',
-        fontWeight: (tourDone || isInPrimDone || travDone) ? 600 : 400,
-      }}>
-        {statusMsg()}
-      </div>
 
       {/* Kept apart from the status line: this value is not produced by the algorithm */}
       {overallPhase === 'tour' && tourDone && optimalCost !== null && (
@@ -787,10 +782,6 @@ export function TSP2Approx({
         }}>
           {tourPathStr()}
         </div>
-      )}
-
-      {overallPhase === 'prim' && (
-        <PrimTracker U={U} history={history} width={width} />
       )}
     </div>
   );

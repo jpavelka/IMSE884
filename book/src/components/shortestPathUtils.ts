@@ -45,8 +45,10 @@ export function makeRandomGraph(
       let added = false;
       for (const u of GROUPS[i]) {
         for (const v of GROUPS[j]) {
-          if (Math.random() < prob) {
-            optional.push({ from: u, to: v, weight: randInt(lo, hi) });
+          // s always has an edge to both a and b.
+          const required = u === 's' && dist === 1;
+          if (required || Math.random() < prob) {
+            (required ? mandatory : optional).push({ from: u, to: v, weight: randInt(lo, hi) });
             added = true;
           }
         }

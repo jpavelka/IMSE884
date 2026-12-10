@@ -71,6 +71,7 @@ export const collections = { chapters };
 - **Sub-equations** — Multi-line aligned equations where each line can be independently labeled and referenced.
 - **KaTeX macros** — Custom macros available everywhere in your content.
 - **Textbook layout** — Responsive three-column layout with sidebar navigation, an "On this page" table of contents headed by the chapter number and title, scroll-spy, theme toggle, and font-size controls.
+- **Deep links** — A page that will open partway down (a `#fragment` link, or a reload or back/forward to a scrolled position) shows a loading spinner in the main column (sidebars stay visible) until it has scrolled there, so long pages don't show the top and then jump.
 - **Unified search** — ⌘K command palette combining instant registry search (theorems, definitions, equations) with full-text Pagefind prose search.
 - **Print styles** — Dedicated print stylesheet that replaces interactive tooltips with inline content.
 - **PWA / offline** — `BookLayout` registers `/sw.js` on load if the browser supports service workers. Pair with a `workbox-build` post-build step and a `public/manifest.json` to make the site installable and fully readable offline.
@@ -452,9 +453,13 @@ Each row's `id` can be passed to `<Ref>` independently.
 
 `<Ref id="..." />` renders a hyperlink to the labeled item. Hovering shows a tooltip with the item's content.
 
-On desktop, a tooltip can be dragged from anywhere on it (except its buttons and links) to reposition it; dragging also pins it and leaves the reference free to open a fresh popup, so one reference can have several popups on screen. Closing or unpinning a moved popup discards it. Each tooltip has a "Go to →" link at the top left, and a pin button and an × button at the top right. The pin button toggles pinning; the × closes the tooltip (even if pinned) until the cursor leaves and re-enters the reference. Figure copies inside tooltips are inert, so they never respond to clicks, which would otherwise start a drag.
+Pages don't carry that content. The integration builds it once for all references into `ref-tooltips.json`, which `BookLayout` fetches after the page loads and uses to fill each tooltip when it is first needed. If you precache the site with a service worker, include that file.
 
-For figures, the tooltip (or bottom sheet on touch devices) shows a copy of the whole figure. A figure on the current page is cloned from it; a figure in another chapter is copied from that chapter's HTML, fetched on first use. Fetched copies are static, and a `client:only` component, which has no server-rendered HTML, is replaced by a note asking the reader to follow the link.
+Whether a reference previews in a popup or a bottom sheet depends on the viewport size, not the input device: the bottom sheet is used when the viewport is 640px wide or less, or 500px tall or less, and popups otherwise. In popup mode, hovering with a mouse opens the popup and clicking follows the link, while tapping with a finger or pen opens the popup instead (tap outside it, or on the reference again, to close it). In bottom sheet mode, a click or tap opens the sheet.
+
+A tooltip can be dragged from anywhere on it (except its buttons and links, and, for a finger or pen, areas that scroll, such as a wide equation) to reposition it; dragging also pins it and leaves the reference free to open a fresh popup, so one reference can have several popups on screen. Closing or unpinning a moved popup discards it. Each tooltip has a "Go to →" link at the top left, and a pin button and an × button at the top right. The pin button toggles pinning; the × closes the tooltip (even if pinned) until the cursor leaves and re-enters the reference. Figure copies inside tooltips are inert, so they never respond to clicks, which would otherwise start a drag.
+
+For figures, the tooltip (or bottom sheet on small screens) shows a copy of the whole figure. A figure on the current page is cloned from it; a figure in another chapter is copied from that chapter's HTML, fetched on first use. Fetched copies are static, and a `client:only` component, which has no server-rendered HTML, is replaced by a note asking the reader to follow the link.
 
 ```mdx
 By <Ref id="thm:pythagorean" />, we have $a^2 + b^2 = c^2$.
@@ -769,7 +774,7 @@ import { Figure, Table } from 'astro-math-book/components';
 
 Both components are numbered automatically and support `<Ref>` links.
 
-Tables scroll horizontally when they are wider than the page. The exception is a table containing `<Ref>`s on a hover-capable device: it overflows visibly instead, so hover popups opened from a cell aren't clipped by the table edge. Keep such tables narrow enough to fit.
+Tables scroll horizontally when they are wider than the page. The exception is a table containing `<Ref>`s on a screen large enough for popups: it overflows visibly instead, so popups opened from a cell aren't clipped by the table edge. Keep such tables narrow enough to fit.
 
 ### Captions with cross-references
 
@@ -1080,7 +1085,7 @@ The sequence converges to $\pi$.<Footnote />
 </FootnoteBody>
 ```
 
-On hover (desktop) the content appears in a tooltip; on touch devices it opens in a bottom sheet. The rendered tooltip prepends a `[n]` marker so the reader can see which footnote is being shown.
+The content appears in a popup on hover or tap, or in a bottom sheet on small screens (see [Cross-references](#cross-references)). The rendered tooltip prepends a `[n]` marker so the reader can see which footnote is being shown.
 
 The `<FootnoteBody>` block can appear anywhere after its corresponding `<Footnote />` marker — it is invisible in the normal page flow.
 

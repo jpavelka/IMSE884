@@ -5,17 +5,19 @@ import {
 } from './primAlgoUtils';
 
 export type { Node, UEdge, Snapshot };
-export type PrimGraph = { nodes: Node[]; edges: UEdge[]; root: string };
+export type PrimGraph = { nodes: Node[]; edges: UEdge[] };
 
 export function usePrimPhase(density: number, metric = false) {
   const [graph, setGraph] = useState<PrimGraph>(() => makeRandomGraph(density, metric));
-  const { nodes, edges, root } = graph;
+  const { nodes, edges } = graph;
 
-  const [snapshots, setSnapshots] = useState<Snapshot[]>(() => [makeInitSnapshot(root, nodes.length)]);
+  const [snapshots, setSnapshots] = useState<Snapshot[]>(() => [makeInitSnapshot()]);
   const [stepIndex, setStepIndex] = useState(0);
 
   const snap = snapshots[stepIndex];
   const { phase, U, T, history } = snap;
+  /** The chosen starting vertex; empty until one has been chosen. */
+  const root = history[0]?.U[0] ?? '';
 
   const [toast, setToast] = useState<{ msg: string; key: number } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -70,7 +72,20 @@ export function usePrimPhase(density: number, metric = false) {
     });
   }
 
+  function handleNodeClick(id: string) {
+    if (phase !== 'select-root') return;
+    clearTimers();
+    setToast(null);
+    setWrongEdge(null);
+    pushSnap({
+      phase: nodes.length <= 1 ? 'done' : 'select-edge',
+      U: new Set([id]), T: new Set(),
+      history: [{ addedEdge: null, U: [id] }],
+    });
+  }
+
   function handleEdgeClick(edge: UEdge) {
+    if (phase === 'select-root') showToast('Choose a starting vertex first');
     if (phase !== 'select-edge') return;
     const uIn = U.has(edge.u), vIn = U.has(edge.v);
     const k = edgeKey(edge.u, edge.v);
@@ -97,6 +112,7 @@ export function usePrimPhase(density: number, metric = false) {
   function goPrev() { if (stepIndex > 0) setStepIndex(i => i - 1); }
 
   function goNext() {
+    if (phase === 'select-root') return handleNodeClick(nodes[0].id);
     if (phase !== 'select-edge') return;
     const cut = cutEdges();
     if (!cut.length) return;
@@ -106,7 +122,7 @@ export function usePrimPhase(density: number, metric = false) {
 
   function reset() {
     clearTimers();
-    setSnapshots([makeInitSnapshot(root, nodes.length)]);
+    setSnapshots([makeInitSnapshot()]);
     setStepIndex(0);
     setToast(null);
     setWrongEdge(null);
@@ -116,7 +132,7 @@ export function usePrimPhase(density: number, metric = false) {
     clearTimers();
     const g = makeRandomGraph(density, metric);
     setGraph(g);
-    setSnapshots([makeInitSnapshot(g.root, g.nodes.length)]);
+    setSnapshots([makeInitSnapshot()]);
     setStepIndex(0);
     setToast(null);
     setWrongEdge(null);
@@ -124,9 +140,11 @@ export function usePrimPhase(density: number, metric = false) {
 
   return {
     graph,
+    root,
     snap,
     stepIndex,
     handleEdgeClick,
+    handleNodeClick,
     goPrev,
     goNext,
     reset,

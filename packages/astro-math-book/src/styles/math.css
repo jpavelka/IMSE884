@@ -70,6 +70,13 @@
   overflow: visible;
 }
 
+/* A popup has a fixed width and no .eq-content wrapper, so a wide equation
+   scrolls here. */
+.ref-tooltip .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 /* Centre via auto margins rather than justify-content:center: when content is
    wider than the box, auto margins collapse to 0 so the left edge stays
    scrollable (centred flex overflow clips the left side unreachably). */
@@ -155,8 +162,10 @@
   scroll-margin-top: 4rem;
 }
 
-.annot-align-block:has(.ref:hover, .ref--tooltip-detached, .ref--hover-linger) {
-  overflow: visible;
+@media (min-width: 640.02px) and (min-height: 500.02px) {
+  .annot-align-block:has(.ref:hover, .ref--open, .ref--pinned, .ref--tooltip-detached, .ref--hover-linger) {
+    overflow: visible;
+  }
 }
 
 .annot-align-grid {
@@ -347,9 +356,9 @@
 }
 
 /* overflow-x:auto also clips vertically, which cuts off <Ref> hover popups that
-   open from inside a table cell. Where popups are hover-driven, let tables that
-   contain refs overflow visibly instead (touch devices use the bottom sheet). */
-@media (hover: hover) {
+   open from inside a table cell. Where popups are used, let tables that contain
+   refs overflow visibly instead (small screens use the bottom sheet). */
+@media (min-width: 640.02px) and (min-height: 500.02px) {
   .math-table-content:has(.ref) {
     overflow: visible;
   }
@@ -633,9 +642,30 @@
   z-index: 1;
 }
 
-@media (hover: hover) {
-  .ref:hover > .ref-tooltip,
+/* Popups vs. bottom sheet is decided by viewport size. The popup queries in this
+   file are the complement of REF_SHEET_QUERY in BookLayout.astro; keep them in
+   sync. .ref--open is a popup opened by tapping. */
+@media (min-width: 640.02px) and (min-height: 500.02px) {
+  .ref--open > .ref-tooltip,
   .ref--pinned > .ref-tooltip {
+    display: block;
+  }
+
+  .ref--pinned .ref-pin-btn {
+    opacity: 1;
+    color: var(--link, #2563eb);
+    transform: scale(1.3);
+  }
+
+  /* The whole tooltip is a drag surface; its content (including cloned figures) is inert.
+     touch-action stops a finger drag from scrolling the page instead. */
+  .ref-tooltip { cursor: grab; user-select: none; touch-action: none; }
+  .ref-tooltip a { cursor: pointer; }
+  .ref-tooltip .math-figure * { pointer-events: none; }
+}
+
+@media (min-width: 640.02px) and (min-height: 500.02px) and (hover: hover) {
+  .ref:hover > .ref-tooltip {
     display: block;
   }
 
@@ -669,12 +699,6 @@
   .ref-pin-btn:hover {
     opacity: 0.75;
     background: var(--border);
-  }
-
-  .ref--pinned .ref-pin-btn {
-    opacity: 1;
-    color: var(--link, #2563eb);
-    transform: scale(1.3);
   }
 }
 
@@ -728,6 +752,11 @@
   z-index: 100;
 }
 
+/* A moved popup left over after the window shrinks to bottom-sheet size */
+@media (max-width: 640px), (max-height: 500px) {
+  .ref--floating { display: none; }
+}
+
 /* Closed by the × while the cursor is still over it */
 .ref--dismissed > .ref-tooltip { display: none !important; }
 
@@ -736,13 +765,6 @@
 
 @media print {
   .ref-close-btn, .ref-goto { display: none; }
-}
-
-/* The whole tooltip is a drag surface; its content (including cloned figures) is inert. */
-@media (hover: hover) {
-  .ref-tooltip { cursor: grab; user-select: none; }
-  .ref-tooltip a { cursor: pointer; }
-  .ref-tooltip .math-figure * { pointer-events: none; }
 }
 
 /* Dragging state */

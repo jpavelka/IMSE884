@@ -13,7 +13,7 @@ export type EdgeGeom = {
   curveOffset: number;
 };
 
-export type Phase = 'select-edge' | 'done';
+export type Phase = 'select-root' | 'select-edge' | 'done';
 export type IterRecord = { addedEdge: UEdge | null; U: string[] };
 export type Snapshot = { phase: Phase; U: Set<string>; T: Set<string>; history: IterRecord[] };
 
@@ -46,7 +46,7 @@ function metricClosure(ids: string[], edges: UEdge[]) {
       }
 }
 
-export function makeRandomGraph(_density = 1, metric = false): { nodes: Node[]; edges: UEdge[]; root: string } {
+export function makeRandomGraph(_density = 1, metric = false): { nodes: Node[]; edges: UEdge[] } {
   const ids = GROUPS.flat() as string[];
   const nodes: Node[] = ids.map(id => ({ id, ...POSITIONS[id] }));
   const edges: UEdge[] = [];
@@ -54,8 +54,7 @@ export function makeRandomGraph(_density = 1, metric = false): { nodes: Node[]; 
     for (let j = i + 1; j < ids.length; j++)
       edges.push({ u: ids[i], v: ids[j], weight: randInt(1, 12) });
   if (metric) metricClosure(ids, edges);
-  const root = ids[randInt(0, ids.length - 1)];
-  return { nodes, edges, root };
+  return { nodes, edges };
 }
 
 // ── Coordinate mapping ────────────────────────────────────────────────────────
@@ -128,13 +127,8 @@ export function computeEdgeGeom(
 
 // ── Algorithm state ───────────────────────────────────────────────────────────
 
-export function makeInitSnapshot(root: string, nodeCount: number): Snapshot {
-  return {
-    phase: nodeCount <= 1 ? 'done' : 'select-edge',
-    U: new Set([root]),
-    T: new Set(),
-    history: [{ addedEdge: null, U: [root] }],
-  };
+export function makeInitSnapshot(): Snapshot {
+  return { phase: 'select-root', U: new Set(), T: new Set(), history: [] };
 }
 
 // ── Shared table styles ───────────────────────────────────────────────────────

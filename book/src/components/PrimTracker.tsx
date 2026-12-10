@@ -17,7 +17,7 @@ export function PrimTracker({ U, history, width }: Props) {
   return (
     <>
       <div style={{ fontSize: '0.82em', textAlign: 'center', maxWidth: `${width}px` }}>
-        <div><em>U</em> = {`{${[...U].sort().join(', ')}}`}</div>
+        <div><em>U</em> = {U.size ? `{${[...U].sort().join(', ')}}` : '∅'}</div>
         <em>T</em> = {treeEdges.length ? `{${treeEdges.join(', ')}}` : '∅'}
       </div>
 

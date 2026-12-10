@@ -26,6 +26,25 @@ function circleLayout(n: number, w: number, h: number, r: number): Pos[] {
   }));
 }
 
+// Adds random edges between components until the graph is connected.
+function connect(ids: string[], edges: Edge[]) {
+  const comp = new Map(ids.map(id => [id, id]));
+  const merge = ({ from, to }: Edge) => {
+    const a = comp.get(from)!, b = comp.get(to)!;
+    for (const [id, c] of comp) if (c === b) comp.set(id, a);
+  };
+  edges.forEach(merge);
+  const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
+  for (;;) {
+    const inside = ids.filter(id => comp.get(id) === comp.get(ids[0]));
+    const outside = ids.filter(id => comp.get(id) !== comp.get(ids[0]));
+    if (outside.length === 0) return;
+    const edge = { from: pick(inside), to: pick(outside) };
+    edges.push(edge);
+    merge(edge);
+  }
+}
+
 function makeRandomGraph(n: number, p: number): { nodes: Node[]; edges: Edge[] } {
   const letters = 'abcdefghijklmnopqrstuvwxyz';
   const ids = Array.from({ length: n }, (_, i) => (n <= 26 ? letters[i] : String(i + 1)));
@@ -34,6 +53,7 @@ function makeRandomGraph(n: number, p: number): { nodes: Node[]; edges: Edge[] }
   for (let i = 0; i < n; i++)
     for (let j = i + 1; j < n; j++)
       if (Math.random() < p) edges.push({ from: ids[i], to: ids[j] });
+  connect(ids, edges);
   return { nodes, edges };
 }
 
@@ -131,7 +151,7 @@ export function IndependentSetProblem({
     prevConflicting.current = new Set(conflictingNodes);
 
     if (isValid && selected.size > 0)
-      setBest(prev => (!prev || currentWeight > prev.weight)
+      setBest(prev => (!prev || currentWeight >= prev.weight)
         ? { ids: new Set(selected), weight: currentWeight }
         : prev);
   }, [conflictingNodes, isValid, selected, currentWeight]);
@@ -153,7 +173,9 @@ export function IndependentSetProblem({
   function revealOptimal() {
     const opt = bruteForceOptimal(nodes, adj);
     const optWeight = [...opt].reduce((s, id) => s + (weightMap.get(id) ?? 0), 0);
+    // If the player already found a set this heavy, show the latest one they found.
     setOptimal(best?.weight === optWeight ? best.ids : opt);
+    setSelected(new Set());
   }
 
   function reset() {
@@ -222,31 +244,35 @@ export function IndependentSetProblem({
             <g
               key={conflicting ? `${shakeKey}-${node.id}` : node.id}
               onClick={() => toggleNode(node.id)}
-              style={{ cursor: optimal ? 'default' : 'pointer', opacity: dimmed ? DIMMED_OPACITY : 1 }}
+              style={{ cursor: optimal ? 'default' : 'pointer' }}
               className={conflicting ? 'isp-shake' : undefined}
             >
-              <circle
-                cx={p.x} cy={p.y} r={nodeRadius}
-                fill={fill}
-                stroke={stroke}
-                strokeWidth={sw}
-              />
-              <text
-                x={p.x} y={p.y - nodeRadius * 0.2}
-                textAnchor="middle" dominantBaseline="middle"
-                fontSize={labelFontSize} fill={text}
-                style={{ userSelect: 'none', pointerEvents: 'none' }}
-              >
-                {node.id}
-              </text>
-              <text
-                x={p.x} y={p.y + nodeRadius * 0.45}
-                textAnchor="middle" dominantBaseline="middle"
-                fontSize={labelFontSize * 0.65} fill={text}
-                style={{ userSelect: 'none', pointerEvents: 'none' }}
-              >
-                {node.weight}
-              </text>
+              {/* Opaque backing so edges don't show through a dimmed vertex. */}
+              <circle cx={p.x} cy={p.y} r={nodeRadius} fill="var(--bg)" />
+              <g opacity={dimmed ? DIMMED_OPACITY : 1}>
+                <circle
+                  cx={p.x} cy={p.y} r={nodeRadius}
+                  fill={fill}
+                  stroke={stroke}
+                  strokeWidth={sw}
+                />
+                <text
+                  x={p.x} y={p.y - nodeRadius * 0.2}
+                  textAnchor="middle" dominantBaseline="middle"
+                  fontSize={labelFontSize} fill={text}
+                  style={{ userSelect: 'none', pointerEvents: 'none' }}
+                >
+                  {node.id}
+                </text>
+                <text
+                  x={p.x} y={p.y + nodeRadius * 0.45}
+                  textAnchor="middle" dominantBaseline="middle"
+                  fontSize={labelFontSize * 0.65} fill={text}
+                  style={{ userSelect: 'none', pointerEvents: 'none' }}
+                >
+                  {node.weight}
+                </text>
+              </g>
             </g>
           );
         })}

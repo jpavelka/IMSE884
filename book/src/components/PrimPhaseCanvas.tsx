@@ -14,6 +14,8 @@ interface Props {
   wrongEdge: { edgeId: string; animKey: number } | null;
   toast: { msg: string; key: number } | null;
   onEdgeClick: (edge: UEdge) => void;
+  /** If given, vertices are clickable. */
+  onNodeClick?: (id: string) => void;
   width: number;
   height: number;
   nodeRadius: number;
@@ -21,10 +23,13 @@ interface Props {
   edgeWeightFontSize: number;
 }
 
+const FADED = 0.2;
+
 export function PrimPhaseCanvas({
   nodes, posMap, edgeGeom,
   U, T, phase,
   wrongEdge, toast, onEdgeClick,
+  onNodeClick,
   width, height, nodeRadius,
   labelFontSize, edgeWeightFontSize,
 }: Props) {
@@ -43,6 +48,13 @@ export function PrimPhaseCanvas({
     }
     if (inT) return { stroke: '#2563eb', sw: 3.5, opacity: 1, clickable: false };
     return { stroke: 'currentColor', sw: 1.5, opacity: 1, clickable: true };
+  }
+
+  // Edges that don't join U to V\\U can't be selected. Tree edges are never faded.
+  function isFaded(edge: UEdge) {
+    const k = edgeKey(edge.u, edge.v);
+    if (phase === 'select-root' || T.has(k) || wrongEdge?.edgeId === k) return false;
+    return U.has(edge.u) === U.has(edge.v);
   }
 
   function nodeVisual(id: string) {
@@ -99,7 +111,7 @@ export function PrimPhaseCanvas({
             <g
               key={isWrong ? `wrong-${wrongEdge!.animKey}-${k}` : k}
               onClick={() => onEdgeClick(edge)}
-              style={{ cursor: vis.clickable ? 'pointer' : 'default', opacity: vis.opacity }}
+              style={{ cursor: vis.clickable ? 'pointer' : 'default', opacity: isFaded(edge) ? FADED : vis.opacity }}
               className={isWrong ? 'prim-shake' : undefined}
               filter={inT && phase === 'done' ? `url(#${glowId})` : undefined}
             >
@@ -117,7 +129,11 @@ export function PrimPhaseCanvas({
           const pos = posMap.get(node.id)!;
           const vis = nodeVisual(node.id);
           return (
-            <g key={node.id}>
+            <g
+              key={node.id}
+              onClick={onNodeClick && (() => onNodeClick(node.id))}
+              style={{ cursor: onNodeClick ? 'pointer' : 'default' }}
+            >
               <circle cx={pos.x} cy={pos.y} r={nodeRadius}
                 fill={vis.fill} stroke={vis.stroke} strokeWidth={vis.sw} />
               <text x={pos.x} y={pos.y}
@@ -141,6 +157,7 @@ export function PrimPhaseCanvas({
               <rect x={lx - lw / 2} y={ly - lh / 2} width={lw} height={lh} fill="var(--bg)" />
               <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle"
                 fontSize={edgeWeightFontSize} fill={vis.stroke}
+                opacity={isFaded(edge) ? FADED : 1}
                 style={{ userSelect: 'none' }}>
                 {edge.weight}
               </text>

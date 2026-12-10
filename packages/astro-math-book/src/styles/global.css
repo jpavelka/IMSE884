@@ -780,9 +780,64 @@ body {
   font-size: 0.9em;
 }
 
+/* ── Loading spinner while the page scrolls into place (see BookLayout) ──
+   Only the main column waits; the sidebars show as soon as they are parsed. */
+
+@media screen {
+  :root { --seeking-center: 50%; }
+
+  /* Opacity, not display or visibility: the text still has to lay out so the
+     page can scroll, and nothing inside can opt back into showing. */
+  html.is-seeking .content {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html.is-seeking::before,
+  html.is-seeking::after {
+    position: fixed;
+    z-index: 10; /* under the mobile menu and search */
+    color: var(--text-muted);
+  }
+
+  html.is-seeking::before {
+    content: 'Loading…';
+    top: calc(50% + 2rem);
+    left: var(--seeking-center);
+    transform: translateX(-50%);
+    font-family: system-ui, sans-serif;
+  }
+
+  html.is-seeking::after {
+    content: '';
+    top: calc(50% - 1.25rem);
+    left: calc(var(--seeking-center) - 1.25rem);
+    width: 2.5rem;
+    height: 2.5rem;
+    box-sizing: border-box;
+    border: 3px solid var(--border);
+    border-top-color: var(--link);
+    border-radius: 50%;
+    animation: seeking-spin 0.8s linear infinite;
+  }
+}
+
+/* Middle of the space between the sidebars (breakpoints as below) */
+@media screen and (min-width: 641px) {
+  :root { --seeking-center: calc(50% + var(--sidebar-width) / 2); }
+}
+@media screen and (min-width: 1101px) {
+  :root { --seeking-center: calc(50% + (var(--sidebar-width) - var(--toc-width)) / 2); }
+}
+
+@keyframes seeking-spin {
+  to { transform: rotate(360deg); }
+}
+
 /* ── TOC sidebar ── */
 
 .toc-sidebar {
+  order: 1; /* precedes .content in the HTML, displays after it */
   width: var(--toc-width);
   flex-shrink: 0;
   padding: 2rem 1rem;
