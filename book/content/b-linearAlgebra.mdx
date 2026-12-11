@@ -248,6 +248,22 @@ There are certain elementary operations one can perform on a system of linear eq
   \end{bmatrix}
   $$
 
+<Revisit reason="New definition of linear independence. Decide where it belongs and what text goes around it.">
+
+<Definition id="def:linearIndependence" title="Linear Independence">
+Vectors $v^1, \ldots, v^k \in \R^n$ are **linearly independent** if the only scalars $c_1, \ldots, c_k$ satisfying
+
+$$
+c_1 v^1 + c_2 v^2 + \cdots + c_k v^k = \zeros
+$$
+
+are $c_1 = c_2 = \cdots = c_k = 0$. Otherwise, they are **linearly dependent**.
+</Definition>
+
+We also call a collection of linear constraints linearly independent when their coefficient vectors, i.e. the corresponding rows of the constraint matrix, are linearly independent.
+
+</Revisit>
+
 {/*
   
 ### Rank and inverse
@@ -293,7 +309,7 @@ We call the matrix $$A\inv$$ the **inverse** of $$A$$. Singular matrices do not 
 **Needed by chapter 5**
 
 - Transpose.
-- Linear independence and rank, for <Ref id="lem:vertexTight"/> and <Ref id="def:matroidBasis"/>.
+- Rank (linear independence is <Ref id="def:linearIndependence"/>), for <Ref id="lem:vertexTight"/> and <Ref id="def:matroidBasis"/>.
 - If the rank of a matrix with $n$ columns is below $n$, some $d \neq 0$ is orthogonal to every row; if it equals $n$, a consistent system has only one solution. Used to prove <Ref id="lem:vertexTight"/> and <Ref id="thm:optimalVertex"/>.
 - Determinants: cofactor expansion, zero columns and dependent rows give determinant zero, the effect of transposing and of negating a row. Used for <Ref id="def:totallyUnimodular" useTitle textTransform="lowercase"/> matrices, <Ref id="thm:directedTU"/> and <Ref id="lem:tuOperations"/>.
 - Inverses: an integer matrix with determinant $\pm 1$ has an integer inverse (via the adjugate), for <Ref id="thm:hoffmanKruskal"/>.

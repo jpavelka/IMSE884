@@ -402,7 +402,7 @@ environments: [{ name: 'Listing', kind: 'float' }]
 
 When `for` is provided, the proof block is labeled "Proof of Theorem 2.3" and a backlink from the theorem to the proof is generated automatically.
 
-Add the `sketch` prop for informal, non-rigorous arguments. The label becomes "Proof Sketch" (or "Proof Sketch of Theorem 2.3" with `for`):
+Add the `sketch` prop for informal, non-rigorous arguments. The label becomes "Proof Sketch" (or "Proof Sketch of Theorem 2.3" with `for`), and the block ends with a small italic "Details left to the reader." instead of the □ marker:
 
 ```mdx
 <Proof sketch>
@@ -637,7 +637,7 @@ Section numbers are assigned sequentially per chapter in document order, using a
 
 ## Annotated align blocks
 
-`<AnnotatedAlign>` renders a multi-line aligned equation block (like `align*`) where each line can carry an optional annotation. Annotations are numbered in the same sequence as `<Footnote>`. On screen each number is a pill-shaped button next to its line that toggles the annotation open underneath; any number can be open at once. In print and PDF output they appear as ordinary footnotes.
+`<AnnotatedAlign>` renders a multi-line aligned equation block (like `align*`) where each line can carry an optional annotation. Annotations are numbered in the same sequence as `<Footnote>`. On screen each number is a pill-shaped button next to its line. Hovering it with a mouse shows the annotation underneath until the pointer leaves; clicking (or tapping) pins the annotation open until the button is clicked again. Any number can be pinned open at once. In print and PDF output they appear as ordinary footnotes.
 
 ```mdx
 import { AnnotatedAlign } from 'astro-math-book/components';

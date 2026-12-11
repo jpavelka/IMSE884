@@ -49,7 +49,13 @@ polyhedral combinatorics (cutting planes to fully define convex hull of comb opt
 ## Problem-specific cuts {/* sec:strongInequalities */}
 
 - Strength: dominance, faces and facets.
-- Knapsack: cover inequalities and lifting.
+  - Dominance: $\pi x \leq \pi_0$ dominates $\mu x \leq \mu_0$ if it implies it over $P$, e.g. a nonnegative scaling of the second plus slack. The easy, intuitive notion of "stronger".
+  - Dominance is only a partial order and many inequalities are incomparable, so we want a notion of "can't be improved".
+  - Definitions: dimension (via affine independence, <Ref id="sec:linearAlgebra"/>), face (the set where a valid inequality, <Ref id="sec:validInequalities"/>, is tight), facet (a face of dimension $\dim P - 1$), facet-defining inequality. Picture: in $\R^2$ facets are edges, in $\R^3$ the flat sides, reusing <Ref id="fig:polytopeExample2d"/> and <Ref id="fig:polytopeExample3d"/>.
+  - Vertices are the 0-dimensional faces. Callback: <Ref id="lem:vertexTight"/>.
+  - Why facets matter: every inequality in a minimal description of a full-dimensional polyhedron is facet-defining, so none can be dropped. Facet-defining cuts are the target for the rest of the section.
+  - Full-dimensional versus not: IP polytopes with equality constraints are not, so keep the general definition and mention full-dimensional only in passing.
+- Knapsack: cover inequalities and lifting (lifting as a way to push an inequality toward a facet).
   - Running instance (<Ref id="tab:knapsackExampleTable"/>, $b=7$): minimal covers are $\{1,3\}$, $\{3,4\}$ and $\{1,2,4\}$. The LP bound is 36.2; adding $x_1+x_2+x_4\leq 2$ lowers it to 35.17, and adding all three cover inequalities gives 34.67 (optimum 34).
 - Independent set: clique and odd-cycle inequalities.
 - TSP: subtour elimination as cuts generated on demand, with min cut as the separation routine.

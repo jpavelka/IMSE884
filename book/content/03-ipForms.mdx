@@ -290,7 +290,7 @@ What about the $150x_a \leq 4000y_a$ constraint? If $y_a=1$ (i.e. we are allowed
 
 So it looks like <Ref id="eq:juiceIPFixedCharge"/> properly encodes that fixed charge logic! This type of logical constraint is really only possible by using integer-value (in particular, binary-value) variables in your formulations, and is the key to what makes <Ref id="prob:ip"/> so powerful. As you'll see in the following sections, it's exactly these kinds of "logical" constraint tricks that let us encode <Ref id="prob:combOpt"/>s as <Ref id="prob:ip"/>s.
 
-## Equivalent forms
+## Equivalent forms {/* sec:equivalentForms */}
 
 Looking at the definitions for <Ref id="prob:lp"/> and <Ref id="prob:ip"/>, you may initially think the form is overly limiting. Even accepting the linearity restrictions, the definitions require maximizing a function, and less-than-or-equal-to constraints. What if I want to minimize? Or add equality constraints? Do I need to use something else?
 

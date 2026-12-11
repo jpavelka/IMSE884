@@ -27,7 +27,8 @@ function renderSeg(src: string, continuation = false): string {
 }
 
 // Runs inline after the footnote bodies; no React hydration needed. Each body is
-// copied into the panel under its row, which the row's number button toggles.
+// copied into the panel under its row. Hovering the row's number button previews
+// the panel; clicking pins it open until clicked again.
 const toggleScript = `(function(){
   var b=document.currentScript.previousElementSibling;
   while(b&&!b.classList.contains('annot-align-block')) b=b.previousElementSibling;
@@ -38,10 +39,23 @@ const toggleScript = `(function(){
     var body=document.querySelector('[data-fn-body="'+n+'"]');
     if(!panel||!body) return;
     panel.innerHTML=body.innerHTML;
-    btn.addEventListener('click',function(){
-      var open=btn.classList.toggle('annot-align-btn--open');
+    var pinned=false,hovered=false;
+    function update(){
+      var open=pinned||hovered;
+      btn.classList.toggle('annot-align-btn--open',open);
       panel.hidden=!open;
       btn.setAttribute('aria-expanded',String(open));
+    }
+    // Mouse only: a tap also fires pointerenter, and should just pin or unpin.
+    btn.addEventListener('pointerenter',function(e){
+      if(e.pointerType==='mouse'){hovered=true;update();}
+    });
+    btn.addEventListener('pointerleave',function(){hovered=false;update();});
+    btn.addEventListener('click',function(){
+      pinned=!pinned;
+      // Unpinning hides the panel even though the pointer is still on the button.
+      if(!pinned) hovered=false;
+      update();
     });
   });
 })();`;

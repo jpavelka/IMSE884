@@ -44,6 +44,14 @@
   margin-top: 0.25em;
 }
 
+/* A sketch is not a complete proof, so it gets a note in place of the QED marker */
+.math-env--proof-sketch::after {
+  content: 'Details left to the reader.';
+  font-size: 0.85em;
+  font-style: italic;
+  opacity: 0.65;
+}
+
 /* ── Labeled equations ── */
 
 .equation-block {

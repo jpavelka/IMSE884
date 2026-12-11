@@ -1,91 +1,99 @@
 ---
 title: "When Optimization is Easy"
 chapter: 5
-chapterId: easyOpt
+chapterId: sec:easyOpt
 draft: true
 ---
 
-import { Theorem, Definition, Lemma, Ref, Figure, PrintExtra, Cite, Problem, ProblemInstance, ProblemQuestion, Algorithm, AlgoInput, AlgoOutput, AlgoStep, AlgoFor, AlgoIf, AlgoReturn, PolytopeViz2d, PolytopeViz3d } from '@/components';
+import { Theorem, Definition, Lemma, Proof, Ref, Figure, PrintExtra, PrintFallback, Cite, Problem, ProblemInstance, ProblemQuestion, Algorithm, AlgoInput, AlgoOutput, AlgoStep, AlgoFor, AlgoIf, AlgoReturn, Footnote, FootnoteBody, Revisit } from '@/components';
+import { Halfspace2d, Halfspace3d } from '@/components/HalfspaceFigures';
+import { Polytope2d, Polytope3d, ObjectiveSweep, PolyhedronRay, ConvexCombination, VerticesAndRays } from '@/components/PolytopeFigures';
 
-{/*
-Outline. Definitions and results are stated in full; everything else is notes to write from.
-The previous draft is in local/05-easyCombOpt.mdx.
-
-Keep the ids on headings and environments: other chapters and the appendix link to many of them.
-
-Items marked "Optional" can be cut without breaking the main line of the chapter.
-*/}
-
-Outline (Wolsey chapter 3 for total unimodularity, network flows and greedy).
-
-**The thread:** which structures let us find a _provably optimal_ solution in polynomial time?
-
-- Callback: <Ref id="sec:optIsHard"/>. Most of our problems are hard, but <Ref id="prob:shortestPath"/> and <Ref id="prob:mst"/> were not. Was that luck?
-- Preview of the argument:
-  1. Linear programs are easy.
-  2. Some integer programs are secretly linear programs.
-  3. Network flows are the main example.
-  4. Matroids explain a different kind of easy, where greedy works.
-- Why bother, given that the rest of the course is about hard problems: everything here is a tool for those (bounds, relaxations, subroutines).
+At the end of <Ref id="sec:complexityIntro"/>, we sorted our problems into two bins: the "easy" ones in $\P$ and the "hard" $\NP$-complete ones (summary in <Ref id="tab:problemClassification" />). We're going to focus on the easy one in this chapter. We've already shown purpose-built algorithms for a few of them (<Ref id="algo:dijkstra"/> for <Ref id="prob:shortestPath"/>, <Ref id="algo:prim"/> for <Ref id="prob:mst"/>). The point of this chapter is to go beyond one-offs and build some theory around what can make an optimization problem easy.
 
 ## Linear programming {/* sec:lp */}
 
-- Callback: <Ref id="prob:lp"/> and <Ref id="def:lpRelaxation"/> from <Ref id="sec:ipForms"/>.
-- Assume the reader has seen LP before. The goal is to collect what we need, not to teach an LP course.
-- The welcome chapter sends readers here for LP background, so keep it readable on its own.
+We'll start with <Ref id="prob:lp"/>, which we defined back in <Ref id="sec:ipDefs" />. Linear programming is incredibly important in its own right, indeed you may have already taken a course in it specifically. I'm assuming that you've seen some linear programming before, so we won't be building the full theory here. This will be more of a refresher, taking special care to highlight the notions that will be important for the rest of the course.
 
 ### Polyhedra {/* sec:polyhedra */}
 
-- Motivate: each constraint cuts space in half, and the feasible region is what survives all the cuts.
+Linear programming is built off of polyhedra. In this section we will collect the main structural results we require for the class. We won't be fully rigorous - interested readers can look at <Cite id="schrijver1998theory"/> for a more thorough treatment.
 
 <Definition id="def:halfspace" title="Halfspace">
 A set $\{x \in \R^n : ax \leq \beta\}$ for a nonzero vector $a \in \R^n$ and scalar $\beta \in \R$.
 </Definition>
 
+For a vector $a\in\R^n$ and constant $\beta \in\R$, the equation $ax=\beta$ defines a hyperplane. Turn that equation into an inequality $ax\leq\beta$ and you get the entire "volume" on one side of the hyperplane. It's called a halfspace because in a sense it cuts $\R^n$ in half. For $n=2$ the hyperplane is a line. <Ref id="fig:halfspace2d" /> gives an example, with $a=[1,2]$ and $\beta=4$. The dark blue line satisfies $x_1+2x_2=4$ while the blue shaded area underneath is the halfspace $x_1+2x_2\leq4$. Geometrically, you can see the vector $a$ itself points in a direction perpendicular to the line it creates, and points away from the halfspace.
+
+<Figure id="fig:halfspace2d" caption={<>The halfspace $x_1 + 2x_2 \leq 4$ in $\R^2$. The vector $a = [1, 2]$ is perpendicular to the line it defines and points away from the halfspace.</>}>
+  <Halfspace2d />
+</Figure>
+
+In three dimensions it works the same way, except now the hyperplane is a 2-dimensional plane, and halfspace fills a 3-dimensional area. <Ref id="fig:halfspace3d" /> gives an example.
+
+<Figure id="fig:halfspace3d" caption={<>The halfspace $x_1 + 2x_2 + 2x_3 \leq 10$ in $\R^3$, drawn inside the cube $[0, 4]^3$. The darker face is part of the plane $x_1 + 2x_2 + 2x_3 = 10$, and $a = (1, 2, 2)$ is perpendicular to it. The halfspace itself extends forever.</>}>
+  <PrintExtra interactiveNote />
+  <Halfspace3d client:load />
+</Figure>
+
+So every <Ref id="prob:lp" /> constraint defines a halfspace. Then the feasible region, points where all the constraints are satisfied, is the intersection of all these halfspaces. Such an object is called a _polyhedron_.
+
 <Definition id="def:polyhedron" title="Polyhedron">
 The intersection of finitely many halfspaces, i.e. a set $\{x \in \R^n : Ax \leq b\}$ with $A \in \R^{m \times n}$ and $b \in \R^m$.
 </Definition>
+
+In many cases, the feasible region will be bounded, confined is such a way that it doesn't stretch off to infinity in any direction. In these cases, we may call our polyhedron a _polytope_.
 
 <Definition id="def:polytope" title="Polytope">
 A bounded <Ref id="def:polyhedron" useTitle textTransform="lowercase"/>.
 </Definition>
 
-- Running example: the 2D polytope below. Reuse it for vertices, the objective sweep and duality.
+You can look to <Ref id="fig:polytopeExample2d" /> for an example polytope for $n=2$. It consists of four halfspaces: $x_1+x_2\leq5$, $2x_1+4x_2\leq 15$, and the nonnegativity constraints $x_1\geq 0$, $x_2\geq 0$. The polytope is the blue-shaded region, every $x\in\R^2$ that is in each halfspace (or, in the context of <Ref id="prob:lp" />, solutions that satisfy all four inequalities).
 
-<Figure id="fig:polytopeExample2d" caption="The polytope in $\R^2$ given by $x_1 + x_2 \leq 4$, $2x_1 + x_2 \leq 6$, $x_1, x_2 \geq 0$.">
-  <PrintExtra interactiveNote />
-  <PolytopeViz2d
-    client:load
-    constraints={["x_1 + x_2 <= 4", "2x_1 + x_2 <= 6", "x_1 >= 0", "x_2 >= 0"]}
-  />
+<Figure id="fig:polytopeExample2d" caption={<>The polytope in $\R^2$ given by $x_1 + x_2 \leq 5$, $2x_1 + 4x_2 \leq 15$ and $x_1, x_2 \geq 0$.</>}>
+  <Polytope2d />
 </Figure>
 
-<Figure id="fig:polytopeExample3d" caption="The polytope in $\R^3$ given by $x_1 + 2x_2 + x_3 \leq 4$, $x_1, x_2, x_3 \geq 0$.">
+A furter example (this time in $\R^3$) is given in <Ref id="fig:polytopeExample3d" />.
+
+<Figure id="fig:polytopeExample3d" caption={<>The polytope in $\R^3$ given by $x_1 + x_3 \leq 5$, $2x_2 + x_3 \leq 8$, $x_1 + 3x_3 \leq 9$, $x_1 + 2x_2 + 2x_3 \leq 10$ and $x_1, x_2, x_3 \geq 0$.</>}>
   <PrintExtra interactiveNote />
-  <PolytopeViz3d
-    client:load
-    constraints={["x_1 + 2x_2 + x_3 <= 4", "x_1 >= 0", "x_2 >= 0", "x_3 >= 0"]}
-  />
+  <Polytope3d client:load />
 </Figure>
 
-#### Corners
+The "corners" of polyhedra<Footnote/> serve an important role in <Ref id="prob:lp" />. An important definition and characterization lie ahead.
 
-<Definition id="def:lpVertex" title="Vertex">
+<FootnoteBody>
+Yes, the plurarl of _polyhedron_ is _polyhedra_.
+</FootnoteBody>
+
+<Definition id="def:lpVertex" title="Vertex" alt="Extreme Point">
 A point $x^* \in P$ is a **vertex** (or **extreme point**) of a polyhedron $P$ if there are no distinct $y, z \in P$ and $\lambda \in (0,1)$ with $x^* = \lambda y + (1-\lambda) z$.
 </Definition>
 
+That $\lambda y + (1-\lambda) z$ term is the algebraci equivalent of saying "somthing lying between $y$ and $z$." Then a vertex<Footnote/> of a polyhedron is any point that does not sit between any two other points.
+
+<FootnoteBody>
+Unfortunately we have a vocabulary clash with the "vertex" name we learned in graph theory. It will generally be clear from contex which one we mean.
+</FootnoteBody>
+
+Take a look back at <Ref id="fig:polytopeExample2d" /> and <Ref id="fig:polytopeExample3d" />. You may notice that for <Ref id="fig:polytopeExample2d" />, which is in $\R^2$, all the extreme points lay at the intersection of two constraints. And for <Ref id="fig:polytopeExample3d" /> in $\R^3$, all the extreme points are at the intersection of _three_ constraints. This is a pattern that continues to hold.
+
 <Lemma id="lem:vertexTight" title="Vertices and Tight Constraints">
-Let $P$ be a polyhedron in $\R^n$. A point $x^* \in P$ is a vertex if and only if the constraints that are tight at $x^*$ include $n$ linearly independent ones.
+Let $P$ be a polyhedron in $\R^n$. A point $x^* \in P$ is a vertex if and only if $n$ <Ref id="def:linearIndependence" altLabel="linearly independent"/> constraints are <Ref id="def:tightConstraint" textTransform='lowercase'/> at $x^*$.
 </Lemma>
 
-- Callback: <Ref id="def:tightConstraint"/>.
-- Two readings of "corner": geometric (the definition) and algebraic (the lemma).
-- Proof sketch: if the tight rows have rank below $n$, there is a direction $d \neq 0$ orthogonal to all of them, so we can move both ways along $d$. Conversely, $n$ independent equations have only one solution, so $x^*$ cannot be inside a segment.
-- Consequence: finitely many vertices, at most $\binom{m}{n}$ for $m$ constraints.
-- The lemma is what makes <Ref id="thm:hoffmanKruskal"/> go through cleanly.
-- Sets up: basic solutions and the simplex tableau, used in <Ref id="sec:lpBranchAndBound"/> and <Ref id="sec:generalCuts"/>. Decide whether those live here or in <Ref id="sec:linearAlgebra"/>.
+<Proof sketch>
+For $x^*\in P$, let $A^* x \leq b^*$ be the system of constraints tight at $x^*$, so that $A^*x^*=b^*$.
 
-#### Two descriptions of one set
+($\Leftarrow$) Suppose $A^*$ has rank $n$ and $x^* = \lambda y + (1-\lambda) z$ with $y, z \in P$ and $\lambda \in (0,1)$. For $x^*$ to be a vertex, $y$ and $z$ cannot be distinct (i.e. $x=y=z$). In each tight row, $y$ and $z$ are at most the right-hand side, while their weighted average equals it. So both are tight there too: $A^* y = A^* z = b^*$. This system has only one solution, so $y = z = x^*$.
+
+($\Rightarrow$) By contrapositive. If $A^*$ has rank less than $n$, there is a $d \neq 0$ with $A^* d = 0$. Moving from $x^*$ along $\pm d$ keeps the tight constraints tight, and a small enough step does not violate the others, which have slack. So $x^* \pm \varepsilon d \in P$ for some $\varepsilon > 0$, and $x^*$ is the midpoint of these two points.
+</Proof>
+
+As a consquence, we know that a polyhedron can have only finitely many vertices (at most $\binom{m}{n}$, for a problem with $m$ constraints).
+
+Given a collection of points in $\R^n$, the _convex hull_ is something like the "interior" of the set.
 
 <Definition id="def:convexHull" title="Convex Hull">
 The set of all convex combinations of the points $v^1, \ldots, v^k \in \R^n$:
@@ -95,17 +103,57 @@ $$
 $$
 </Definition>
 
+Colloquially, you can imagine taking a collection of points and wrapping them all together with shrink wrap. The convex hull is the shrink wrap and everything inside. Thinking back to <Ref id="fig:polytopeExample3d" />, the polyhedron is exactly the convex hull of its vertices. As it turns out, that is a feature of all polytopes.
+
+<Theorem id="thm:minkowskiWeylBounded">
+A set $P \subseteq \R^n$ is a polytope if and only if it is the convex hull of finitely many points. In particular, a polytope is the convex hull of its vertices.
+</Theorem>
+
+<Proof sketch>
+($\Rightarrow$) Let $P = \{x : Ax \leq b\}$ be a polytope with vertices $v^1, \ldots, v^k$, of which there are finitely many. Any convex combination of points in $P$ satisfies $Ax \leq b$, so $\conv(v^1, \ldots, v^k) \subseteq P$.
+
+Now, take any $x \in P$ and let $A^* x \leq b^*$ be the constraints tight at $x$. If $A^*$ has rank $n$, then $x$ is a vertex by <Ref id="lem:vertexTight"/>. Otherwise there is a $d \neq 0$ with $A^* d = 0$. Move from $x$ in the direction $d$ as far as possible while staying in $P$, and do the same in the direction $-d$. Since $P$ is bounded, we have to stop in both directions, say at points $y$ and $z$. At each of these a new constraint has become tight, one that is not a linear combination of the rows of $A^*$, so the rank has gone up. By induction (on $n$ minus the rank), $y$ and $z$ are convex combinations of vertices, and therefore so is $x$, which lies between them.
+
+($\Leftarrow$) Let $Q = \conv(v^1, \ldots, v^k)$. It is clearly bounded, so we need to show it is a polyhedron. Consider
+
+$$
+Q'=\left\{ (x, \lambda) \in \R^{n+k} : x = \sum_{i=1}^k \lambda_i v^i,\ \sum_{i=1}^k \lambda_i = 1,\ \lambda \geq 0 \right\},
+$$
+
+which is a polyhedron in $x$ and $\lambda$ (each equation can be written as two inequalities as discussed in <Ref id="sec:equivalentForms" />). A well-known result, which we will not prove here, is that the projection of a polyhedron is again a polyhedron. $Q$ is just the projection of $Q'$ onto the $x$ variables.
+</Proof>
+
+<Ref id="fig:convexCombination" /> shows how <Ref id="thm:minkowskiWeylBounded" /> applies to our sample polytope from <Ref id="fig:polytopeExample2d" />. Click anywhere inside the polytope, and the figure will show the you convex combination of the vertices that produce it.
+
+<Figure id="fig:convexCombination" caption={<>Every point of the polytope of <Ref id="fig:polytopeExample2d"/> is a convex combination of its vertices. Click or drag inside it to pick a point $x$; the larger a vertex is drawn, the more weight it gets. The combination is generally not unique; the one shown uses at most three vertices.</>}>
+  <PrintExtra interactiveNote />
+  <ConvexCombination client:load />
+</Figure>
+
+The above is only for polytopes, which is what we'll be dealing with for most of the rest of the course. But with a few more definitions we can prove something similar for all polyhedra.
+
+<Definition id="def:lpRay" title="Ray">
+A vector $r \neq 0$ is a **ray** of a nonempty polyhedron $P$ if $x + tr \in P$ for every $x \in P$ and $t \geq 0$.
+</Definition>
+
+<Figure id="fig:ray" caption="The unbounded polyhedron $P = \{x : -x_1 + x_2 \leq 2,\ x_1 - 2x_2 \leq 2,\ x_1 + x_2 \geq 2\}$ and one of its rays $r = (3, 2)$. Drag $x$ around $P$ and use the slider to change $t$: the point $x + tr$ never leaves $P$.">
+  <PrintExtra interactiveNote />
+  <PolyhedronRay client:load />
+</Figure>
+
+All unbounded polyhedra have at least one ray.
+
+Above, we defined the <Ref id="def:convexHull" textTransform='lowercase'/> as a way to combine a polyhedron's vertices with convex combinations. We'll define a similar notion for nonnegative linear combinations of <Ref id="def:lpRay" altLabel='rays'/>.
+
 <Definition id="def:cone" title="Cone">
-The set of all non-negative combinations of the vectors $r^1, \ldots, r^\ell \in \R^n$:
+For some set of vectors $r^1, \ldots, r^\ell \in \R^n$, the set of all non-negative combinations of the vectors is called a **cone**:
 
 $$
 \cone(r^1, \ldots, r^\ell) = \left\{ \sum_{j=1}^{\ell} \mu_j r^j : \mu_j \geq 0 \right\}
 $$
 </Definition>
 
-<Definition id="def:lpRay" title="Ray">
-A vector $r \neq 0$ is a **ray** of a nonempty polyhedron $P$ if $x + tr \in P$ for every $x \in P$ and $t \geq 0$.
-</Definition>
+The main result of this section is an extension of <Ref id="thm:minkowskiWeylBounded" /> for any (in particular, unbounded) polyhedron. We state it now without proof.
 
 <Theorem id="thm:minkowskiWeyl" title="Minkowski–Weyl Theorem">
 A set $P \subseteq \R^n$ is a polyhedron if and only if there are finitely many points $v^i$ and vectors $r^j$ with
@@ -113,42 +161,57 @@ A set $P \subseteq \R^n$ is a polyhedron if and only if there are finitely many 
 $$
 P = \{x + y : x \in \conv(v^1, \ldots, v^k),\ y \in \cone(r^1, \ldots, r^\ell)\}.
 $$
-
-In particular, a polytope is the convex hull of its vertices.
 </Theorem>
 
-- State without proof.
-- Message: halfspaces describe from the outside, points and rays from the inside. Algorithms want the first, combinatorial problems hand us the second.
-- Show on the running example: vertices $(0,0)$, $(3,0)$, $(2,2)$, $(0,4)$ and no rays.
-- Careful: "vertices plus edge directions" only works for polyhedra that have a vertex.
-- Sets up: the convex hull of integer points in <Ref id="sec:formulationStrength"/>; points and rays again in <Ref id="sec:columnGeneration"/> and <Ref id="sec:benders"/>.
-- If those later chapters only treat the bounded case, cones and rays can be cut, leaving the polytope statement.
+We sometimes state this result as "polyhedra are _finitely generated_," meaning a finite number of vertices and rays suffice to define any polyhedron. Similar to <Ref id="fig:convexCombination" />, <Ref id="fig:verticesAndRays" /> shows how this works for a sample polyhedron.
 
-### Algorithms for LP {/* sec:lpAlgorithms */}
-
-- Intuition first: sweep the objective across the region; the last point touched is a corner.
-
-<Figure id="fig:objectiveSweep" caption={<>The polytope of <Ref id="fig:polytopeExample2d"/> with an objective $cx$. Edit the coefficients and drag the slider to sweep the level line $cx = v$; the shaded region has objective value at most $v$. The ringed point is an optimal vertex.</>}>
+<Figure id="fig:verticesAndRays" caption={<>The polyhedron of <Ref id="fig:ray"/> is generated by the vertices $v^1 = (0, 2)$ and $v^2 = (2, 0)$ and the rays $r^1 = (1, 1)$ and $r^2 = (2, 1)$. Click or drag inside it to pick a point $x$. The path starts at a convex combination of the vertices, then adds nonnegative multiples of the rays. The combination is generally not unique.</>}>
   <PrintExtra interactiveNote />
-  <PolytopeViz2d
-    client:load
-    constraints={["x_1 + x_2 <= 4", "2x_1 + x_2 <= 6", "x_1 >= 0", "x_2 >= 0"]}
-    objective="x_1 + 2x_2"
-  />
+  <VerticesAndRays client:load />
 </Figure>
+
+### LP algorithms {/* sec:lpAlgorithms */}
+
+So we know how <Ref id="prob:lp" />s are structured, how do we solve them? As a first step, let's try a quick exercise to help us understand where optimal <Ref id="prob:lp" /> solutions live. In <Ref id="fig:objectiveSweep" /> we have the polyhedron from <Ref id="fig:polytopeExample2d" />, plus a place to define an objective coefficients $c$. Then, for different possible objective values $z$, we plot the line $cx=z$. Anywhere the line intersects with the feasible region is a feasible solution with objective value $z$.
+
+By default the plot starts with $c=[2,1]$ $z=0$. Now, observe what happens as you increase the objective. The line moves "up" the plot, finding solutions with increasing objective values, until the point where moving any further will leave the polytope completely. At that point, you have found the point(s) in the polytope that maximize the objective $cx$, i.e. you have found the optimal solution(s)!
+
+For the default setting, the point $(0,5)$ obtains the maximum value $z=10$. Try changing the objective value coefficients in a way that moves the optimal solution to some other point, or such that there are multiple optimal solutions.
+
+<Figure id="fig:objectiveSweep" caption={<>The polytope of <Ref id="fig:polytopeExample2d"/> with an objective $cx$. Use the arrows to change the objective coefficients, and drag the slider to sweep the level line $cx = v$; the orange region has objective value at most $v$. When $v$ reaches the maximum of $cx$ over the polytope, the maximizing points are marked.</>}>
+  <PrintFallback interactiveNote />
+  <ObjectiveSweep client:load />
+</Figure>
+
+The more you play with this figure, the more you may notice a pattern. There is always an optimal solution at a vertex. Not _every_ optimal solution is a vertex, since sometimes the entire line between two vertices is optimal. But there is always a vertex among the optimal solutions. This happens to be true no matter what polyhedron you consider.
 
 <Theorem id="thm:optimalVertex" title="Optimality at a Vertex">
 If a <Ref id="prob:lp"/> is <Ref id="def:feasibleProblem" altLabel="feasible"/> and <Ref id="def:boundedProblem" altLabel="bounded"/>, then some vertex of its feasible region is an optimal solution.
 </Theorem>
 
-- Proof sketch (extremal choice, which <Ref id="sec:proofs"/> plans to point to):
-  - Take for granted that an optimal solution exists. Pick one, $x^*$, with as many tight constraints as possible.
-  - If it is not a vertex, there is a direction $d \neq 0$ that keeps every tight constraint tight (<Ref id="lem:vertexTight"/>).
-  - Optimality in both directions gives $cd = 0$.
-  - Non-negativity stops us from moving forever in at least one of $\pm d$. Move until a new constraint becomes tight: same objective, more tight constraints. Contradiction.
-- With the lemma in hand this is much shorter than the previous version.
-- Naive algorithm: enumerate vertices. Callback: combinatorial explosion, <Ref id="sec:ipFormulationSizes"/>.
-- Simplex: walk between adjacent vertices without making the objective worse. Fast in practice; exponential worst case <Cite id="kleeMinty1972"/>. No pivoting rule is known to be polynomial.
+<Revisit>
+<Proof sketch>
+Write the feasible region as $P = \{x : Ax \leq b\}$ (with the nonnegativity constraints counted among the rows of $A$). We take for granted that a feasible, bounded <Ref id="prob:lp"/> has an optimal solution. Among all optimal solutions, pick one, $x^*$, whose tight constraints have the largest possible rank. We claim $x^*$ is a vertex.
+
+Let $A^* x \leq b^*$ be the constraints tight at $x^*$. If $A^*$ has rank $n$, then $x^*$ is a vertex by <Ref id="lem:vertexTight"/>, and we are done. Otherwise there is a $d \neq 0$ with $A^* d = 0$. As in the proof of <Ref id="lem:vertexTight"/>, $x^* \pm \varepsilon d \in P$ for small enough $\varepsilon > 0$. Both points are feasible and $x^*$ is optimal, so $c(x^* + \varepsilon d) \leq cx^*$ and $c(x^* - \varepsilon d) \leq cx^*$, which together force $cd = 0$. Moving along $\pm d$ does not change the objective value.
+
+Now $d$ and $-d$ cannot both be nonnegative, so after possibly swapping them, $d$ has a negative entry. Walk from $x^*$ in direction $d$. Because of that negative entry, $x^* + td$ must leave $P$ for large $t$, so there is a largest $t^* > 0$ with $x^* + t^* d \in P$. The point $x' = x^* + t^* d$ has the same objective value as $x^*$, so it is also optimal. At $x'$, every constraint in $A^*$ is still tight, and at least one more constraint $a_i x \leq b_i$ has become tight. That row has $a_i d \neq 0$ (it was slack at $x^*$ and tight at $x'$), while every row of $A^*$ has a zero product with $d$, so $a_i$ is not a linear combination of the rows of $A^*$. The rank of the tight constraints has gone up, contradicting the choice of $x^*$.
+</Proof>
+</Revisit>
+
+This is great news! Nontrivial polyhedra genrally have infinitely may points. The above lets us know that we need only consider the vertices. But how many vertices might a polyhedron have? <Ref id="lem:vertexTight" /> implies $\binom{m}{n}$ where $m$ is the total number of constraints defining the system. It's not hard to find cases where this will blow up on us. Even the simple case of the 0-1 hypercube $P=\{x\in\R^n: 0\leq x_i\leq1, i\in\{1,\dots,n\}\}$ has $2^n$ vertices. So the naive "check every vertex" algorithm has exponential runtime.
+
+But we _can_ be smarter about it. If you've studied <Ref id="prob:lp" /> before you surely know the Simplex algorithm. Simplex takes steps between neighboring vertices in a way successively increases objective values. Once you're done, you're at the optimal solution.
+
+This algorithm works quite well in practice, but there is a problem theoretically. So far, no one has devised a version of the Simplex algorithm that guarantees polynomial runtimes. In fact, for nearly every common implementation, examples have been found that require Simples to perform exponentially many pivots (steps that walk from one vertex to the next)<Footnote/>.
+
+<FootnoteBody>
+The most famous example: <Cite id="kleeMinty1972"/>.
+</FootnoteBody>
+
+<Revisit>
+Something about the claimed result the Hirsh conjecture
+</Revisit>
 
 <Theorem id="thm:lpPolyTime" title="LP is Solvable in Polynomial Time">
 There is a polynomial-time algorithm for <Ref id="prob:lp"/> with rational data.
@@ -164,7 +227,7 @@ There is a polynomial-time algorithm for <Ref id="prob:lp"/> with rational data.
 ### LP duality {/* sec:lpDuality */}
 
 - Motivate: how good an upper bound can we read off the constraints?
-- Do it on the running example with objective $x_1 + 2x_2$: twice the first constraint gives $2x_1 + 2x_2 \leq 8$, so the objective is at most $8$, attained at $(0,4)$.
+- Do it on the running example with objective $10x_1 + 12x_2$: $8$ times the first constraint plus the second gives $10x_1 + 12x_2 \leq 55$, attained at $(5/2, 5/2)$.
 
 <Definition id="def:lpDual" title="LP Dual">
 The **dual** of $\max\{cx : Ax \leq b,\ x \geq 0\}$ is $\min\{yb : yA \geq c,\ y \geq 0\}$.

@@ -39,7 +39,7 @@ export function Proof({ for: forId, sketch, children }: Props) {
   }
 
   return (
-    <div className="math-env math-env--proof" id={forId ? `proof-of-${forId}` : undefined}>
+    <div className={`math-env math-env--proof${sketch ? ' math-env--proof-sketch' : ''}`} id={forId ? `proof-of-${forId}` : undefined}>
       <div className="math-env-label">{label}</div>
       <div className="math-env-body">{children}</div>
     </div>
