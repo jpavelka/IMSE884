@@ -10,7 +10,7 @@ import { useTouchActivation } from './useTouchActivation';
 
 // ─── 2D: x_1 + x_2 <= 5, 2x_1 + 4x_2 <= 15, x >= 0 ───────────────────────────
 
-const VERTICES: Vec2[] = [[0, 0], [5, 0], [5 / 2, 5 / 2], [0, 15 / 4]];
+export const VERTICES: Vec2[] = [[0, 0], [5, 0], [5 / 2, 5 / 2], [0, 15 / 4]];
 
 /** The region of the plane a picture shows, and its size in pixels per unit */
 function frame(unit: number, xMin: number, xMax: number, yMin: number, yMax: number) {
@@ -25,12 +25,12 @@ function frame(unit: number, xMin: number, xMax: number, yMin: number, yMax: num
   };
 }
 
-const STATIC_FRAME = frame(62, -0.8, 8.3, -0.8, 5.8);
+export const STATIC_FRAME = frame(62, -0.8, 8.3, -0.8, 5.8);
 
 type PlotProps = SVGProps<SVGSVGElement> & { view: ReturnType<typeof frame> };
 
 /** The axes, constraint lines and polytope, with anything extra drawn on top. */
-function Plot({ view, children, style, ...rest }: PlotProps) {
+export function Plot({ view, children, style, ...rest }: PlotProps) {
   const { p, toPoints, text, width, height, xMin, xMax, yMin, yMax } = view;
   // The two constraint lines, run out to the edges of the picture
   const lines = [
@@ -72,7 +72,7 @@ function Plot({ view, children, style, ...rest }: PlotProps) {
   );
 }
 
-const PLOT_LABEL = 'The polytope bounded by the lines x1 + x2 = 5 and 2 x1 + 4 x2 = 15 and the two axes.';
+export const PLOT_LABEL = 'The polytope bounded by the lines x1 + x2 = 5 and 2 x1 + 4 x2 = 15 and the two axes.';
 
 export function Polytope2d() {
   return <Plot view={STATIC_FRAME} role="img" aria-label={PLOT_LABEL} />;
@@ -80,7 +80,7 @@ export function Polytope2d() {
 
 // ─── 2D with an objective ─────────────────────────────────────────────────────
 
-const value = (c: Vec2, [x, y]: Vec2) => c[0] * x + c[1] * y;
+export const value = (c: Vec2, [x, y]: Vec2) => c[0] * x + c[1] * y;
 
 /** The part of a polygon satisfying c·x <= v. */
 function below(polygon: Vec2[], c: Vec2, v: number): Vec2[] {
@@ -669,7 +669,7 @@ export function VerticesAndRays() {
 // ─── 3D: x_1 + x_3 <= 5, 2x_2 + x_3 <= 8, x_1 + 3x_3 <= 9, x_1 + 2x_2 + 2x_3 <= 10, x >= 0 ───
 
 /** The constraints a·x <= beta, so each a is the outward normal of a face */
-const CONSTRAINTS: [a: Vec3, beta: number][] = [
+export const CONSTRAINTS: [a: Vec3, beta: number][] = [
   [[-1, 0, 0], 0],
   [[0, -1, 0], 0],
   [[0, 0, -1], 0],
@@ -688,7 +688,7 @@ const minus = (u: Vec3, v: Vec3) => u.map((x, i) => x - v[i]) as Vec3;
 const cross = ([a, b, c]: Vec3, [d, e, f]: Vec3): Vec3 => [b * f - c * e, c * d - a * f, a * e - b * d];
 
 /** Each face: the corners where its constraint is tight, in order around it */
-const FACES = CONSTRAINTS.map(([normal, beta]) => {
+export const FACES = CONSTRAINTS.map(([normal, beta]) => {
   const corners = CORNERS.filter(v => Math.abs(dot(normal, v) - beta) < 1e-9);
   const centre = [0, 1, 2].map(i => corners.reduce((sum, v) => sum + v[i], 0) / corners.length) as Vec3;
   const e1 = minus(corners[0], centre);
@@ -701,7 +701,7 @@ const FACES = CONSTRAINTS.map(([normal, beta]) => {
 });
 
 /** How far the polytope reaches along each axis */
-const EXTENT = [0, 1, 2].map(i => Math.max(...CORNERS.map(v => v[i]))) as Vec3;
+export const EXTENT = [0, 1, 2].map(i => Math.max(...CORNERS.map(v => v[i]))) as Vec3;
 
 export function Polytope3d() {
   return (
@@ -737,5 +737,182 @@ export function Polytope3d() {
         );
       }}
     </Orbit>
+  );
+}
+
+// ─── The simplex method on the 3D polytope ────────────────────────────────────
+//
+// Standard form adds a slack s_i = b_i - a_i·x to each of the four slanted constraints. A
+// vertex is a basic feasible solution: three of the seven variables (x_1, x_2, x_3, s_1..s_4)
+// are zero (the nonbasic ones) and the other four (the basis) are determined by them.
+
+const SLANTED = CONSTRAINTS.slice(3);
+const VAR_NAMES = ['x₁', 'x₂', 'x₃', 's₁', 's₂', 's₃', 's₄'];
+const SIMPLEX_OBJECTIVE: Vec3 = [2, 1, 3];
+
+/** The vertices visited by the simplex method for max 2x₁ + x₂ + 3x₃, with the pivot that leaves each one */
+const SIMPLEX_PATH: { at: Vec3; basis: number[]; entering?: number; leaving?: number }[] = [
+  { at: [0, 0, 0], basis: [3, 4, 5, 6], entering: 2, leaving: 5 },
+  { at: [0, 0, 3], basis: [3, 4, 2, 6], entering: 0, leaving: 3 },
+  { at: [3, 0, 2], basis: [0, 4, 2, 6], entering: 1, leaving: 6 },
+  { at: [3, 3 / 2, 2], basis: [0, 4, 2, 1] },
+];
+
+
+function fraction(x: number): string {
+  if (Number.isInteger(x)) return String(x);
+  for (const d of [2, 3, 4]) if (Number.isInteger(x * d)) return `${x * d}/${d}`;
+  return x.toFixed(2);
+}
+
+const entries = (values: number[]) => `(${values.map(fraction).join(', ')})`;
+
+
+// Exact rational arithmetic, so the tableaux print as fractions
+type Q = [n: number, d: number];
+const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+const q = (n: number, d = 1): Q => { const g = gcd(n, d) * Math.sign(d); return [n / g, d / g]; };
+const qsub = ([a, b]: Q, [c, d]: Q) => q(a * d - c * b, b * d);
+const qmulQ = ([a, b]: Q, [c, d]: Q) => q(a * c, b * d);
+const qdiv = ([a, b]: Q, [c, d]: Q) => q(a * d, b * c);
+const qText = ([n, d]: Q) => (d === 1 ? String(n) : `${n}/${d}`).replace('-', '−');
+
+/** Rows of [x₁ x₂ x₃ s₁ s₂ s₃ s₄ | rhs]; the last row is the objective row [−c 0 | value] */
+type Tableau = Q[][];
+
+const TABLEAUX: Tableau[] = (() => {
+  const rows: Tableau = SLANTED.map(([a, beta], i) => [
+    ...a.map(x => q(x)), ...[0, 1, 2, 3].map(j => q(+(i === j))), q(beta),
+  ]);
+  rows.push([...SIMPLEX_OBJECTIVE.map(c => q(-c)), ...[0, 0, 0, 0].map(() => q(0)), q(0)]);
+  const all = [rows];
+  SIMPLEX_PATH.slice(0, -1).forEach(({ basis, entering, leaving }) => {
+    const prev = all[all.length - 1];
+    const r = basis.indexOf(leaving!);
+    const pivotRow = prev[r].map(x => qdiv(x, prev[r][entering!]));
+    all.push(prev.map((row, i) => (i === r ? pivotRow : row.map((x, j) => qsub(x, qmulQ(row[entering!], pivotRow[j]))))));
+  });
+  return all;
+})();
+
+export function SimplexPath() {
+  const [step, setStep] = useState(0);
+  const current = SIMPLEX_PATH[step];
+  const last = step === SIMPLEX_PATH.length - 1;
+  const objective = dot(SIMPLEX_OBJECTIVE, current.at);
+  const tableau = TABLEAUX[step];
+
+  return (
+    <div>
+      <Orbit
+        centre={EXTENT.map(x => x / 2) as Vec3}
+        zoom={46}
+        label="The polytope with the path the simplex method takes along its edges. Drag to rotate."
+      >
+        {({ toViewer, project }) => {
+          const toPoints = (polygon: Vec3[]) => polygon.map(project).join(' ');
+          const [front, back] = [true, false].map(side => FACES.filter(f => (dot(f.normal, toViewer) > 0) === side));
+          const spot = (v: Vec3) => project(v);
+          return (
+            <>
+              {EXTENT.map((length, i) => {
+                const at = (t: number) => project([0, 1, 2].map(j => (j === i ? t : 0)) as Vec3);
+                return (
+                  <g key={i}>
+                    <Arrow from={at(length)} to={at(length + 1.3)} color="currentColor" width={1} />
+                    <text x={at(length + 1.75)[0]} y={at(length + 1.75)[1] + 5} textAnchor="middle" fill="currentColor"><V name="x" sub={i + 1} /></text>
+                  </g>
+                );
+              })}
+
+              {back.map((f, i) => (
+                <polygon key={i} points={toPoints(f.corners)} fill="none" stroke={ACCENT} strokeDasharray="4 4" />
+              ))}
+              {front.map((f, i) => (
+                <polygon key={i} points={toPoints(f.corners)} fill={ACCENT} fillOpacity={0.22} stroke={ACCENT} strokeWidth={2} strokeLinejoin="round" />
+              ))}
+
+              {/* The edges walked so far */}
+              {SIMPLEX_PATH.slice(1, step + 1).map(({ at }, i) => (
+                <Arrow key={i} from={spot(SIMPLEX_PATH[i].at)} to={spot(at)} color={NORMAL} width={3.5} />
+              ))}
+              {/* A short arrow from the current vertex in the direction of the next one */}
+              {step < SIMPLEX_PATH.length - 1 && (() => {
+                const [from, next] = [current.at, SIMPLEX_PATH[step + 1].at];
+                const tip = from.map((x, i) => x + 0.55 * (next[i] - x)) as Vec3;
+                return (
+                  <g opacity={0.55}>
+                    <Arrow from={spot(from)} to={spot(tip)} color={NORMAL} width={3} />
+                  </g>
+                );
+              })()}
+              {/* Only the vertices visited so far */}
+              {SIMPLEX_PATH.slice(0, step + 1).map(({ at }, i) => (
+                <circle key={i} cx={spot(at)[0]} cy={spot(at)[1]} r={i === step ? 8 : 4} fill={NORMAL} />
+              ))}
+            </>
+          );
+        }}
+      </Orbit>
+
+      <div className="polytope-viz-objective" style={{ fontFamily: 'KaTeX_Main, serif', fontSize: '1.05rem' }}>
+        <div style={{ color: NORMAL }}>
+          Maximize 2<i>x</i><sub>1</sub> + <i>x</i><sub>2</sub> + 3<i>x</i><sub>3</sub>
+        </div>
+        <div className="polytope-viz-controls" style={{ justifyContent: 'center' }}>
+          <button type="button" className="polytope-viz-reset" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button>
+          <span>Step {step} of {SIMPLEX_PATH.length - 1}</span>
+          <button type="button" className="polytope-viz-reset" disabled={last} onClick={() => setStep(step + 1)}>Pivot</button>
+        </div>
+        <div style={{ fontSize: '0.9rem' }}>
+          Vertex {entries(current.at)}, objective value {fraction(objective)}
+        </div>
+        <table style={{ borderCollapse: 'collapse', textAlign: 'center', margin: '0.25rem 0', fontSize: '0.95rem' }}>
+          <thead>
+            <tr>
+              <th />
+              {VAR_NAMES.map((name, j) => (
+                <th key={j} style={{ padding: '0 0.45rem', fontWeight: 400, color: j === current.entering ? NORMAL : 'inherit' }}>{name}</th>
+              ))}
+              <th style={{ padding: '0 0.45rem', fontWeight: 400, borderLeft: '1px solid var(--border)' }}>RHS</th>
+              <th style={{ padding: '0 0.45rem', fontWeight: 400, color: 'var(--text-muted)' }}>{last ? '' : 'ratio'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tableau.map((row, i) => {
+              const isObjective = i === tableau.length - 1;
+              const ratio = !isObjective && !last && row[current.entering!][0] > 0 ? qdiv(row[7], row[current.entering!]) : null;
+              const leavingRow = !isObjective && !last && current.basis[i] === current.leaving;
+              return (
+                <tr key={i} style={{ borderTop: isObjective ? '2px solid var(--border)' : undefined, background: leavingRow ? 'rgba(232, 89, 12, 0.10)' : undefined }}>
+                  <th style={{ padding: '0 0.45rem', fontWeight: 400, textAlign: 'right' }}>{isObjective ? <i>z</i> : VAR_NAMES[current.basis[i]]}</th>
+                  {row.slice(0, 7).map((x, j) => (
+                    <td
+                      key={j}
+                      style={{
+                        padding: '0.05rem 0.45rem',
+                        background: j === current.entering && !last ? 'rgba(232, 89, 12, 0.10)' : undefined,
+                        outline: leavingRow && j === current.entering ? `2px solid ${NORMAL}` : undefined,
+                        fontWeight: leavingRow && j === current.entering ? 700 : 400,
+                        boxShadow: j === current.basis[i] && !isObjective ? `inset 0 0 0 1.5px ${ACCENT}` : undefined,
+                      }}
+                    >
+                      {qText(x)}
+                    </td>
+                  ))}
+                  <td style={{ padding: '0.05rem 0.45rem', borderLeft: '1px solid var(--border)' }}>{qText(row[7])}</td>
+                  <td style={{ padding: '0.05rem 0.45rem', color: 'var(--text-muted)' }}>{ratio ? qText(ratio) : ''}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <div style={{ fontSize: '0.9rem', minHeight: '1.4em', color: 'var(--text-muted)' }}>
+          {last
+            ? 'No nonbasic variable improves the objective: this vertex is optimal.'
+            : <>Next: <b>{VAR_NAMES[current.entering!]}</b> enters the basis, <b>{VAR_NAMES[current.leaving!]}</b> leaves.</>}
+        </div>
+      </div>
+    </div>
   );
 }

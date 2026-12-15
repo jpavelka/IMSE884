@@ -7,7 +7,9 @@ draft: true
 
 import { Theorem, Definition, Lemma, Proof, Ref, Figure, PrintExtra, PrintFallback, Cite, Problem, ProblemInstance, ProblemQuestion, Algorithm, AlgoInput, AlgoOutput, AlgoStep, AlgoFor, AlgoIf, AlgoReturn, Footnote, FootnoteBody, Revisit } from '@/components';
 import { Halfspace2d, Halfspace3d } from '@/components/HalfspaceFigures';
-import { Polytope2d, Polytope3d, ObjectiveSweep, PolyhedronRay, ConvexCombination, VerticesAndRays } from '@/components/PolytopeFigures';
+import { InteriorPath3d, LogPlot } from '@/components/LpMethodFigures';
+import { OptimalVertexProof } from '@/components/OptimalVertexFigure';
+import { Polytope2d, Polytope3d, SimplexPath, ObjectiveSweep, PolyhedronRay, ConvexCombination, VerticesAndRays } from '@/components/PolytopeFigures';
 
 At the end of <Ref id="sec:complexityIntro"/>, we sorted our problems into two bins: the "easy" ones in $\P$ and the "hard" $\NP$-complete ones (summary in <Ref id="tab:problemClassification" />). We're going to focus on the easy one in this chapter. We've already shown purpose-built algorithms for a few of them (<Ref id="algo:dijkstra"/> for <Ref id="prob:shortestPath"/>, <Ref id="algo:prim"/> for <Ref id="prob:mst"/>). The point of this chapter is to go beyond one-offs and build some theory around what can make an optimization problem easy.
 
@@ -170,60 +172,6 @@ We sometimes state this result as "polyhedra are _finitely generated_," meaning 
   <VerticesAndRays client:load />
 </Figure>
 
-### LP algorithms {/* sec:lpAlgorithms */}
-
-So we know how <Ref id="prob:lp" />s are structured, how do we solve them? As a first step, let's try a quick exercise to help us understand where optimal <Ref id="prob:lp" /> solutions live. In <Ref id="fig:objectiveSweep" /> we have the polyhedron from <Ref id="fig:polytopeExample2d" />, plus a place to define an objective coefficients $c$. Then, for different possible objective values $z$, we plot the line $cx=z$. Anywhere the line intersects with the feasible region is a feasible solution with objective value $z$.
-
-By default the plot starts with $c=[2,1]$ $z=0$. Now, observe what happens as you increase the objective. The line moves "up" the plot, finding solutions with increasing objective values, until the point where moving any further will leave the polytope completely. At that point, you have found the point(s) in the polytope that maximize the objective $cx$, i.e. you have found the optimal solution(s)!
-
-For the default setting, the point $(0,5)$ obtains the maximum value $z=10$. Try changing the objective value coefficients in a way that moves the optimal solution to some other point, or such that there are multiple optimal solutions.
-
-<Figure id="fig:objectiveSweep" caption={<>The polytope of <Ref id="fig:polytopeExample2d"/> with an objective $cx$. Use the arrows to change the objective coefficients, and drag the slider to sweep the level line $cx = v$; the orange region has objective value at most $v$. When $v$ reaches the maximum of $cx$ over the polytope, the maximizing points are marked.</>}>
-  <PrintFallback interactiveNote />
-  <ObjectiveSweep client:load />
-</Figure>
-
-The more you play with this figure, the more you may notice a pattern. There is always an optimal solution at a vertex. Not _every_ optimal solution is a vertex, since sometimes the entire line between two vertices is optimal. But there is always a vertex among the optimal solutions. This happens to be true no matter what polyhedron you consider.
-
-<Theorem id="thm:optimalVertex" title="Optimality at a Vertex">
-If a <Ref id="prob:lp"/> is <Ref id="def:feasibleProblem" altLabel="feasible"/> and <Ref id="def:boundedProblem" altLabel="bounded"/>, then some vertex of its feasible region is an optimal solution.
-</Theorem>
-
-<Revisit>
-<Proof sketch>
-Write the feasible region as $P = \{x : Ax \leq b\}$ (with the nonnegativity constraints counted among the rows of $A$). We take for granted that a feasible, bounded <Ref id="prob:lp"/> has an optimal solution. Among all optimal solutions, pick one, $x^*$, whose tight constraints have the largest possible rank. We claim $x^*$ is a vertex.
-
-Let $A^* x \leq b^*$ be the constraints tight at $x^*$. If $A^*$ has rank $n$, then $x^*$ is a vertex by <Ref id="lem:vertexTight"/>, and we are done. Otherwise there is a $d \neq 0$ with $A^* d = 0$. As in the proof of <Ref id="lem:vertexTight"/>, $x^* \pm \varepsilon d \in P$ for small enough $\varepsilon > 0$. Both points are feasible and $x^*$ is optimal, so $c(x^* + \varepsilon d) \leq cx^*$ and $c(x^* - \varepsilon d) \leq cx^*$, which together force $cd = 0$. Moving along $\pm d$ does not change the objective value.
-
-Now $d$ and $-d$ cannot both be nonnegative, so after possibly swapping them, $d$ has a negative entry. Walk from $x^*$ in direction $d$. Because of that negative entry, $x^* + td$ must leave $P$ for large $t$, so there is a largest $t^* > 0$ with $x^* + t^* d \in P$. The point $x' = x^* + t^* d$ has the same objective value as $x^*$, so it is also optimal. At $x'$, every constraint in $A^*$ is still tight, and at least one more constraint $a_i x \leq b_i$ has become tight. That row has $a_i d \neq 0$ (it was slack at $x^*$ and tight at $x'$), while every row of $A^*$ has a zero product with $d$, so $a_i$ is not a linear combination of the rows of $A^*$. The rank of the tight constraints has gone up, contradicting the choice of $x^*$.
-</Proof>
-</Revisit>
-
-This is great news! Nontrivial polyhedra genrally have infinitely may points. The above lets us know that we need only consider the vertices. But how many vertices might a polyhedron have? <Ref id="lem:vertexTight" /> implies $\binom{m}{n}$ where $m$ is the total number of constraints defining the system. It's not hard to find cases where this will blow up on us. Even the simple case of the 0-1 hypercube $P=\{x\in\R^n: 0\leq x_i\leq1, i\in\{1,\dots,n\}\}$ has $2^n$ vertices. So the naive "check every vertex" algorithm has exponential runtime.
-
-But we _can_ be smarter about it. If you've studied <Ref id="prob:lp" /> before you surely know the Simplex algorithm. Simplex takes steps between neighboring vertices in a way successively increases objective values. Once you're done, you're at the optimal solution.
-
-This algorithm works quite well in practice, but there is a problem theoretically. So far, no one has devised a version of the Simplex algorithm that guarantees polynomial runtimes. In fact, for nearly every common implementation, examples have been found that require Simples to perform exponentially many pivots (steps that walk from one vertex to the next)<Footnote/>.
-
-<FootnoteBody>
-The most famous example: <Cite id="kleeMinty1972"/>.
-</FootnoteBody>
-
-<Revisit>
-Something about the claimed result the Hirsh conjecture
-</Revisit>
-
-<Theorem id="thm:lpPolyTime" title="LP is Solvable in Polynomial Time">
-There is a polynomial-time algorithm for <Ref id="prob:lp"/> with rational data.
-</Theorem>
-
-- Callbacks: <Ref id="sec:inputLength"/>, <Ref id="sec:polyTime"/>, and the decision version belonging to <Ref id="def:classP"/>.
-- Ellipsoid method <Cite id="khachiyan1979"/>: settles the theory, slow in practice.
-- Interior-point methods <Cite id="karmarkar1984"/>: polynomial and practical.
-- **The takeaway of the section:** if a problem can be efficiently rewritten as an LP, it is easy. The rest of the chapter hunts for such problems.
-- Sets up: dual simplex for reoptimizing nodes in <Ref id="sec:lpBranchAndBound"/>.
-- Sets up: the ellipsoid method only needs a _separation oracle_, even with exponentially many constraints <Cite id="grotschelLovaszSchrijver1981"/>. <Ref id="sec:polCombo"/> relies on this "from chapter 5", so mention it here. Callback: the subtour constraints <Ref id="eq:subtourElim"/>.
-
 ### LP duality {/* sec:lpDuality */}
 
 - Motivate: how good an upper bound can we read off the constraints?
@@ -268,7 +216,121 @@ Exactly one of the following systems has a solution:
 - Sets up: dual bounds in <Ref id="sec:relaxationBounds"/>, <Ref id="sec:lagrangian"/>.
 - Sets up: min-max theorems below (König, max-flow min-cut) are strong duality plus integrality.
 
-## Integrality for free {/* sec:integralPolyhedra */}
+### LP algorithms {/* sec:lpAlgorithms */}
+
+So we know how <Ref id="prob:lp" />s are structured, how do we solve them? As a first step, let's try a quick exercise to help us understand where optimal <Ref id="prob:lp" /> solutions live. In <Ref id="fig:objectiveSweep" /> we have the polyhedron from <Ref id="fig:polytopeExample2d" />, plus a place to define an objective coefficients $c$. Then, for different possible objective values $z$, we plot the line $cx=z$. Anywhere the line intersects with the feasible region is a feasible solution with objective value $z$.
+
+By default the plot starts with $c=[2,1]$ $z=0$. Now, observe what happens as you increase the objective. The line moves "up" the plot, finding solutions with increasing objective values, until the point where moving any further will leave the polytope completely. At that point, you have found the point(s) in the polytope that maximize the objective $cx$, i.e. you have found the optimal solution(s)!
+
+For the default setting, the point $(0,5)$ obtains the maximum value $z=10$. Try changing the objective value coefficients in a way that moves the optimal solution to some other point, or such that there are multiple optimal solutions.
+
+<Figure id="fig:objectiveSweep" caption={<>The polytope of <Ref id="fig:polytopeExample2d"/> with an objective $cx$. Use the arrows to change the objective coefficients, and drag the slider to sweep the level line $cx = v$; the orange region has objective value at most $v$. When $v$ reaches the maximum of $cx$ over the polytope, the maximizing points are marked.</>}>
+  <PrintFallback interactiveNote />
+  <ObjectiveSweep client:load />
+</Figure>
+
+The more you play with this figure, the more you may notice a pattern. There is always an optimal solution at a vertex. Not _every_ optimal solution is a vertex, since sometimes the entire line between two vertices is optimal. But there is always a vertex among the optimal solutions. Importantly, this isn't just a feature of the example polyhedron.
+
+<Theorem id="thm:optimalVertex" title="Optimality at a Vertex">
+If a <Ref id="prob:lp"/> is <Ref id="def:feasibleProblem" altLabel="feasible"/> and <Ref id="def:boundedProblem" altLabel="bounded"/>, then some vertex of its feasible region is an optimal solution.
+</Theorem>
+
+<Revisit>
+<Proof sketch>
+Write the feasible region as $P = \{x : Ax \leq b\}$ (with the nonnegativity constraints counted among the rows of $A$). We take for granted that a feasible, bounded <Ref id="prob:lp"/> has an optimal solution. Among all optimal solutions, pick one, $x^*$, whose tight constraints have the largest possible rank. We claim $x^*$ is a vertex.
+
+Let $A^* x \leq b^*$ be the constraints tight at $x^*$. If $A^*$ has rank $n$, then $x^*$ is a vertex by <Ref id="lem:vertexTight"/>, and we are done. Otherwise there is a $d \neq 0$ with $A^* d = 0$. As in the proof of <Ref id="lem:vertexTight"/>, $x^* \pm \varepsilon d \in P$ for small enough $\varepsilon > 0$. Both points are feasible and $x^*$ is optimal, so $c(x^* + \varepsilon d) \leq cx^*$ and $c(x^* - \varepsilon d) \leq cx^*$, which together force $cd = 0$. Moving along $\pm d$ does not change the objective value.
+
+Now $d$ and $-d$ cannot both be nonnegative, so after possibly swapping them, $d$ has a negative entry. Walk from $x^*$ in direction $d$. Because of that negative entry, $x^* + td$ must leave $P$ for large $t$<Footnote/>, so there is a largest $t^* > 0$ with $x^* + t^* d \in P$. The point $x' = x^* + t^* d$ has the same objective value as $x^*$, so it is also optimal. At $x'$, every constraint in $A^*$ is still tight, and at least one more constraint $a_i x \leq b_i$ has become tight. That row has $a_i d \neq 0$ (it was slack at $x^*$ and tight at $x'$), while every row of $A^*$ has a zero product with $d$, so $a_i$ is not a linear combination of the rows of $A^*$. The rank of the tight constraints has gone up, contradicting the choice of $x^*$.
+</Proof>
+
+<FootnoteBody>
+Remember, our definition of <Ref id="prob:lp" /> requires $x\geq0$.
+</FootnoteBody>
+
+The main argument of the proof sketch is illustrated in <Ref id="fig:optimalVertexProof" />. If you start at a vertex where the set tight constraints have rank strictly less $n$, there is a direction you can move to stay optimal but keep the objective the same. Follow that direction as far as you can go and you'll 
+
+<Figure id="fig:optimalVertexProof" caption={<>The proof of <Ref id="thm:optimalVertex"/> on the polytope of <Ref id="fig:polytopeExample2d"/>. Use Next to step through the proof, and drag $x^*$ along the set of optimal solutions (in orange) at any time: find a direction $d$ that keeps the tight constraints tight, see that it does not change the objective, and walk along it until a new constraint becomes tight.</>}>
+  <PrintFallback interactiveNote />
+  <OptimalVertexProof client:load />
+</Figure>
+</Revisit>
+
+It is good news for us that there will always be a vertex solution. Nontrivial polyhedra genrally have infinitely may points. The above lets us know that we need only consider the vertices. But how many vertices might a polyhedron have? <Ref id="lem:vertexTight" /> implies $\binom{m}{n}$ where $m$ is the total number of constraints defining the system. This is a finite number (better than infinite!) but it's not hard to find cases where this will blow up on us. Even the simple case of the 0-1 hypercube $P=\{x\in\R^n: 0\leq x_i\leq1, i\in\{1,\dots,n\}\}$ has $2^n$ vertices. So the naive "check every vertex" algorithm has exponential runtime.
+
+#### Simplex algorithm
+
+But we can be smarter about it. If you've studied <Ref id="prob:lp" /> before you surely know the Simplex algorithm. Simplex takes steps between neighboring vertices in a way successively increases objective values. Once you're done, you're at the optimal solution.
+
+We won't redefine the algorithm here, but let's remind ourselves with an example. We'll use the polytope from <Ref id="fig:polytopeExample3d" /> and an objective function of $2x_1+x_2+3x_3$. Simplex wants equality constraints, so each inequality $a x \leq \beta$ gets a _slack variable_ $s \geq 0$ so we can write the constraint as $a x + s = \beta$. For the polytope of <Ref id="fig:polytopeExample3d" /> that gives
+
+$$
+\begin{align*}
+x_1 \phantom{{}+2x_2} + x_3 + s_1 &= 5 \\
+2x_2 + x_3 + s_2 &= 8 \\
+x_1 \phantom{{}+2x_2} + 3x_3 + s_3 &= 9 \\
+x_1 + 2x_2 + 2x_3 + s_4 &= 10
+\end{align*}
+$$
+
+with all seven variables $x_1, x_2, x_3, s_1, \ldots, s_4 \geq 0$. Slack $s_i$ is zero exactly when constraint $i$ is tight, and $x_j = 0$ is exactly the nonnegativity constraint $x_j \geq 0$ being tight. So <Ref id="lem:vertexTight" /> says that a vertex is a point where three of these seven variables are zero. Simplex calls those three the _nonbasic_ variables, and the other four, which are then determined by the equations, the _basis_. A pivot swaps one variable into the basis (the _entering_ variable) and one out (the _leaving_ variable), which moves us along an edge to a neighboring vertex. <Ref id="fig:simplexPath" /> illustrates how Simplex iterates to solve this problem.
+
+<Figure id="fig:simplexPath" caption={<>The Simplex method on the polytope of <Ref id="fig:polytopeExample3d" />, maximizing $2x_1 + x_2 + 3x_3$. Below it is the Simplex tableau at the current vertex. In each row, the 1 in the column of that row's basic variable is boxed in blue. The entering column is shaded, the leaving row is shaded, and the pivot element is outlined. The ratio column is the ratio test that picks the leaving row. Each pivot walks along an edge to a neighboring vertex with a better objective value.</>}>
+  <PrintExtra interactiveNote />
+  <SimplexPath client:load />
+</Figure>
+
+This algorithm works quite well in practice, but there is a problem theoretically. So far, no one has devised a version of the Simplex algorithm that guarantees polynomial runtimes. In fact, for nearly every common implementation, examples have been found that require Simplex to perform exponentially many pivots (steps that walk from one vertex to the next)<Footnote/>. But even given these theoretical shortcomings, the simplex algorithm has been found to usefuly in practice, and is still commonly used in state-of-the-art linear programming solvers.
+
+<FootnoteBody>
+The most famous example: <Cite id="kleeMinty1972"/>. Furthermore, if [recent claimed results](https://github.com/openai/math/blob/main/preprints/Superpolynomial-graph-diameter-of-simple-polytopes-November-24-2026/paper.pdf) hold, it may be that _no_ pivot rule can be guaranteed to finish in a polynomial number of steps (see [here](https://gilkalai.wordpress.com/2026/11/28/the-polynomial-hirsch-conjecture-is-false-and-other-big-news-on-linear-programming/) for more discussion).
+</FootnoteBody>
+
+#### LP in polynomial time
+
+But we know from <Ref id="sec:complexityIntro" /> that <Ref id="prob:lp" /> is polynomial-time solvable. This was first demonstrated by <Cite id="khachiyan1979"/> with an algorithm known as the _ellipsoid method_, though it never proved to be usable in practice. Nevertheless, those results allow us to state the following:
+
+<Theorem id="thm:lpPolyTime" title="LP is Solvable in Polynomial Time">
+There is a polynomial-time algorithm for <Ref id="prob:lp"/> with rational data.
+</Theorem>
+
+Later, <Cite id="karmarkar1984"/> gave birth to a class of algorithms known as _interior-point methods_ which _have_ found use in today's solvers. Where Simplex walks along the boundary of a polyhodron from vertex to vertex, an interior-point method (as the name implies) cuts through the middle, coming successively closer to an optimal point.
+
+How does it work? Let's illustrate a common _log-barrier method_, which is similar to what modern solvers use. The heart of the method is to take the <Ref id="prob:lp" /> instance and replace it with an unconstrained convex optimization problem. In particular, for the <Ref id="prob:lp" /> constraints $a_i x \leq b_i$, let $s_i = b_i - a_i x$ be the slack in constraint $i$. We then maximize the function
+
+$$
+cx + \mu \sum_i \ln s_i .
+$$
+
+What does that do for us? Recall that the log function (see <Ref id="fig:logPlot" /> for reference) goes to $-\infty$ as $x$ goes to zero. So as the slack goes from a positive number down to zero, that $\log(s_i)$ term makes the objective very unattractive. So this selection of objective function prefers points on the inside of the feasible region.
+
+<Figure id="fig:logPlot" caption={<>The natural logarithm $\ln x$. It is $0$ at $x = 1$, negative for $x \lt 1$, and falls without bound as $x \to 0^+$.</>}>
+  <LogPlot />
+</Figure>
+
+We've yet to discuss the $\mu$ term. This starts as a large positive number, making the slack penalty very strong. We then start decreasing it, letting the true objective function take over.
+
+The algorithm: start with a feasible point in the interior of the polyhedron<Footnote/> and a big $\mu$. Shrink $\mu$ a little, then update the point with one Newton step<Footnote/>, which is the solution of a linear system. Repeat. <Ref id="fig:interiorPath" /> illustrates how
+the iterates move from an interior point to an optimal solution.
+
+<FootnoteBody>
+There a common ways of doing this, though we won't discuss them here.
+</FootnoteBody>
+
+<FootnoteBody>
+Newton's method is a general method for solving certain nonlinear optimization problems. If interested, you can learn more about it [here](https://en.wikipedia.org/wiki/Newton%27s_method).
+</FootnoteBody>
+
+<Figure id="fig:interiorPath" caption={<>The central path of the log barrier on the polytope of <Ref id="fig:polytopeExample3d" />, for the objective $2x_1 + x_2 + 3x_3$ of <Ref id="fig:simplexPath" />. Slide $\mu$ downward and the point travels through the interior. The table lists each constraint's slack and the dual estimate $\mu / s_i$. The shaded rows are the ones whose slack is the smaller of the two. Once exactly three are shaded, the button solves them as equalities.</>}>
+  <PrintExtra interactiveNote />
+  <InteriorPath3d client:load />
+</Figure>
+
+There is one catch for us. An interior-point method never lands on a vertex (the $log s_i$ terms wouldn't allow it). It only gets closer to an optimal solution. In many cases, this will be a vertex, and we can easily determine which constraints are tight and recover the vertex. But in other cases, there can be multiple optimal solutions and barrier converges to a non-vertex. In most cases we will prefer to have a verex solution, so this is a problem.
+
+The fix is something called _crossover_, which is built-in to modern linear programming solvers. In theory, these methods can run in polynomial time, saving the polynomial-time solvability of <Ref id="prob:lp" /> even in the case that a vertex solution is required. In practice, the methods most solvers use are not known to be polynomial-time, but usually run quickly nonetheless.
+
+## <Ref id="prob:ip" /> for free {/* sec:integralPolyhedra */}
 
 - This is the pivot of the chapter.
 - Callback: <Ref id="def:relaxation"/> and <Ref id="def:lpRelaxation"/>. The relaxation is easy but its answer is usually fractional.
