@@ -23,7 +23,7 @@ import { findDraftMarker } from './drafts.mjs';
 // A "structural" line is anything that could affect the registry: frontmatter,
 // JSX opening tags, environment attributes, equation labels, section ref comments.
 
-const STRUCTURAL_RE = /\bid=|title=|\balt=|label=|caption=|\{#|\{\/\*/;
+const STRUCTURAL_RE = /\bid=|title=|\balt=|label=|\brefByTitle\b|caption=|\{#|\{\/\*/;
 
 function registryFingerprint(content) {
   const lines = content.split('\n');
@@ -589,6 +589,7 @@ function collectItems(tree, katexMacros, environments = []) {
             type: desc?.type ?? node.name,
             ...(labelAttr ? { label: labelAttr } : {}),
             title: getAttrString(node.attributes, 'title') ?? undefined,
+            ...(getBoolAttr(node.attributes, 'refByTitle') ? { refByTitle: true } : {}),
             ...(altAttr?.length ? { alt: altAttr } : {}),
             contentHTML: nodesToHtml(node.children),
           });
@@ -864,6 +865,7 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
           kind: 'section',
           number,
           ...(item.title ? { title: item.title } : {}),
+          ...(item.refByTitle ? { refByTitle: true } : {}),
           chapter: ch,
           contentHTML: '',
           href: `${base}/${slug}#${item.id}`,
@@ -943,6 +945,7 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
           number: `${ch}.${count}`,
           ...(item.label ? { label: item.label } : {}),
           ...(item.title ? { title: item.title } : {}),
+          ...(item.refByTitle ? { refByTitle: true } : {}),
           ...(item.captionHTML ? { captionHTML: item.captionHTML } : {}),
           ...(item.alt?.length ? { alt: item.alt } : {}),
           chapter: ch,
@@ -995,8 +998,9 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
     else if (useTitle && ref.title) rawLabel = ref.title;
     else if (useEnvNum) rawLabel = `${ref.type} ${ref.number}`;
     else if (ref.type === 'Equation') rawLabel = `(${ref.label ?? ref.number})`;
-    else if (ref.type === 'Definition' && ref.title) rawLabel = ref.title;
-    else rawLabel = ref.label ?? `${ref.type} ${ref.number}`;
+    else rawLabel = ref.label ?? ((ref.type === 'Definition' || ref.refByTitle) && ref.title
+      ? ref.title
+      : `${ref.type} ${ref.number}`);
     if (textTransform) rawLabel = applyRefTransform(rawLabel, textTransform);
     if (ref.draft) return `<span class="ref-link ref-link--draft">${renderRefLabel(rawLabel)}</span>`;
     return `<a href="${esc(ref.href)}" class="ref-link">${renderRefLabel(rawLabel)}</a>`;

@@ -205,6 +205,9 @@ export function remarkEquations({ getRegistryPath } = {}) {
       if (estNode.type === 'JSXElement') {
         const name = estNode.openingElement?.name;
         if (name?.type === 'JSXIdentifier' && name.name === 'Footnote') {
+          if (estNode.children?.some(c => c.type !== 'JSXText' || c.value.trim())) {
+            throw new Error('<Footnote> inside a prop cannot hold its text inline; use a <FootnoteBody> instead');
+          }
           addMarker({ kind: 'estree', openingElement: estNode.openingElement });
           return;
         }
@@ -308,7 +311,8 @@ export function remarkEquations({ getRegistryPath } = {}) {
     for (let i = 0; i < footnoteMarkers.length; i++) {
       const id = getAttrId(footnoteMarkers[i]);
       if (id) fnIdToNumber.set(id, footnoteMarkers[i].number);
-      else unidMarkerNumbers.push(footnoteMarkers[i].number);
+      // An inline footnote brings its own body, so it takes no positional one.
+      else if (!footnoteMarkers[i].node?.children?.length) unidMarkerNumbers.push(footnoteMarkers[i].number);
     }
 
     // Assign numbers to bodies: id-matched first, then positional for un-id'd.
@@ -317,6 +321,31 @@ export function remarkEquations({ getRegistryPath } = {}) {
       const id = getAttrId(node);
       const n = (id && fnIdToNumber.has(id)) ? fnIdToNumber.get(id) : (unidMarkerNumbers[unidBodyIndex++] ?? 0);
       setNumber(node, n);
+    }
+
+    // <Footnote>text</Footnote>: move the text into a <FootnoteBody> at the end of
+    // the file, since a body (a <div>) can't sit inside the marker's paragraph.
+    let hasInlineFootnote = false;
+    for (const { node, number } of footnoteMarkers) {
+      if (!node?.children?.length) continue;
+      hasInlineFootnote = true;
+      tree.children.push({
+        type: 'mdxJsxFlowElement',
+        name: 'FootnoteBody',
+        attributes: [exprAttr('number', number)],
+        children: node.type === 'mdxJsxTextElement'
+          ? [{ type: 'paragraph', children: node.children }]
+          : node.children,
+      });
+      node.children = [];
+    }
+    if (hasInlineFootnote) {
+      const hasImport = tree.children.some(
+        (c) => c.type === 'mdxjsEsm' && c.data?.estree?.body.some(
+          (s) => s.specifiers?.some((sp) => sp.local.name === 'FootnoteBody'),
+        ),
+      );
+      if (!hasImport) tree.children.unshift(makeImportNode('FootnoteBody'));
     }
 
 

@@ -15,7 +15,7 @@ function refLabel(entry) {
   if (entry.kind === 'equation') return `(${entry.label ?? entry.number})`;
   if (entry.kind === 'section')  return `§${entry.number}`;
   if (entry.kind === 'chapter')  return entry.label ?? (typeof entry.number === 'string' ? `Appendix ${entry.number}` : `Chapter ${entry.number}`);
-  return entry.label ?? `${entry.type} ${entry.number}`;
+  return entry.label ?? (entry.refByTitle && entry.title ? entry.title : `${entry.type} ${entry.number}`);
 }
 
 /**
@@ -28,6 +28,8 @@ function headingToText(node, registry) {
     const id = getAttrString(node.attributes, 'id');
     return id ? refLabel(registry[id]) : '';
   }
+  // An inline footnote's text isn't part of the heading.
+  if (node.type === 'mdxJsxTextElement' && node.name === 'Footnote') return '';
   if (!node.children) return node.value ?? '';
   return node.children.map(c => headingToText(c, registry)).join('');
 }

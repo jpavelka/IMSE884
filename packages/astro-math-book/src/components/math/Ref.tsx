@@ -44,7 +44,7 @@ export function Ref({ id, altLabel, useTitle, useEnvNum, short, showChildren, te
     const algoRef = (entry as any).algoLabel ?? `Algorithm ${(entry as any).algoNumber}`;
     label = entry.label ?? (short ? lineRange : `${algoRef}, ${lineRange}`);
   } else {
-    label = entry.label ?? (entry.type === 'Definition' && entry.title
+    label = entry.label ?? ((entry.type === 'Definition' || (entry as any).refByTitle) && entry.title
       ? entry.title
       : `${entry.type} ${entry.number}`);
   }

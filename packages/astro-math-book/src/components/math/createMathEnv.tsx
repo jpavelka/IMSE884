@@ -9,6 +9,8 @@ export interface MathEnvProps {
   title?: string;
   alt?: string;
   label?: string;
+  /** Make `<Ref>`s to this environment show its title. Read at build time by the registry. */
+  refByTitle?: boolean;
   number?: number;
   children: ReactNode;
 }

@@ -48,7 +48,7 @@ export function renderAnnotationText(text: string): string {
         const algoRef = (entry as any).algoLabel ?? `Algorithm ${(entry as any).algoNumber}`;
         linkLabel = entry.label ?? `${algoRef}, line ${entry.number}`;
       } else {
-        linkLabel = entry.label ?? (entry.type === 'Definition' && entry.title
+        linkLabel = entry.label ?? ((entry.type === 'Definition' || (entry as any).refByTitle) && entry.title
           ? entry.title
           : `${entry.type} ${entry.number}`);
       }

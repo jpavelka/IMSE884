@@ -272,7 +272,19 @@ All six environments share the same props:
 | `title` | `string` | Optional title; supports inline math with `$...$` |
 | `alt` | `string` | (`Definition` only) Alternate terms, separated by `\|`; supports `$...$` inline math. See [Glossary](#glossary). |
 | `label` | `string` | Optional custom reference text; replaces `"Theorem 2.3"` in `<Ref>` output |
+| `refByTitle` | `boolean` | Makes `<Ref>`s to this environment show its `title` instead of `"Theorem 2.3"` |
 | `number` | `number` | Injected automatically; can be overridden manually |
+
+With `refByTitle`, every `<Ref>` to the environment uses its title as the link text. A `label`, if set, takes precedence, and `useEnvNum` on a `<Ref>` still forces the `"Type N.M"` form. Without a `title` it has no effect.
+
+```mdx
+<Theorem id="thm:bolzano" title="Bolzano–Weierstrass" refByTitle>
+  Every bounded sequence in $\mathbb{R}$ has a convergent subsequence.
+</Theorem>
+
+By <Ref id="thm:bolzano" />, ...
+{/* renders: "By Bolzano–Weierstrass, ..." */}
+```
 
 When `label` is set, `<Ref id="...">` renders the label as the complete link text instead of the default `"Type N.M"`. The hover tooltip still shows the canonical number and full content, so the reader can always locate the item in the text.
 
@@ -1056,7 +1068,13 @@ Alt terms are also matched in the registry search (⌘K), at the same priority a
 
 ## Footnotes
 
-Footnotes use two paired components: `<Footnote />` marks the location in the text, and `<FootnoteBody>` holds the content. Numbering is assigned automatically in document order by the remark plugin — you never set `number` manually.
+A footnote can be written inline, with its content between the tags:
+
+```mdx
+A feasible, bounded<Footnote>Every variable lies in $[0, 1]$.</Footnote> problem has an optimum.
+```
+
+The marker goes where the tag is; the content is left out of the paragraph. Inline content can use math, `<Ref>`, `<Cite>` and other inline markdown. For longer content (several paragraphs, display math), use two paired components: `<Footnote />` marks the location in the text, and `<FootnoteBody>` holds the content. Both forms can be mixed in one file. A `<Footnote>` inside a component's prop (such as `note={<Footnote />}`) must use the paired form. Numbering is assigned automatically in document order by the remark plugin — you never set `number` manually.
 
 ```mdx
 import { Footnote, FootnoteBody } from 'astro-math-book/components';
@@ -1154,7 +1172,7 @@ npm run pdf && npm run build && cp -r pdfs dist/pdfs
 The combined PDF includes:
 
 - **Table of contents** — inserted at the front, with dot leaders and clickable links to every chapter, section, and subsection. TOC pages are numbered with lowercase Roman numerals (i, ii, …).
-- **Bookmarks** — a PDF outline tree with numbered entries (e.g. "1.2  Sequences and Series") so readers can navigate via the viewer's sidebar.
+- **Bookmarks** — a PDF outline tree with numbered entries (e.g. "1.2  Sequences and Series") so readers can navigate via the viewer's sidebar. Bookmarks, here and in the chapter PDFs, go down to subsections (`###`); level-4 headings and below are left out.
 - **Page numbers** — centred in the bottom margin. TOC pages use Roman numerals; content pages use "1 / N" style.
 - **Resolved internal links** — all `<Ref>` and cross-reference links become internal GoTo destinations. Within-chapter links navigate within the page; cross-chapter links jump to the correct page in the merged document.
 
@@ -1218,6 +1236,7 @@ interface RegistryEntry {
   number: string;      // "2.3"
   label?: string;      // custom label, e.g. "★"
   title?: string;      // environment title
+  refByTitle?: boolean; // <Ref>s show the title
   alt?: string[];      // alternate terms (Definition only); from the |-separated alt prop
   chapter: number | string;
   contentHTML: string; // serialized HTML used in Ref tooltips

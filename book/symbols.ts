@@ -7,12 +7,13 @@ export const symbols: SymbolEntry[] = [
   { latex: '\\in', description: 'set membership: $x\\in S$ means $x$ is an element of set $S$', category: 'Sets & Logic', aliases: ['in', 'element', '∈'] },
   { latex: '\\not\\in', description: 'not a member of the set: $x\\not\\in S$ means $x$ is not an element of set $S$', category: 'Sets & Logic', aliases: ['∉', 'notin', 'not in'] },
   { latex: '\\subseteq', description: 'subset: $S \\subseteq T$ means $S$ is a subset of $T$ (i.e. every element of $S$ is also in $T$)', category: 'Sets & Logic', aliases: ['subseteq', 'subset'] },
-  { latex: '\\cup', description: 'set union: $S \\cup T=\{x: x\\in S\\text{ or } x\\in T\}$, the union of sets $S$ and $T$; $\\bigcup_{i} S_i$ for a collection of sets', category: 'Sets & Logic', aliases: ['cup', 'union'] },
-  { latex: '\\cap', description: 'set intersection: $S \\cup T=\{x: x\\in S\\text{ and } x\\in T\}$, the intersection of sets $S$ and $T$; $\\bigcap_{i} S_i$ for a collection of sets', category: 'Sets & Logic', aliases: ['cap', 'intersection'] },
-  { latex: '\\setminus', description: 'set difference: $S \\setminus T=\{x: x\\in S \\text{ and } x\\not\\in T\}$', category: 'Sets & Logic', aliases: ['setminus', 'difference'] },
+  { latex: '\\cup', description: 'set union: $S \\cup T=\\{x: x\\in S\\text{ or } x\\in T\\}$, the union of sets $S$ and $T$; $\\bigcup_{i} S_i$ for a collection of sets', category: 'Sets & Logic', aliases: ['cup', 'union'] },
+  { latex: '\\cap', description: 'set intersection: $S \\cap T=\\{x: x\\in S\\text{ and } x\\in T\\}$, the intersection of sets $S$ and $T$; $\\bigcap_{i} S_i$ for a collection of sets', category: 'Sets & Logic', aliases: ['cap', 'intersection'] },
+  { latex: '\\setminus', description: 'set difference: $S \\setminus T=\\{x: x\\in S \\text{ and } x\\not\\in T\\}$', category: 'Sets & Logic', aliases: ['setminus', 'difference'] },
   { latex: '|S|', description: 'set cardinality: $|S|$ is the number of elements in set $S$', category: 'Sets & Logic', aliases: ['size', 'cardinality'] },
   { latex: '\\emptyset', description: 'the empty set, containing no elements', category: 'Sets & Logic', aliases: ['empty', 'emptyset'] },
   { latex: '\\forall', description: 'for all; e.g. $x_j \\geq 0\\ \\forall\\ j \\in N$ means every $x_j$ is non-negative', category: 'Sets & Logic', aliases: ['for all'] },
+  { latex: '\\Rightarrow,\\ \\Leftarrow', description: 'implication: $P \\Rightarrow Q$ means if $P$ then $Q$, and $P \\Leftarrow Q$ means if $Q$ then $P$. In a proof of an "if and only if" statement, $(\\Rightarrow)$ and $(\\Leftarrow)$ mark the two directions', category: 'Sets & Logic', aliases: ['->', '=>', '<-', '<=', '⇒', '⇐', 'implies', 'implication', 'rightarrow', 'leftarrow'] },
   { latex: '\\Leftrightarrow', description: 'if and only if (logical equivalence); $P \\Leftrightarrow Q$ means $P$ and $Q$ are logically equivalent', category: 'Sets & Logic', aliases: ['iff', 'if and only if', 'leftrightarrow'] },
   { latex: '\\land', description: 'boolean "and" (conjunction)', category: 'Sets & Logic', aliases: ['and', 'conjunction'] },
   { latex: '\\lor', description: 'boolean "or" (disjunction)', category: 'Sets & Logic', aliases: ['or', 'disjunction'] },
@@ -31,6 +32,8 @@ export const symbols: SymbolEntry[] = [
   { latex: 'S^{m \\times n}', description: 'set of $m \\times n$ matrices with entries from $S$; e.g. $\\Z^{3 \\times 4}$ is the set of integer $3 \\times 4$ matrices', category: 'Vectors & Matrices', aliases: ['matrix'] },
   { latex: '\\zeros', description: 'zero matrix (or vector) with all entries equal to 0; size is clear from context', category: 'Vectors & Matrices', aliases: ['zeros', 'zero matrix', 'zero vector'] },
   { latex: '\\identity', description: 'identity matrix: 1s on the diagonal, 0s elsewhere; size is clear from context', category: 'Vectors & Matrices', aliases: ['identity', 'identity matrix'] },
+
+  { latex: 'A\\T', description: 'transpose of matrix $A$: the $n \\times m$ matrix whose $(i,j)$ entry is $a_{ji}$, where $A$ is $m \\times n$', category: 'Vectors & Matrices', aliases: ['transpose', 'matrix transpose', 't'] },
 
   // ── Complexity ────────────────────────────────────────────────────────────
   { latex: 'L(X)', description: 'the encoding length of a problem instance $X$', category: 'Complexity', aliases: ['length', 'encoding length'] },

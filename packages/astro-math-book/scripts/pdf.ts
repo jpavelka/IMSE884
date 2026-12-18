@@ -83,6 +83,15 @@ function extractOutlineFromDoc(doc: PDFDocument): OutlineEntry[] {
 
 // ─── outline writing ───────────────────────────────────────────────────────
 
+// Bookmarks stop at the third outline level (chapter, section, subsection),
+// like the Contents page; level-4 headings and below are left out.
+const OUTLINE_DEPTH = 3;
+
+function limitDepth(entries: OutlineEntry[], depth = OUTLINE_DEPTH): OutlineEntry[] {
+  if (depth === 0) return [];
+  return entries.map(e => ({ ...e, children: limitDepth(e.children, depth - 1) }));
+}
+
 // ─── link fixing ──────────────────────────────────────────────────────────
 
 interface AnchorDest { pageRef: PDFRef; x: number | null; y: number | null }
@@ -169,6 +178,8 @@ function buildOutline(
   doc: PDFDocument,
   // entries are top-level per chapter; pageOffset shifts all page indices
   chapters: Array<{ entries: OutlineEntry[]; pageOffset: number; chapterNum: string | null }>,
+  // show each chapter's sections without a click (for single-chapter PDFs)
+  { expandChapters = false } = {},
 ) {
   if (chapters.every(c => c.entries.length === 0)) return;
 
@@ -254,7 +265,7 @@ function buildOutline(
       const { first: fc, last: lc } = writeItems(entry.children, chRef, chapterNum);
       dict.First = fc;
       dict.Last = lc;
-      dict.Count = PDFNumber.of(-entry.children.length);
+      dict.Count = PDFNumber.of(expandChapters ? entry.children.length : -entry.children.length);
     } else {
       dict.Count = PDFNumber.of(0);
     }
@@ -1077,7 +1088,7 @@ async function main() {
         const mdxTexts = await mdxHeadingTexts(join(ROOT, 'content', `${ch.slug}.mdx`), macros, registry);
         const h1 = latexToUnicode(expandMacros(ch.title, macros));
         patchEntryTitles(entries, [h1, ...mdxTexts]);
-        chapterOutlines.push({ entries, pageOffset, chapterNum: ch.chapterNum, bookPart: ch.bookPart });
+        chapterOutlines.push({ entries: limitDepth(entries), pageOffset, chapterNum: ch.chapterNum, bookPart: ch.bookPart });
 
         const copied = await merged.copyPages(doc, doc.getPageIndices());
         copied.forEach(pg => merged.addPage(pg));
@@ -1150,9 +1161,11 @@ async function main() {
       // individual chapter PDFs. The merge step needed the originals; the
       // standalone files shouldn't try to open a browser for cross-chapter links.
       console.log('\nFinishing individual chapter PDFs…');
-      for (const ch of generated) {
+      for (const [i, ch] of generated.entries()) {
         const chDoc = await PDFDocument.load(await readFile(ch.pdfPath));
         stripExternalLocalhostLinks(chDoc);
+        // Replace Chrome's bookmarks with numbered ones, as in the combined PDF.
+        buildOutline(chDoc, [{ ...chapterOutlines[i], pageOffset: 0 }], { expandChapters: true });
         if (notice) await addNotice(chDoc, 0, notice);
         await writeFile(ch.pdfPath, await chDoc.save());
       }

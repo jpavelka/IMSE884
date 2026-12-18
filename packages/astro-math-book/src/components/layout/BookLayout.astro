@@ -1057,7 +1057,9 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
 
         const section = document.createElement('section');
         section.className = 'print-footnotes';
-        const heading = document.createElement('h2');
+        // Not an <h2>: that would be numbered as a section and listed in the PDF bookmarks.
+        const heading = document.createElement('div');
+        heading.className = 'print-footnotes-title';
         heading.textContent = 'Footnotes';
         section.appendChild(heading);
 

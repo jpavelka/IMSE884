@@ -5,7 +5,7 @@ chapterId: decomposition
 draft: true
 ---
 
-import { Cite } from '@/components';
+import { Cite, Definition, Lemma, Proof, Revisit } from '@/components';
 
 {/*
 Original notes:
@@ -26,6 +26,39 @@ Some of Column Generation (chp 11) / Bender’s (chp 12) / Lagrangian Duality (c
 - The Lagrangian dual, and solving it by subgradient optimization.
 - Strength compared with the LP relaxation: at least as strong, and equal when the subproblem polyhedron is integral.
 - Example: TSP and the 1-tree bound.
+
+<Revisit reason="Draft of convex functions and subgradients, for Lagrangian relaxation. Stated for a maximum of affine functions, which is what a maximization IP gives.">
+
+### Convex functions and subgradients {/* sec:convexFunctions */}
+
+A function $f : \R^m \to \R$ is **convex** if
+
+$$
+f(\lambda u + (1-\lambda) v) \leq \lambda f(u) + (1-\lambda) f(v)
+$$
+
+for all $u, v \in \R^m$ and $\lambda \in [0,1]$, and **concave** if $-f$ is convex. A convex function need not be differentiable, but it always has subgradients. Here we write the argument $u$ as a row vector, as we do for dual variables.
+
+<Definition id="def:subgradient" title="Subgradient">
+A vector $g \in \R^m$ is a **subgradient** of a convex function $f$ at $u$ if $f(v) \geq f(u) + (v - u)\, g$ for every $v$.
+</Definition>
+
+<Lemma id="lem:maxAffine" title="Maximum of Affine Functions">
+Let $f(u) = \max_{k = 1, \ldots, K} (\alpha_k + u g^k)$. Then $f$ is convex and piecewise linear, and if the maximum at $u$ is attained by $k$, then $g^k$ is a subgradient of $f$ at $u$.
+</Lemma>
+
+<Proof>
+Each affine function satisfies the convexity inequality with equality, and taking the maximum can only give $\leq$. It is piecewise linear because it agrees with one of the affine functions on each region where that function is largest. For the subgradient, for every $v$,
+
+$$
+f(v) \geq \alpha_k + v g^k = \alpha_k + u g^k + (v - u) g^k = f(u) + (v - u) g^k.
+$$
+
+</Proof>
+
+Similarly, a minimum of affine functions is concave.
+
+</Revisit>
 
 ## Column generation {/* sec:columnGeneration */}
 
