@@ -1,8 +1,13 @@
 import React, { useId } from 'react';
 
-type Node = { id: string; x: number; y: number };
+type Node = {
+  id: string; x: number; y: number;
+  note?: string;                  // extra text outside the circle, e.g. a supply
+  notePosition?: 'above' | 'below';  // default 'above'
+};
 type Edge = {
   from: string; to: string; weight?: number;
+  label?: string;  // text shown on the edge in place of `weight`
   curve?: number;  // px the edge midpoint bows sideways; positive = to the right when travelling from `from` to `to` on screen
 };
 type EdgeStyle = { stroke?: string; strokeWidth?: number };
@@ -21,6 +26,8 @@ type GraphProps = {
   nodeStyles?: Record<string, NodeStyle>;
   edgeWeightOnTop?: boolean;
   printScale?: number;  // fraction of content width in print, e.g. 0.6 → 60%
+  onNodeClick?: (id: string) => void;
+  onEdgeClick?: (from: string, to: string) => void;
 };
 
 const CURVE_OFFSET = 25;
@@ -38,6 +45,8 @@ export function Graph({
   nodeStyles = {},
   edgeWeightOnTop = false,
   printScale = 0.8,
+  onNodeClick,
+  onEdgeClick,
 }: GraphProps) {
   const uid = useId().replace(/:/g, '');
   const markerId = `graph-arrow-${uid}`;
@@ -45,7 +54,9 @@ export function Graph({
   // If any coordinate exceeds 1, treat all as pixel values; otherwise treat as
   // fractions of the usable area with (0,0) = bottom-left, (1,1) = top-right.
   const pixelMode = nodes.some(n => n.x > 1 || n.y > 1);
-  const pad = nodeRadius + 4;
+  // Leave room around the drawing for node notes, if there are any.
+  const noteSpace = nodes.some(n => n.note !== undefined) ? edgeWeightFontSize + 6 : 0;
+  const pad = nodeRadius + 4 + noteSpace;
 
   const toSvg = (x: number, y: number) => {
     if (pixelMode) return { x, y };
@@ -57,6 +68,8 @@ export function Graph({
 
   const pos = new Map(nodes.map(n => [n.id, toSvg(n.x, n.y)]));
   const edgeSet = new Set(edges.map(e => `${e.from}->${e.to}`));
+  const edgeClickProps = (e: Edge) =>
+    onEdgeClick ? { onClick: () => onEdgeClick(e.from, e.to), style: { cursor: 'pointer' } } : {};
 
   return (
     <svg
@@ -108,14 +121,19 @@ export function Graph({
           const y1 = s.y + uy * trim;
           const x2 = t.x - ux * trim;
           const y2 = t.y - uy * trim;
+          const d = `M ${x1} ${y1} Q ${cpx} ${cpy} ${x2} ${y2}`;
           return (
-            <path key={i}
-              d={`M ${x1} ${y1} Q ${cpx} ${cpy} ${x2} ${y2}`}
-              fill="none"
-              stroke={stroke}
-              strokeWidth={strokeWidth}
-              markerEnd={`url(#${markerId})`}
-            />
+            <g key={i} {...edgeClickProps(edge)}>
+              <path
+                d={d}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={strokeWidth}
+                markerEnd={`url(#${markerId})`}
+              />
+              {/* Wide transparent hit area for easier clicking */}
+              {onEdgeClick && <path d={d} fill="none" stroke="transparent" strokeWidth={14} />}
+            </g>
           );
         }
 
@@ -125,17 +143,21 @@ export function Graph({
         const y2 = directed ? t.y - uy * nodeRadius : t.y;
 
         return (
-          <line key={i}
-            x1={x1} y1={y1} x2={x2} y2={y2}
-            stroke={stroke}
-            strokeWidth={strokeWidth}
-            markerEnd={directed ? `url(#${markerId})` : undefined}
-          />
+          <g key={i} {...edgeClickProps(edge)}>
+            <line
+              x1={x1} y1={y1} x2={x2} y2={y2}
+              stroke={stroke}
+              strokeWidth={strokeWidth}
+              markerEnd={directed ? `url(#${markerId})` : undefined}
+            />
+            {onEdgeClick && <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={14} />}
+          </g>
         );
       })}
 
       {edges.map((edge, i) => {
-        if (edge.weight === undefined) return null;
+        const label = edge.label ?? edge.weight?.toString();
+        if (label === undefined) return null;
         const s = pos.get(edge.from)!;
         const t = pos.get(edge.to)!;
         const style = edgeStyles[`${edge.from},${edge.to}`] ?? {};
@@ -169,7 +191,6 @@ export function Graph({
           ly = (s.y + t.y) / 2 + py * perpOffset;
         }
 
-        const label = String(edge.weight);
         const bgPad = 3;
         const charWidth = edgeWeightFontSize * 0.6;
         const bgW = label.length * charWidth + bgPad * 2;
@@ -199,7 +220,9 @@ export function Graph({
         const p = pos.get(node.id)!;
         const ns = nodeStyles[node.id] ?? {};
         return (
-          <g key={node.id}>
+          <g key={node.id}
+            {...(onNodeClick ? { onClick: () => onNodeClick(node.id), style: { cursor: 'pointer', userSelect: 'none' } } : {})}
+          >
             <circle
               cx={p.x} cy={p.y} r={nodeRadius}
               fill={ns.fill ?? 'var(--bg)'}
@@ -214,6 +237,17 @@ export function Graph({
             >
               {node.id}
             </text>
+            {node.note !== undefined && (
+              <text
+                x={p.x}
+                y={p.y + (node.notePosition === 'below' ? 1 : -1) * (nodeRadius + edgeWeightFontSize * 0.75)}
+                textAnchor="middle" dominantBaseline="middle"
+                fontSize={edgeWeightFontSize}
+                fill="currentColor"
+              >
+                {node.note}
+              </text>
+            )}
           </g>
         );
       })}

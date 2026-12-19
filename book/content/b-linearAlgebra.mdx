@@ -103,21 +103,23 @@ Matrix addition and multiplication satisfy the following properties:
 
 You may notice that multiplication does not commute, i.e. $AB \neq BA$. Indeed, in the general case where $A\in\R^{m\times n}$ and $B\in\R^{n\times s}$, the product $BA$ is not even defined if $m\neq s$. Even if $m=s$ and the product is defined, the result need not be the same.
 
-<Revisit reason="Draft of transpose and row/column notation.">
-
 <Definition id="def:transpose" title="Transpose">
-The **transpose** of an $m \times n$ matrix $A$ is the $n \times m$ matrix $A\T$ whose $(i,j)$ entry is $a_{ji}$.
+The **transpose** of an $m \times n$ matrix $A$ is the $n \times m$ matrix $A\T$ whose $(i,j)$ entry is $a_{ji}$. In other words, the rows and columns of $A$ become the columns and rows of $A\T$, respectively.
 </Definition>
 
-Transposing twice gives back $A$, and $(AB)\T = B\T A\T$. A vector is a matrix with a single column or a single row. We write $a_i$ for row $i$ of $A$ and $A_j$ for column $j$, so that
+For example,
 
 $$
-Ax = \sum_{j=1}^n A_j x_j \qquad\text{and}\qquad yA = \sum_{i=1}^m y_i a_i
+A = \begin{bmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \end{bmatrix}, \qquad A\T = \begin{bmatrix} 1 & 4 \\ 2 & 5 \\ 3 & 6 \end{bmatrix}.
 $$
 
-for a column vector $x$ and a row vector $y$.
+Transposing twice gives back $A$, and $(AB)\T = B\T A\T$.
 
-</Revisit>
+A common convention for a matrix $A$ is to write $a_i$ for row $i$ of $A$ and $A_j$ for column $j$ of $A$. So for $A \in \R^{m \times n}$ and $x \in \R^n$,
+
+$$
+Ax = \sum_{j=1}^n A_j x_j.
+$$
 
 ## Special matrices
 
@@ -156,9 +158,16 @@ A matrix with every entry equal to 0.
 
 Note that $\identity$ and $\zeros$ play roles in matrix operations similar to the roles of 1 and 0 (respectively) in arithmetic.
 
-<Revisit reason="Draft of block matrices, for decomposition.">
+<Definition id="def:blockMatrix" title="Block Matrix">
+A **block matrix** is a matrix cut into rectangular submatrices, called **blocks**, for example
 
-We can cut a matrix into rectangular _blocks_ and multiply block by block, as though the blocks were numbers, provided the sizes match and we keep the order of each product. For example,
+$$
+\begin{bmatrix} A & B \\ C & D \end{bmatrix}.
+$$
+
+</Definition>
+
+We can multiply block matrices block by block, as though the blocks were numbers, provided the sizes match and we keep the order of each product. For example,
 
 $$
 \begin{bmatrix} A & B \\ C & D \end{bmatrix}
@@ -167,6 +176,7 @@ $$
 \begin{bmatrix} Ax + By \\ Cx + Dy \end{bmatrix}.
 $$
 
+<Definition id="def:blockDiagonalMatrix" title="Block Diagonal Matrix">
 A matrix is **block diagonal** if it has the form
 
 $$
@@ -174,12 +184,11 @@ $$
 A_{(1)} & & \\
 & \ddots & \\
 & & A_{(K)}
-\end{bmatrix}
+\end{bmatrix},
 $$
 
-with zeros outside the blocks. If the constraint matrix is block diagonal, the system $Ax \leq b$ splits into the independent systems $A_{(k)} x_{(k)} \leq b_{(k)}$. A linear objective also splits into a sum over $k$, so each block can be optimized on its own.
-
-</Revisit>
+with zeros outside the blocks $A_{(1)}, \ldots, A_{(K)}$.
+</Definition>
 
 ## Systems of equations {/* sec:systemsOfEquations */}
 
@@ -292,8 +301,6 @@ There are certain elementary operations one can perform on a system of linear eq
   \end{bmatrix}
   $$
 
-<Revisit reason="New section on independence and rank. It needs introductory text.">
-
 ## Linear independence and rank {/* sec:rank */}
 
 <Definition id="def:linearIndependence" title="Linear Independence">
@@ -308,55 +315,11 @@ are $c_1 = c_2 = \cdots = c_k = 0$. Otherwise, they are **linearly dependent**.
 
 We also call a collection of linear constraints linearly independent when their coefficient vectors, i.e. the corresponding rows of the constraint matrix, are linearly independent.
 
-</Revisit>
-
-{/*
-  
-### Rank and inverse
-
-A set of vectors $$\x_1, \x_2, \dots, \x_m$$ is said to be **linearly dependent** if there exists $$m$$ numbers $$c_1, c_2, \dots, c_m$$, some of which are not zeros, such that
-
-<MathDisp>
-c_1\x_1 + c_2\x_2 + \cdots + c_m\x_m = \zeros.
-</MathDisp>
-
-Otherwise, the vectors are said to be **linearly independent**. For example, the vectors
-
-<MathDisp>
-\x_1 = [1, 1, 1],\quad \x_2 = [0, 1, 1],\quad \x_3 = [2, 5, 5],
-</MathDisp>
-
-if we take $$c_1 = 2$$, $$c_2 = 3$$, and $$c_3 = -1$$ then we have
-
-<MathDisp>
-\begin{align*}
-2\x_1 + 3\x_2 - x_3 & = [2, 2, 2] + [0, 3, 3] - [2, 5, 5]\\
-                    & = [0, 0, 0]
-\end{align*}
-</MathDisp>
-
-so the vectors are linearly dependent.
-
-The **rank** of a set of vectors is the largest number of linearly independent vectors that can be chosen from the space. So e.g. the rank of $$\{\x_1, \x_2, \x_3\}$$ from above is 2.
-
-Matrices also have a notion of rank. The **row rank** of a matrix is the rank of its set of row vectors, while the **column rank** of the matrix is the rank of its set of column vectors. An important result in linear algebra is that, for any matrix, the row rank and column rank are the same. Thus we can talk about the **rank** of a matrix, being equal to either the row rank or the column rank.
-
-Suppose $$A$$ is an $$n\times n$$ (square) matrix. We say $$A$$ is **non-singular** if it has rank $$n$$. Otherwise, if the rank is less than $$n$$, we way it is **singular**. Importantly, if $$A$$ is non-singular, there is a unique non-singular matrix $$A\inv$$ such that
-
-<MathDisp>
-AA\inv = \identity = A\invA.
-</MathDisp>
-
-We call the matrix $$A\inv$$ the **inverse** of $$A$$. Singular matrices do not have inverses.
-*/}
-
-<Revisit reason="Draft of rank.">
-
 <Definition id="def:rank" title="Rank">
-The **rank** of a matrix is the largest number of <Ref id="def:linearIndependence" altLabel="linearly independent"/> columns it has.
+The **rank** of a matrix is the largest number of <Ref id="def:linearIndependence" altLabel="linearly independent"/> columns it has, which is also equivalent to the largest number of <Ref id="def:linearIndependence" altLabel="linearly independent"/> rows.
 </Definition>
 
-It is a basic fact, which we will not prove, that the largest number of linearly independent _rows_ is the same number. So a matrix and its transpose have the same rank, and the rank of an $m \times n$ matrix is at most $\min(m, n)$.
+The equivalence between the number of <Ref id="def:linearIndependence" altLabel="linearly independent"/> rows and columns should not be obvious, but it is nontheless a basic result in linear algebra which we will not prove. Some consequences are that a matrix and its transpose have the same rank, and the rank of an $m \times n$ matrix is at most $\min(m, n)$.
 
 <Lemma id="lem:rankSolutions" title="Rank and Solutions">
 Let $A$ be an $m \times n$ matrix.
@@ -369,8 +332,6 @@ Let $A$ be an $m \times n$ matrix.
 If the rank is less than $n$, the columns of $A$ are linearly dependent, so $\sum_j A_j d_j = \zeros$ for some $d \neq \zeros$. If the rank is $n$ and $Ax = Ax' = b$, then $A(x - x') = \zeros$. The columns are linearly independent, so $x - x' = \zeros$.
 </Proof>
 
-</Revisit>
-
 <Revisit reason="Draft of affine independence and dimension, needed for faces and facets in chapter 7.">
 
 ### Affine independence and dimension {/* sec:affineIndependence */}
@@ -382,24 +343,36 @@ Points $v^0, v^1, \ldots, v^k \in \R^n$ are **affinely independent** if the diff
 Equivalently, the only scalars with $\sum_i \lambda_i v^i = \zeros$ and $\sum_i \lambda_i = 0$ are all zero, which shows that the choice of $v^0$ does not matter. Two distinct points are affinely independent, as are three points that do not lie on a line. There can be at most $n+1$ affinely independent points in $\R^n$.
 
 <Definition id="def:dimension" title="Dimension">
-The **dimension** $\dim S$ of a nonempty set $S \subseteq \R^n$ is one less than the largest number of affinely independent points in $S$. A set with $\dim S = n$ is **full-dimensional**.
+The **dimension** $\dim S$ of a nonempty set $S \subseteq \R^n$ is one less than the largest number of affinely independent points in $S$.
 </Definition>
 
-So a point has dimension $0$, a segment has dimension $1$ and a triangle has dimension $2$. We will use the following fact without proof. Let $P = \{x : Ax \leq b\}$ be a nonempty polyhedron, and let $A^= x = b^=$ be the constraints of $P$ that hold with equality at _every_ point of $P$. Then $\dim P$ is $n$ minus the rank of $A^=$.
+So a point has dimension $0$, a segment has dimension $1$ and a triangle has dimension $2$.
+
+<Definition id="def:fullDimensional" title="Full-Dimensional">
+A set $S \subseteq \R^n$ is **full-dimensional** if $\dim S = n$, where $\dim S$ is its <Ref id="def:dimension" textTransform="lowercase"/>.
+</Definition>
+
+We will use the following fact without proof. Let $P = \{x : Ax \leq b\}$ be a nonempty polyhedron, and let $A^= x = b^=$ be the constraints of $P$ that hold with equality at _every_ point of $P$. Then $\dim P$ is $n$ minus the rank of $A^=$.
 
 </Revisit>
-
-<Revisit reason="Draft of inverses.">
 
 ## Inverses and determinants {/* sec:determinants */}
 
 ### Inverses {/* sec:inverses */}
 
 <Definition id="def:inverse" title="Inverse">
-An **inverse** of a square matrix $A$ is a matrix $A\inv$ of the same size with $AA\inv = A\inv A = \identity$. A matrix that has an inverse is called **nonsingular** (or **invertible**), and one that does not is **singular**.
+An **inverse** of a square matrix $A$ is a matrix $A\inv$ of the same size with $AA\inv = A\inv A = \identity$.
 </Definition>
 
 A matrix has at most one inverse: if $C$ and $D$ are both inverses of $A$, then $C = (DA)C = D(AC) = D$. Only square matrices have inverses in this sense.
+
+<Definition id="def:nonsingular" title="Nonsingular Matrix">
+A square matrix is **nonsingular** (or **invertible**) if it has an <Ref id="def:inverse" altLabel="inverse"/>.
+</Definition>
+
+<Definition id="def:singular" title="Singular Matrix">
+A square matrix is **singular** if it has no <Ref id="def:inverse" altLabel="inverse"/>.
+</Definition>
 
 <Theorem id="thm:nonsingular" title="Nonsingular Matrices">
 For an $n \times n$ matrix $A$, the following are equivalent:
@@ -450,15 +423,40 @@ $$
   <DeterminantWalkthrough client:load />
 </Figure>
 
-The number $C_{ij} = (-1)^{i+j} \det A_{ij}$ is called the $(i,j)$ **cofactor** of $A$. We will use the following facts without proof:
+The following results are well-known in linear algebra. We will state them without proof.
 
-- We may expand along any row $i$ or any column $j$: $\det A = \sum_{j=1}^n a_{ij} C_{ij} = \sum_{i=1}^n a_{ij} C_{ij}$.
-- Transposing a matrix (swapping its rows and columns) does not change its determinant.
-- Multiplying one row or one column by a number $s$ multiplies the determinant by $s$.
-- If the rows (or the columns) of $A$ are linearly dependent, for example if one of them is all zeros, then $\det A = 0$.
-- $\det \identity = 1$, and $\det(AB) = (\det A)(\det B)$ for square matrices of the same size.
+<Theorem id="thm:determinantExpansion" title="Expansion Along Any Row or Column">
+Let $A$ be an $n \times n$ matrix with $n \geq 2$. For any row $i$ and any column $j$,
 
-These give one more test to add to <Ref id="thm:nonsingular"/>: $A$ is nonsingular if and only if $\det A \neq 0$. Indeed, if $A$ is nonsingular then $(\det A)(\det A\inv) = \det \identity = 1$, and if it is singular then its columns are linearly dependent, so $\det A = 0$.
+$$
+\det A = \sum_{l=1}^n (-1)^{i+l} a_{il} \det A_{il} = \sum_{k=1}^n (-1)^{k+j} a_{kj} \det A_{kj}.
+$$
+
+In particular, the use of row 1 in the definition of the <Ref id="def:determinant" textTransform='lowercase'/> is arbitrary. Any row or column could be used for the expansion.
+
+</Theorem>
+
+<Lemma id="lem:determinantTranspose" title="Determinant of a Transpose">
+If $A$ is a square matrix, then $\det A\T = \det A$.
+</Lemma>
+
+<Lemma id="lem:determinantScaling" title="Scaling a Row or Column">
+Multiplying one row or one column of a square matrix by a number $s$ multiplies its determinant by $s$.
+</Lemma>
+
+<Lemma id="lem:determinantDependent" title="Dependent Rows or Columns">
+If the rows or the columns of a square matrix $A$ are <Ref id="def:linearIndependence" altLabel="linearly dependent"/> then $\det A = 0$.
+</Lemma>
+
+<Theorem id="thm:determinantProduct" title="Determinant of a Product">
+If $A$ and $B$ are square matrices of the same size, then $\det(AB) = (\det A)(\det B)$. In particular, $\det\identity = 1$ and if $A$ is <Ref id="def:nonsingular" altLabel='nonsingular'/> then $\det A\inv = 1/\det A$.
+</Theorem>
+
+<Theorem id="thm:nonzeroDeterminant" title="Determinant Test">
+A square matrix $A$ is <Ref id="def:nonsingular" textTransform="lowercase" altLabel="nonsingular"/> if and only if $\det A \neq 0$.
+</Theorem>
+
+<Ref id="thm:cramer" /> is a famous result linking determinants to the solution of linear systems.
 
 <Theorem id="thm:cramer" title="Cramer's Rule" refByTitle>
 Let $B$ be a nonsingular $n \times n$ matrix and $b \in \R^n$. The unique solution of $Bx = b$ is given by
@@ -478,44 +476,3 @@ $$
 $$
 
 </Proof>
-
-Cramer's rule also gives a formula for the inverse. Column $k$ of $B\inv$ solves $Bx = e_k$, where $e_k$ is column $k$ of $\identity$. Replacing column $j$ of $B$ with $e_k$ and expanding along that column leaves the single term $C_{kj}$, so
-
-$$
-(B\inv)_{jk} = \frac{C_{kj}}{\det B}.
-$$
-
-The matrix whose $(j,k)$ entry is $C_{kj}$ is called the **adjugate** of $B$. In the $2 \times 2$ case this gives
-
-$$
-\begin{bmatrix} a & b \\ c & d \end{bmatrix}\inv = \frac{1}{ad - bc} \begin{bmatrix} d & -b \\ -c & a \end{bmatrix}.
-$$
-
-<Corollary id="cor:unimodularSystem" title="Integer Solutions">
-If $B$ is an integer matrix with $\det B = \pm 1$, then $B\inv$ is an integer matrix. Hence $Bx = b$ has an integer solution for every integer vector $b$.
-</Corollary>
-
-<Proof>
-Every cofactor of an integer matrix is an integer, so $B\inv$ is integral by the formula above, and so is $x = B\inv b$.
-</Proof>
-
-The converse of the first claim holds too. If $B$ and $B\inv$ are both integer matrices, then $\det B$ and $\det B\inv$ are integers whose product is $1$, so $\det B = \pm 1$.
-
-</Revisit>
-
-<Revisit reason="Linear algebra background to add, based on the chapter 5 outline and the later chapter outlines. The commented-out Rank and inverse section covers part of this.">
-
-**Needed by chapter 5**
-
-- Transpose.
-- Rank (linear independence is <Ref id="def:linearIndependence"/>), for <Ref id="lem:vertexTight"/> and <Ref id="def:matroidBasis"/>.
-- If the rank of a matrix with $n$ columns is below $n$, some $d \neq 0$ is orthogonal to every row; if it equals $n$, a consistent system has only one solution. Used to prove <Ref id="lem:vertexTight"/> and <Ref id="thm:optimalVertex"/>.
-- Determinants: cofactor expansion, zero columns and dependent rows give determinant zero, the effect of transposing and of negating a row. Used for <Ref id="def:tu" useTitle textTransform="lowercase"/> matrices, <Ref id="thm:directedTU"/> and <Ref id="thm:tuOperations"/>.
-- Inverses: an integer matrix with determinant $\pm 1$ has an integer inverse (via the adjugate), for <Ref id="thm:hoffmanKruskal"/>.
-
-**Needed by later chapters**
-
-- Affine independence and dimension, for faces and facets in <Ref id="sec:strongInequalities"/>.
-- Block-diagonal matrices and partitioned multiplication, for <Ref id="sec:decompositionStructure"/>.
-
-</Revisit>

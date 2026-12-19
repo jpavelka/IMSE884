@@ -531,6 +531,39 @@ Each column describes one tower location: column $D$, for instance, has ones in 
 
 Notice that cities $1$ and $4$ produce identical constraints, since they can be served by exactly the same locations. One of the two could be dropped without changing the feasible region.
 
+### <Ref id="prob:minCostFlow"/> {/* sec:minCostFlowIp */}
+
+So far all of our variables have been binary, encoding yes-or-no decisions. In <Ref id="prob:minCostFlow"/> the decision is _how much_ to send along each arc, so we'll use general integer variables: let $x_e$ be the number of units sent along arc $e \in E$. Using the sets $E^+(v)$ and $E^-(v)$ from <Ref id="sec:shortestPathIp"/>, the formulation is:
+
+<AnnotatedAlign
+  id="eq:minCostFlowIp"
+  rows={[
+    { math: "\\min&&\\sum_{e\\in E}c_ex_e" },
+    { math: "\\st&&\\sum_{e\\in E^+(v)}x_e - \\sum_{e\\in E^-(v)}x_e &= b_v&\\forall\\ v\\in V", annotation: "Flow out minus flow in equals supply.", id: "eq:minCostFlowIpBalance" },
+    { math: "&&x_e&\\leq u_e&\\forall\\ e\\in E", annotation: "Obey arc capacities.", id: "eq:minCostFlowIpCapacity" },
+    { math: "&&x_e&\\in\\Z_{\\geq 0}&\\forall\\ e\\in E" },
+  ]}
+/>
+
+The constraints <Ref id="eq:minCostFlowIpBalance"/> are known as _flow balance_ (or _flow conservation_) constraints. A vertex with $b_v > 0$ sends out more than it receives, a vertex with $b_v < 0$ keeps some of what arrives, and a vertex with $b_v = 0$ just passes everything along.
+
+For the instance in <Ref id="fig:minCostFlowExample"/>, we have a variable for each of the 7 arcs, and the model is:
+
+$$
+\begin{align*}
+    \min&&2x_{AB}+5x_{AC}+x_{AD}+2x_{BC}\\
+        &&+6x_{BE}+x_{CD}+5x_{CE} \\
+    \st&&x_{AB}+x_{AC}+x_{AD}&=5 &&\text{(vertex }A\text{)}\\
+    &&x_{BC}+x_{BE}-x_{AB}&=3 &&\text{(vertex }B\text{)}\\
+    &&x_{CD}+x_{CE}-x_{AC}-x_{BC}&=0 &&\text{(vertex }C\text{)}\\
+    &&-x_{AD}-x_{CD}&=-4 &&\text{(vertex }D\text{)}\\
+    &&-x_{BE}-x_{CE}&=-4 &&\text{(vertex }E\text{)}\\
+    &&x_{AB}\leq 3,\ x_{AC}\leq 2,\ x_{AD}&\leq 3,\ x_{BC}\leq 4\\
+    &&x_{BE}\leq 2,\ x_{CD}\leq 3,\ x_{CE}&\leq 3\\
+    &&x_e&\in\Z_{\geq 0}&&\forall\ e\in E
+\end{align*}
+$$
+
 ### <Ref id="prob:tsp"/> {/* sec:tspIp */}
 
 <Ref id="prob:tsp"/> is the trickiest one yet, though it might not look like it at first. Indeed, on an initial reading it may seem that this problem is basically the same as <Ref id="prob:shortestPath"/>, which we modeled in <Ref id="eq:shortestPathIp"/>. But instead of leaving $s$, entering $t$, and visiting all other edges either one or zero times, this problem requires us to visit each and every vertex exactly once.

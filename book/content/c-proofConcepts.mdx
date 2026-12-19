@@ -16,20 +16,18 @@ Proofs are important for this course, since we'd like to be able to explain why 
 
 In case you haven't encountered very many proofs before, I want to use this space to highlight some concepts that frequently arise in proofs in the class.
 
-<Revisit reason="Draft that widens the old contrapositive section to cover converse, inverse and 'if and only if'.">
-
 ## Implications {/* sec:implications */}
 
-Mathematical proofs are generally built on _implications_, statements of the form "if condition $A$ holds, then condition $B$ must also hold", or more succinctly "if $A$ then $B$". We also write this as $A\implies B$, and read it as "$A$ implies $B$". We call $A$ the _hypothesis_ and $B$ the _conclusion_.
+Mathematical proofs are generally built on _implications_, statements of the form "if condition $A$ holds, then condition $B$ must also hold", or more succinctly "if $A$ then $B$". We also write this as $A\Rightarrow B$, and read it as "$A$ implies $B$". We call $A$ the _hypothesis_ and $B$ the _conclusion_.
 
 By switching the order of $A$ and $B$, negating them, or both, we get three related statements. It's easy to mix these up, and not all of them say the same thing as the original.
 
 <Definition id="def:converse" title="Converse">
-Given a deductive statement "if $A$ then $B$", the **converse** statement is "if $B$ then $A$". The converse is _not_ equivalent to the original statement.
+Given a deductive statement "if $A$ then $B$", the **converse** statement is "if $B$ then $A$". The converse is not necessarily equivalent to the original statement.
 </Definition>
 
 <Definition id="def:inverseLogic" title="Inverse">
-Given a deductive statement "if $A$ then $B$", the **inverse** statement is "if not $A$ then not $B$". The inverse is _not_ equivalent to the original statement.
+Given a deductive statement "if $A$ then $B$", the **inverse** statement is "if not $A$ then not $B$". The inverse is not necessarily equivalent to the original statement.
 </Definition>
 
 <Definition id="def:contrapositive" title="Contrapositive">
@@ -41,10 +39,10 @@ To get a feel for these, take a mundane true statement: "if you just bought a re
 <Table id="tab:implications" caption={'The statement "if $A$ then $B$" and its relatives, where $A$ is "you just bought a refrigerator" and $B$ is "you just bought a kitchen appliance".'}>
 | Name | Form | Example | True? |
 |------|------|---------|-------|
-| Original | $A\implies B$ | If you just bought a refrigerator, you just bought a kitchen appliance. | Yes |
-| Converse | $B\implies A$ | If you just bought a kitchen appliance, you just bought a refrigerator. | No |
-| Inverse | $\neg A\implies\neg B$ | If you did not just buy a refrigerator, you did not just buy a kitchen appliance. | No |
-| Contrapositive | $\neg B\implies\neg A$ | If you did not just buy a kitchen appliance, you did not just buy a refrigerator. | Yes |
+| Original | $A\Rightarrow B$ | If you just bought a refrigerator, you just bought a kitchen appliance. | Yes |
+| Converse | $B\Rightarrow A$ | If you just bought a kitchen appliance, you just bought a refrigerator. | No |
+| Inverse | $\neg A\Rightarrow\neg B$ | If you did not just buy a refrigerator, you did not just buy a kitchen appliance. | No |
+| Contrapositive | $\neg B\Rightarrow\neg A$ | If you did not just buy a kitchen appliance, you did not just buy a refrigerator. | Yes |
 </Table>
 
 (Here $\neg A$ means "not $A$".) The converse and inverse both fail for the same reason: you might have just bought a toaster.
@@ -66,12 +64,15 @@ This is an important fact to remember, because sometimes thinking in terms of th
 Sometimes a statement and its converse are _both_ true. In that case we combine them into a single statement.
 
 <Definition id="def:iff" title="If and Only If">
-The statement "$A$ **if and only if** $B$", written $A\iff B$, means that both "if $A$ then $B$" and "if $B$ then $A$" are true. In other words, $A$ and $B$ are equivalent.
+The statement "$A$ **if and only if** $B$", written $A\Leftrightarrow B$, means that both "if $A$ then $B$" and "if $B$ then $A$" are true. In other words, $A$ and $B$ are equivalent.
 </Definition>
 
-The name comes from gluing the two directions together: "$A$ if $B$" means $B\implies A$, while "$A$ only if $B$" means $A\implies B$. You may also see this phrased as "$A$ is _necessary and sufficient_ for $B$".
+The name comes from gluing the two directions together: "$A$ if $B$" means $B\Rightarrow A$, while "$A$ only if $B$" means $A\Rightarrow B$. You may also see this phrased as "$A$ is _necessary and sufficient_ for $B$".
 
-Proving an "if and only if" statement usually means proving each direction separately, and the two proofs may look nothing alike. Here is an example.
+Proving an "if and only if" statement usually means proving each direction separately, and the two proofs may look nothing alike. Let's recall a few useful facts before we give a sample proof:
+
+1. A number is even if it can be written as $2k$ for some integer $k$.
+2. A number is odd if it can be written as $2k+1$ for some integer $k$.
 
 <Theorem id="thm:evenSquare">
 An integer $n$ is even if and only if $n^2$ is even.
@@ -80,32 +81,27 @@ An integer $n$ is even if and only if $n^2$ is even.
 <Proof>
 ($\Rightarrow$) If $n$ is even, then $n=2k$ for some integer $k$, so $n^2=4k^2=2(2k^2)$ is even.
 
-($\Leftarrow$) We use the contrapositive, showing that if $n$ is odd, then $n^2$ is odd. If $n=2k+1$ for some integer $k$, then $n^2=4k^2+4k+1=2(2k^2+2k)+1$ is odd.
+($\Leftarrow$) We use the contrapositive, showing that if $n$ is not even, then $n^2$ is not even. Of course, "not even" is equivalent to "odd" for integers. If $n=2k+1$ for some integer $k$, then $n^2=4k^2+4k+1=2(2k^2+2k)+1$ is odd.
 </Proof>
 
-Notice that the inverse of "if $A$ then $B$" is the contrapositive of its converse. So you can prove an "if and only if" statement by proving the original statement and its inverse, which is sometimes the more convenient route.
-
-</Revisit>
+Notice that the inverse of "if $A$ then $B$" is the contrapositive of its converse. So you can prove an "if and only if" statement by proving the original statement and its inverse, which is sometimes the more convenient route. Our proof of <Ref id="thm:evenSquare" /> did exactly this.
 
 ## Proof by contradiction {/* sec:proofByContradiction */}
 
 <Definition id="def:proofByContradiction" title="Proof by Contradiction">
-A method of proof that starts by assuming that the statement to be proven is false, then deriving a contradiction to a known fact as a result.
+A method of proof that starts by assuming that the statement to be proven is false, then deriving a contradiction to a known or assumed fact as a result.
 </Definition>
 
-The _proof by contradiction_ is an indirect proof method. It is not a constructive argument that positively affirms the validity of the statement at hand. It's more like saying "this statement _must_ be true, because if it weren't, weird things would happen"! This style of argument is also known by the delightful latin phrase _reductio ad absurdum_.
+The _proof by contradiction_ is an indirect proof method. It is not a constructive argument that positively affirms the validity of the statement at hand. It's more like saying "this statement _must_ be true, because if it weren't, weird things would happen"! This style of argument is also known by the delightful Latin phrase _reductio ad absurdum_.
 
-As an example, we'll point to the classic proof that $\sqrt{2}$ is irrational, which we present below. A few useful facts before we start:
-
-1. A number is even if it can be written as $2k$ for some integer $k$
-2. A number is odd if it can be written as $2k+1$ for some integer $k$
+As an example, we'll point to the classic proof that $\sqrt{2}$ is irrational, which we present below.
 
 <Theorem id="thm:contradictionExample">
 $\sqrt{2}$ is irrational, i.e. there are no integers $a,b\in\Z$ such that $\sqrt{2}=\frac{a}{b}$.
 </Theorem>
 
 <Proof>
-Suppose for <Ref id="def:proofByContradiction" altLabel="contradiction"/> that there were in fact two integers $a,b\in\Z$ such that $\sqrt{2}=\frac{a}{b}$. In fact, we can choose $a$ and $b$ such that they share no factors in common (we could just divide out common factors from our initial selections until this were true).
+Suppose for <Ref id="def:proofByContradiction" altLabel="contradiction"/> that there were in fact two integers $a,b\in\Z$ such that $\sqrt{2}=\frac{a}{b}$. In fact, we can choose $a$ and $b$ such that they share no factor greater than 1 (we could just divide out common factors from our initial selections until this were true).
 
 Since $\sqrt{2}=\frac{a}{b}$, we also have $\frac{a^2}{b^2} = 2$ and hence $a^2=2b^2$. This means that $a^2$ is an even number, and hence $a$ is also even by <Ref id="thm:evenSquare"/>.
 
@@ -117,12 +113,12 @@ Since $a$ is even, it can be written as $2k$ for some integer $k$. So the above 
 <Definition id="def:induction" title="Induction">
   A **proof by induction** is a style of proof that shows a statement holds over the natural numbers $\{0, 1, 2, \dots\}$. It requires two steps:
   1. The base case: showing that the statement holds for 0.
-  2. The inductive step: showing that if the statement holds for any integer $k-1$, then it must also hold for $k$.
+  2. The inductive step: showing that for any integer $k\geq 1$, if the statement holds for $k-1$, then it must also hold for $k$.
 </Definition>
 
 It should be plain to see that the combination of the above two steps suffices to prove a statement holds for all numbers in $\{0, 1, 2, \dots\}$. The base case covers 0. The inductive step shows that since the statement holds for 0, it must also hold for 1. But holding for 1 means (also by the inductive step) that it holds for 2. Which means it holds for 3, which means it holds for 4, which means...
 
-Note: while the definition says that induction proves statements over $\{0, 1, 2, ...\}$, it can work just as well for similar sets (e.g. $\{1, 2, 3, ...\}$, the set of odd integers, etc.)
+Note: while the definition says that induction proves statements over $\{0, 1, 2,\dots\}$, it can work just as well for similar sets ($\{1, 2, 3,\dots\}$, the set of odd positive integers, etc.).
 
 Let's go ahead and prove something by induction, to give you a feel for it.
 
@@ -141,7 +137,7 @@ $$
 1 = \sum_{i=1}^1 i = \frac{1(1 + 1)}{2}
 $$
 
-For the inductive step, suppose that the statement holds for some integer $k-1$, i.e. we have
+For the inductive step, suppose that the statement holds for some positive integer $k-1$, i.e. we have
 
 $$
 \sum_{i=1}^{k-1} i = \frac{(k-1)(k)}{2}
@@ -180,16 +176,7 @@ There is another form of induction, called _strong_ induction, that works much t
 <Definition id="def:strongInduction" title="Strong Induction">
   A **proof by strong induction** is a style of proof that shows a statement holds over the natural numbers $\{0, 1, 2, \dots\}$. It requires two steps:
   1. The base case: showing that the statement holds for 0.
-  2. The inductive step: showing that if the statement holds for _all_ integers less than $k$, then it must also hold for $k$.
+  2. The inductive step: showing that for every integer $k\geq 1$, if the statement holds for all of $\{0, 1, \dots, k-1\}$, then it must also hold for $k$.
 </Definition>
 
-The difference is that in the inductive step, instead of just assuming that the statement holds for $k-1$, we assume it holds for _all_ the values $k-1, k-2, \dots 0$. This is really no different from the regular style of induction, since iterating the inductive assumption gives you the same thing. But it is sometimes more convenient to frame a proof in this manner.
-
-<Revisit reason="Proof techniques used by chapter 5 or later chapters that are not introduced here.">
-
-- Exchange arguments, as in <Ref id="thm:prim"/> and <Ref id="thm:matroidGreedy"/>.
-- Extremal choice: pick the "most extreme" object and show that anything better contradicts the choice, as planned for <Ref id="thm:optimalVertex"/>.
-- Min-max arguments: matching upper and lower bounds certify that both are optimal, as in <Ref id="thm:weakDuality"/> and <Ref id="thm:konig"/>.
-- Termination arguments (a finite set and no repeats), for <Ref id="sec:lpBranchAndBound"/> and <Ref id="sec:generalCuts"/>.
-
-</Revisit>
+The difference is that in the inductive step, instead of just assuming that the statement holds for $k-1$, we assume it holds for _all_ the values $k-1, k-2, \dots, 0$. This is really no different from the regular style of induction, since iterating the inductive assumption gives you the same thing. But it is sometimes more convenient to frame a proof in this manner.

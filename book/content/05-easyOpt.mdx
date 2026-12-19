@@ -8,6 +8,9 @@ import { AnnotatedAlign, Theorem, Definition, Lemma, Proof, Ref, Figure, PrintEx
 import { Halfspace2d, Halfspace3d } from '@/components/HalfspaceFigures';
 import { InteriorPath3d, LogPlot } from '@/components/LpMethodFigures';
 import { OptimalVertexProof } from '@/components/OptimalVertexFigure';
+import { HellerTompkinsExamples } from '@/components/HellerTompkinsExamples';
+import { HellerTompkinsPuzzle } from '@/components/HellerTompkinsPuzzle';
+import { IncidenceMatrixExplorer } from '@/components/IncidenceMatrixExplorer';
 import { Polytope2d, Polytope3d, SimplexPath, ObjectiveSweep, PolyhedronRay, ConvexCombination, VerticesAndRays } from '@/components/PolytopeFigures';
 
 At the end of <Ref id="sec:complexityIntro"/>, we sorted our problems into two bins: the "easy" ones in $\P$ and the "hard" $\NP$-complete ones (summary in <Ref id="tab:problemClassification" />). We're going to focus on the easy ones in this chapter. We've already shown purpose-built algorithms for a few of them (<Ref id="algo:dijkstra"/> for <Ref id="prob:shortestPath"/>, <Ref id="algo:prim"/> for <Ref id="prob:mst"/>). The point of this chapter is to go beyond one-offs and build some theory around what can make an optimization problem easy.
@@ -517,8 +520,6 @@ There is one catch for us. An interior-point method never lands on a vertex (the
 
 The fix is something called _crossover_, which is built into modern linear programming solvers. In theory, these crossover methods can run in polynomial time, saving the polynomial-time solvability of <Ref id="prob:lp" /> even in the case that a vertex solution is required. In practice, the crossover methods used by most solvers are not known to be polynomial-time, but usually run quickly nonetheless.
 
-{/* draft-start */}
-
 ## <Ref id="prob:ip" /> for free {/* sec:integralPolyhedra */}
 
 We know <Ref id="prob:lp" /> can be solved in polynomial time. But this class isn't about linear programming. Can <Ref id="prob:lp" /> help us to solve <Ref id="prob:combOpt" />s?
@@ -562,6 +563,7 @@ Let $A$ be a matrix. The following are equivalent:
 4. The matrix obtained by multiplying a column of $A$ by $-1$ is <Ref id="def:tu"/>.
 5. The matrix obtained by appending a row of an <Ref id="def:identityMatrix" textTransform='lowercase'/> to $A$ is <Ref id="def:tu"/>.
 6. The matrix obtained by appending a column of an <Ref id="def:identityMatrix" textTransform='lowercase'/> to $A$ is <Ref id="def:tu"/>.
+7. The matrix obtained by appending a copy of a row of $A$ to $A$ is <Ref id="def:tu"/>.
 </Theorem>
 
 <Proof>
@@ -574,6 +576,8 @@ Let $A$ be a matrix. The following are equivalent:
 **Appending a row of an identity matrix.** Every square submatrix of $A$ is also a submatrix of the new matrix, so (5) implies (1). To show that (1) implies (5), let $C$ be a square submatrix of the new matrix. If $C$ does not use the appended row, it is a submatrix of $A$. If it does, that row of $C$ is either all zeros, so $\det C = 0$, or has a single nonzero entry, which is a $1$. In the second case, if $C$ is $1 \times 1$ then $\det C = 1$. Otherwise, expanding along this row gives $\det C = \pm \det C'$, where $C'$ is a square submatrix of $A$. In every case, $\det C \in \{0, 1, -1\}$.
 
 **Appending a column of an identity matrix.** This follows from (2) and (5), since appending a column of an identity matrix to $A$ is appending a row of one to $A\T$.
+
+**Appending a copy of a row.** Every square submatrix of $A$ is also a submatrix of the new matrix, so (7) implies (1). To show that (1) implies (7), let $C$ be a square submatrix of the new matrix. If $C$ uses both the row and its copy, it has two identical rows, so $\det C = 0$. Otherwise, $C$ is a submatrix of $A$, possibly with its rows in a different order. Reordering rows at most changes the sign of the determinant. In every case, $\det C \in \{0, 1, -1\}$.
 </Proof>
 
 The main result of this section is that having <Ref id="def:tu" /> constraint matrix, in a sense, totally encapsulates what it means for a polyhedron to be integral.
@@ -581,8 +585,6 @@ The main result of this section is that having <Ref id="def:tu" /> constraint ma
 <Theorem id="thm:hoffmanKruskal" title="Hoffman–Kruskal">
 Let $A$ be an integer matrix. Then $A$ is <Ref id="def:tu"/> if and only if the polyhedron $\{x : Ax \leq b,\ x \geq 0\}$ is integral for every integer vector $b$.
 </Theorem>
-
-<Revisit reason="Draft proof of Hoffman–Kruskal.">
 
 <Proof sketch>
 We will prove the forward implication. For the reverse implication we only gesture toward the full argument.
@@ -601,32 +603,127 @@ x^*_j = \frac{\det B_j}{\det B}
 $$
 where $B_j$ is identical to $B$ except the $j$th column is replaced with $d$. We know that $\det B_j$ is an integer ($B_j$ is integer since $A'$ and $d$ are integer, and $\det B_j$ is calculated by additions and multiplications of its entries) and $\det B$ is either -1 or 1 ($A'$ being <Ref id="def:tu" /> means $\det B\in\{0,1,-1\}$, but $B$ is nonsingular so $\det B\neq 0$). So $x^*_j$ is some integer divided by $\pm 1$, and hence is an integer.
 
-($\Leftarrow$) The idea is to choose right-hand sides $b$ that force particular points to be vertices. Take any nonsingular $m \times m$ submatrix $B$ of $\begin{bmatrix} A & \identity \end{bmatrix}$, where $A$ is $m \times n$. For each column $e_i$ of $\identity$, one can pick an integer vector $b$ so that $\{x : Ax \leq b,\ x \geq 0\}$ has a vertex whose entries (together with its slacks $b - Ax$) reveal the column $B\inv e_i$, up to an integer shift. Integrality of that vertex then forces $B\inv$ to be an integer matrix. Since $\det B$ and $\det B\inv$ are integers whose product is $1$, we get $\det B = \pm 1$. Finally, every nonsingular square submatrix of $A$ can be padded with identity columns to form such a $B$ without changing its determinant (up to sign), so $A$ is <Ref id="def:tu"/>.
+($\Leftarrow$) By contrapositive. If $A$ is not <Ref id="def:tu"/>, let $B$ be a smallest square submatrix with $\det B \notin \{0, 1, -1\}$. By <Ref id="thm:cramer"/>, the entries of $B\inv e_1$ are determinants of smaller submatrices (up to sign) divided by $\det B$. Those determinants are $0$ or $\pm 1$ since the matrices are smaller than $B$<Footnote>Remember, $B$ was selected as the _smallest_ submatrix with determinants outside $\{0,1,-1\}$.</Footnote>, and they cannot all be $0$<Footnote>Otherwise, $\det B$ would be zero as well.</Footnote>, so some entry is $\pm 1 / \det B$, a fraction.
+
+To turn this into a fractional vertex, let $I$ and $J$ index the rows and columns of $A$ that form $B$. Define $x$ by $x_J = z + B\inv e_1$, where $z$ is an integer vector large enough that $x_J \geq 0$, and set the other entries to $0$. Choose $b_I = B z + e_1$, and make the other entries of $b$ large enough integers that $x$ satisfies those constraints. The constraints in $I$, together with $x_j \geq 0$ for $j \notin J$, are $n$ <Ref id="def:linearIndependence" altLabel="linearly independent"/> constraints tight at $x$. So $x$ is a vertex (<Ref id="lem:vertexTight"/>), and it is not integral.
 </Proof>
 
-</Revisit>
+Hopefully you're starting to see how the <Ref id="def:tu" /> concept can be useful: If we know the constraint matrix for a particular class of problems is <Ref id="def:tu" />, we know that it is enough to solve an <Ref id="prob:ip" /> formulation of the problem as an <Ref id="prob:lp" /> (via the <Ref id="def:lpRelaxation" />). Assuming creating the <Ref id="prob:lp" /> instance takes polynomial time (i.e. not too many variables/constraints or too big constants, as compared to the instance size), then the problem is solvable in polynomial time!
 
-<Theorem id="thm:directedTU" title="Directed Incidence Matrices are TU">
-For a digraph $G = (V, E)$, define $A \in \{0, \pm 1\}^{|V| \times |E|}$ by $a_{ve} = 1$ if arc $e$ leaves $v$, $a_{ve} = -1$ if arc $e$ enters $v$, and $a_{ve} = 0$ otherwise. Then $A$ is TU.
+However, you might be looking the definition and thinking it's not terribly useful. Who wants to check the determinant of every square submatrix? This next result (which we'll state without proof) gives us an easier way to characterize <Ref id="def:tu" /> for a certain class of matrices.
+
+<Theorem id="thm:hellerTompkins" title="Heller–Tompkins">
+Let $A$ be a matrix with entries in $\{0, \pm 1\}$ and at most two nonzero entries in each column. Then $A$ is <Ref id="def:tu"/> if and only if its rows can be partitioned into two sets $M_1$ and $M_2$ such that, for every column with two nonzero entries:
+
+1. if the entries have the same sign, their rows are in different sets;
+2. if the entries have opposite signs, their rows are in the same set <Cite id="heller1956"/>.
 </Theorem>
 
-- Proof sketch: induction on the size $k$ of a submatrix. Either some column is all zero (determinant $0$), some column has one nonzero (expand and induct), or every column has a $1$ and a $-1$ (rows sum to zero, determinant $0$).
-- Callback: induction, <Ref id="sec:proofs"/>.
-- Sign convention chosen to match flow conservation below.
+Each column with two nonzero entries is really a rule about two rows: if the signs match, separate the rows, and if the signs differ, keep them together. <Ref id="fig:hellerTompkinsExamples"/> shows two matrices that differ only in the entry in row 4, column 4.
 
-<Theorem id="thm:bipartiteTU" title="Bipartite Incidence Matrices are TU">
-The vertex-edge incidence matrix of an undirected bipartite graph is TU.
-</Theorem>
+<Figure id="fig:hellerTompkinsExamples" caption={<>For $A$, a partition of the rows that obeys every column's rule. For $B$, the six entries whose rules contradict one another.</>}>
+  <HellerTompkinsExamples />
+</Figure>
 
-- Proof sketch: direct every edge from one side to the other. Negating the rows of one side turns the matrix into a directed incidence matrix. Apply <Ref id="thm:directedTU"/> and <Ref id="thm:tuOperations"/>.
-- This route means we no longer need the Ghouila-Houri characterization. Optional remark if you want to mention it anyway.
+For $A$, take $M_1 = \{1, 4\}$ and $M_2 = \{2, 3\}$. Columns 1, 2 and 4 have entries with matching signs, and each of them has its rows in different sets. Column 3 has entries with differing signs, and its rows are both in $M_1$. Column 5 has a single nonzero entry, so it imposes no rule. Every rule is obeyed, so $A$ is <Ref id="def:tu"/> by <Ref id="thm:hellerTompkins"/>.
+
+For $B$, no partition works. Column 3 puts rows 1 and 4 in the same set, and column 4 puts rows 4 and 2 in the same set, so rows 1 and 2 must be together. But column 1 says they must be apart! The highlighted entries are the ones involved in this contradiction, and they trace out a cycle. Taking just their rows (1, 2 and 4) and columns (1, 3 and 4) gives a submatrix with
+
+$$
+\det \begin{bmatrix} 1 & 1 & 0 \\ 1 & 0 & -1 \\ 0 & -1 & 1 \end{bmatrix} = -2,
+$$
+
+so $B$ is not <Ref id="def:tu"/>. This is what goes wrong in general: whenever no valid partition exists, some cycle of rules contradicts itself, and the rows and columns of that cycle form a submatrix with determinant $\pm 2$.
+
+Now try certifying some yourself in <Ref id="fig:hellerTompkinsPuzzle"/>.
+
+<Figure id="fig:hellerTompkinsPuzzle" caption={<>Decide whether the matrix is TU, and certify your answer. If it is, use <Ref id="thm:hellerTompkins"/>: put each row in $M_1$ or $M_2$ so that every column obeys the rule. If it is not, click column numbers to pick a square submatrix whose determinant is not $0$, $1$ or $-1$.</>}>
+  <PrintFallback interactiveNote />
+  <HellerTompkinsPuzzle client:only="react" />
+</Figure>
+
+We're inching closer and closer to the payoff. We went from a confusing definition, to a nice but impractical theoretical result, to a more practical result that let us classify certain matrices. But proving whether an individual matrix is <Ref id="def:tu" /> wasn't really the goal either - we want to classify entire classes of problems. To that end, consider the following definitions:
+
+<Definition id="def:incidenceMatrix" title="Incidence Matrix">
+For an undirected <Ref id="def:graph" textTransform="lowercase"/> $G = (V, E)$, the **incidence matrix** of $G$ is the matrix $A \in \{0, 1\}^{|V| \times |E|}$, with one row per vertex and one column per edge, where $a_{ve} = 1$ if $v$ is an endpoint of edge $e$, and $a_{ve} = 0$ otherwise.
+</Definition>
+
+<Definition id="def:directedIncidenceMatrix" title="Directed Incidence Matrix">
+For a <Ref id="def:directedGraph" textTransform="lowercase"/> $G = (V, E)$, the **directed incidence matrix** of $G$ is the matrix $A \in \{0, \pm 1\}^{|V| \times |E|}$, with one row per vertex and one column per arc, where $a_{ve} = 1$ if arc $e$ leaves $v$, $a_{ve} = -1$ if arc $e$ enters $v$, and $a_{ve} = 0$ otherwise.
+</Definition>
+
+<Figure id="fig:directedIncidenceMatrixEx" caption={<>A digraph and its <Ref id="def:directedIncidenceMatrix" textTransform="lowercase"/> $A$. If the edges were not directed, the <Ref id="def:incidenceMatrix" textTransform="lowercase"/> would be the same, just with every $-1$ changed to $1$.</>}>
+  <PrintExtra interactiveNote />
+  <IncidenceMatrixExplorer client:visible />
+</Figure>
+
+This matrix has a lot of structure. Every column describes a single arc, and an arc leaves exactly one vertex and enters exactly one vertex, so every column has exactly one $1$ and one $-1$. That is exactly the sort of matrix <Ref id="thm:hellerTompkins"/> was made for.
+
+<Corollary id="cor:directedTU" title="Directed Incidence Matrices are TU">
+The <Ref id="def:directedIncidenceMatrix" textTransform="lowercase"/> of any digraph is <Ref id="def:tu"/>.
+</Corollary>
+
+<Proof>
+Each column has two nonzero entries, and they have opposite signs, so <Ref id="thm:hellerTompkins"/> asks that their two rows be in the same set. Putting every row in the same set does it: take $M_1 = V$ and $M_2 = \emptyset$.
+</Proof>
+
+For undirected graphs the story is different. Both nonzero entries in a column of an <Ref id="def:incidenceMatrix" textTransform="lowercase"/> are $1$, so now <Ref id="thm:hellerTompkins"/> asks that the two endpoints of every edge have their rows in _different_ sets. In other words, we need to split the vertices into two sets such that every edge goes from one set to the other. We have a name for graphs where that's possible: <Ref id="def:bipartite" altLabel="bipartite graphs"/>.
+
+<Corollary id="cor:bipartiteTU" title="Bipartite Incidence Matrices are TU">
+The <Ref id="def:incidenceMatrix" textTransform="lowercase"/> of an undirected bipartite graph is <Ref id="def:tu"/>.
+</Corollary>
+
+<Proof>
+Let $V_1$ and $V_2$ be the two sides of the graph. Each column has two $1$s, one in a row from $V_1$ and one in a row from $V_2$. So $M_1 = V_1$ and $M_2 = V_2$ satisfy the conditions of <Ref id="thm:hellerTompkins"/>.
+</Proof>
+
+The converse is true as well. A valid partition of the rows is exactly a split of the vertices that shows the graph is bipartite, so the incidence matrix of a non-bipartite graph is _not_ <Ref id="def:tu"/>. The smallest example is a <Ref id="def:triangle" useTitle textTransform="lowercase"/>, whose incidence matrix has
+
+$$
+\det \begin{bmatrix} 1 & 0 & 1 \\ 1 & 1 & 0 \\ 0 & 1 & 1 \end{bmatrix} = 2.
+$$
+
+{/* draft-start */}
 
 #### Payoffs
 
-- **Assignment.** Callback: <Ref id="prob:assignment"/> and its formulation in <Ref id="sec:assignmentIp"/>. The constraint matrix is a bipartite incidence matrix, so the LP relaxation solves it. This is the first algorithm the notes give for this problem.
-- **Independent set.** Callback: <Ref id="sec:maxWeightIndSetIp"/>. The constraint matrix is the _transpose_ of the incidence matrix, so the edge formulation is exact on bipartite graphs. The graph of <Ref id="fig:indSetEx"/> has a triangle ($d, f, g$), which is why $1/2$ everywhere can happen.
-  - Sets up: triangle and odd-cycle inequalities in <Ref id="sec:validInequalities"/> and <Ref id="sec:strongInequalities"/>.
-- **König's theorem** (below): matching and vertex cover on bipartite graphs.
+Finally, it's time to cash in on all the work we've done. Each of these corollaries gives us a whole family of constraint matrices that we know are <Ref id="def:tu"/>, without ever computing a determinant. All we have to do is recognize them in our formulations.
+
+**Assignment.** Back in <Ref id="tab:problemClassification"/> we listed <Ref id="prob:assignment"/> among the problems in $\P$, but we never showed a polynomial-time algorithm for it. Greedy certainly didn't work. Take another look at its formulation from <Ref id="sec:assignmentIp"/>. There is one variable per edge and one constraint per vertex, and variable $x_{ij}$ appears in precisely two constraints (the one for person $i$ and the one for job $j$), each time with a coefficient of $1$. So the constraint matrix is the incidence matrix of the bipartite graph $G$, which is <Ref id="def:tu"/> by <Ref id="cor:bipartiteTU"/>.
+
+<Revisit reason="Shorter handling of the equalities, using item (7) of the operations theorem">
+
+There is one wrinkle. The constraints here are equalities $Ax = \ones$, while <Ref id="thm:hoffmanKruskal"/> is about inequalities. So write them as $Ax \leq \ones$ and $-Ax \leq -\ones$: the combined matrix comes from $A$ by copying its rows and negating the copies, so it is still <Ref id="def:tu"/> (<Ref id="thm:tuOperations"/>), and the feasible region of our <Ref id="def:lpRelaxation"/> is integral.
+
+</Revisit>
+
+That means we can drop the requirement $x_{ij} \in \{0, 1\}$, solve the resulting <Ref id="prob:lp"/> with $x \geq 0$, and get an optimal assignment.<Footnote/> Since <Ref id="prob:lp"/> can be solved in polynomial time (<Ref id="thm:lpPolyTime"/>), so can <Ref id="prob:assignment"/>. We just got a polynomial-time algorithm for a problem without designing an algorithm at all!
+
+<FootnoteBody>
+As long as our solver returns a vertex. We also don't need to add $x_{ij} \leq 1$, since the constraints already imply it.
+</FootnoteBody>
+
+<Revisit reason="New: network flows payoff, replacing the Network flows section">
+
+**Network flows.** Now for the directed case. <Ref id="prob:minCostFlow"/> is another problem that <Ref id="tab:problemClassification"/> places in $\P$ without our having seen an algorithm. In its formulation <Ref id="eq:minCostFlowIp"/>, the matrix of the flow balance constraints <Ref id="eq:minCostFlowIpBalance"/> is the <Ref id="def:directedIncidenceMatrix" textTransform="lowercase"/> of $G$, which is <Ref id="def:tu"/> by <Ref id="cor:directedTU"/>.
+
+<Ref id="thm:hoffmanKruskal"/> wants inequalities, so write each flow balance equality as a pair of them. If $M$ is the incidence matrix, we need $Mx \leq b$ and $-Mx \leq -b$. Stacking $-M$ under $M$ amounts to appending a copy of each row and then multiplying the copies by $-1$, and the capacity constraints <Ref id="eq:minCostFlowIpCapacity"/> append rows of the identity. All of these preserve total unimodularity (<Ref id="thm:tuOperations"/>). Since the supplies and capacities are integers, <Ref id="thm:hoffmanKruskal"/> then tells us that the feasible region of the <Ref id="def:lpRelaxation"/> is integral. So if there is any feasible flow, we can find an optimal one by solving an <Ref id="prob:lp"/>. (In practice, specialized algorithms are faster still <Cite id="ahuja1993network"/>.)
+
+Many problems are flows in disguise. For example, <Ref id="prob:shortestPath"/> amounts to sending a single unit from $s$ to $t$ as cheaply as possible: set $b_s = 1$, $b_t = -1$, every other $b_v = 0$ and every capacity to $1$.
+
+</Revisit>
+
+**Independent set.** Now look at the formulation of <Ref id="prob:maxWeightIndSet"/> in <Ref id="sec:maxWeightIndSetIp"/>. This time there is one variable per vertex and one constraint $x_u + x_v \leq 1$ per edge. Rows are now edges and columns are vertices, so the constraint matrix is the <Ref id="def:transpose" textTransform="lowercase"/> of the incidence matrix. Transposing preserves total unimodularity, as does appending the rows of an identity matrix for the bounds $x_v \leq 1$ (<Ref id="thm:tuOperations"/>). So if $G$ is bipartite, <Ref id="thm:hoffmanKruskal"/> applies: the <Ref id="def:lpRelaxation"/> has an integer optimal solution, and we can find a maximum weight independent set in polynomial time.
+
+Remember that <Ref id="prob:maxWeightIndSet"/> is <Ref id="def:npComplete"/> in general. Restricting to a special class of graphs has made a hard problem easy.
+
+What about graphs that aren't bipartite? The one in <Ref id="fig:indSetEx"/> isn't, thanks to the triangle formed by $d$, $f$ and $g$. Setting $x_v = 1/2$ for every vertex satisfies every edge constraint, and it has an objective value of $17$. The best independent set only has weight $15$. In fact this all-halves point is the optimal solution of the <Ref id="def:lpRelaxation"/>,<Footnote/> so solving the <Ref id="prob:lp"/> gives us something that is not an independent set at all. We'll see how to cut off points like this in <Ref id="sec:validInequalities"/> and <Ref id="sec:strongInequalities"/>.
+
+<FootnoteBody>
+All nine edge constraints are tight there, and eight of them are linearly independent, so it is a vertex by <Ref id="lem:vertexTight"/>.
+</FootnoteBody>
+
+**Matching and vertex cover.** Our last payoff is a classic result about bipartite graphs, which follows from putting <Ref id="cor:bipartiteTU"/> together with <Ref id="thm:strongDuality"/>.
 
 <Theorem id="thm:konig" title="König's Theorem">
 In a bipartite graph, the maximum size of a matching equals the minimum size of a vertex cover.
@@ -651,67 +748,12 @@ If $Ax \leq b$ is TDI and $b$ is an integer vector, then $\{x : Ax \leq b\}$ is 
 </Theorem>
 
 - State without proof.
-- TU is a special case: if $A$ is TU, then $Ax \leq b,\ x \geq 0$ is TDI for any $b$.
+- TU is TDI for every right-hand side: an integer matrix $A$ is <Ref id="def:tu"/> if and only if $Ax \leq b,\ x \geq 0$ is <Ref id="def:tdi" altLabel="TDI"/> for every integer $b$.
+  - ($\Rightarrow$) The dual's constraint matrix is essentially $A\T$, also TU (<Ref id="thm:tuOperations"/>), so apply <Ref id="thm:hoffmanKruskal"/> to the dual. This works for any $b$, integer or not.
+  - ($\Leftarrow$) <Ref id="thm:edmondsGiles"/> gives an integral polyhedron for every integer $b$, then <Ref id="thm:hoffmanKruskal"/>.
+  - For a single $b$, TDI is strictly weaker than TU: the fixed system in the example below is TDI, but its matrix is not TU.
 - TDI is a property of the system, not of the polyhedron. Example: $x_1 + x_2 \leq 0,\ x_1 - x_2 \leq 0$ is not TDI, since $c = (1, 0)$ forces the dual solution $(1/2, 1/2)$. Adding the redundant inequality $x_1 \leq 0$ keeps the polyhedron and makes the system TDI.
 - Sets up: the matroid and matching polytopes in <Ref id="sec:polCombo"/>.
-
-## Network flows {/* sec:networkFlows */}
-
-- Motivate: the most useful family of TU problems. Ship a commodity through a network.
-- Picture of supplies, demands, transshipment nodes, capacities and costs.
-
-<Problem id="prob:minCostFlow" title="Minimum-Cost Flow Problem" label="MinCostFlow">
-<ProblemInstance>
-A digraph $G=(V,E)$ with capacities $u_e \in \Z_{\geq 0}$ and costs $c_e \in \Z$ for each $e \in E$, and supplies $b_v \in \Z$ for each $v \in V$ with $\sum_{v \in V} b_v = 0$.
-</ProblemInstance>
-<ProblemQuestion>
-Find a minimum-cost flow, i.e. solve
-
-$$
-\begin{align*}
-\min\quad & \sum_{e \in E} c_e x_e \\
-\st\quad & \sum_{e \in E^+(v)} x_e - \sum_{e \in E^-(v)} x_e = b_v && \forall\ v \in V \\
-& 0 \leq x_e \leq u_e && \forall\ e \in E
-\end{align*}
-$$
-</ProblemQuestion>
-</Problem>
-
-- Callback: $E^+(v)$ and $E^-(v)$ from <Ref id="sec:shortestPathIp"/>.
-- Interactive idea: edit a small network, solve, and see that the flows come out whole.
-
-### Why flows are easy {/* sec:flowIntegrality */}
-
-<Theorem id="thm:flowIntegrality" title="Integral Flow Theorem">
-If a <Ref id="prob:minCostFlow"/> instance is feasible, then it has an integer optimal flow, and one can be found in polynomial time.
-</Theorem>
-
-- Proof sketch: <Ref id="thm:directedTU"/> and <Ref id="thm:tuOperations"/> make the system TU, then <Ref id="thm:hoffmanKruskal"/>, <Ref id="thm:integralLP"/> and <Ref id="thm:lpPolyTime"/>.
-- This is the whole chapter so far in one proof, so it is worth slowing down.
-- In practice, specialized combinatorial algorithms are faster than a general LP solver <Cite id="ahuja1993network"/>.
-- Optional: network simplex (the previous draft had an empty heading for it).
-
-### Problems that are secretly flows {/* sec:shortestPathFlow */}
-
-- **Shortest path.** Callback: <Ref id="prob:shortestPath"/>. Send one unit from $s$ to $t$: $b_s = 1$, $b_t = -1$, all else $0$, capacities $1$.
-  - Positive costs ensure the optimal flow is just a path (same subtlety as the footnote in <Ref id="sec:shortestPathIp"/>).
-  - The formulation <Ref id="eq:shortestPathIp"/> is close to this one but not identical: it only constrains arcs out of $s$ and into $t$. Say so, or adjust chapter 3 so TU applies directly.
-  - Callback: <Ref id="algo:dijkstra"/>. Flows explain why the problem is in $\P$, not why Dijkstra's method is fast.
-  - Optional: the dual variables are distance labels, like $d(v)$ in Dijkstra.
-- **Assignment** again: one unit of supply per person, one unit of demand per job.
-- Sets up: assignment as a relaxation of <Ref id="prob:tsp"/> in <Ref id="sec:relaxationBounds"/>.
-
-### Maximum flows and minimum cuts
-
-- Needs definitions: $s$-$t$ cut and cut capacity (here or in <Ref id="sec:graphTheory"/>).
-
-<Theorem id="thm:maxFlowMinCut" title="Max-Flow Min-Cut Theorem">
-The maximum amount of flow that can be sent from $s$ to $t$ equals the minimum capacity of an $s$-$t$ cut <Cite id="fordFulkerson1956"/>.
-</Theorem>
-
-- State without proof, or note it is strong duality plus TU, like <Ref id="thm:konig"/>.
-- Show that max flow is a special case of <Ref id="prob:minCostFlow"/> (add an arc from $t$ back to $s$ with cost $-1$).
-- Sets up: minimum cuts separate violated subtour constraints in <Ref id="sec:strongInequalities"/> and <Ref id="sec:branchAndCut"/>. This is the main reason to include it.
 
 ## Matroids {/* sec:matroids */}
 
@@ -796,6 +838,10 @@ Let $\mathcal{I}$ be a hereditary family of subsets of $E$ containing $\emptyset
 
 ## Looking back and ahead
 
+<Revisit reason="Dropped the cut example from the certificates bullet">
+
 - Recap the three sources of easiness, and what certificate or structure each one relies on.
-- Callback: <Ref id="sec:easyToCheck"/>. In the examples here, optimality itself has a short proof (a dual solution, a cut).
+- Callback: <Ref id="sec:easyToCheck"/>. In the examples here, optimality itself has a short proof (a dual solution).
 - What if the structure is missing? We still have the relaxation as a bound, and the easy problems as relaxations and subroutines. That leads to branch and bound.
+
+</Revisit>

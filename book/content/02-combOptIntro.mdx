@@ -4,7 +4,7 @@ chapter: 2
 chapterId: sec:combOptIntro
 ---
 
-import { Theorem, Definition, Proof, Ref, Figure, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, ProblemVariants, ProblemInEnglish, Table, Algorithm, AlgoStep, AlgoFor, AlgoWhile, AlgoIf, AlgoElse, AlgoReturn, AlgoComment, PrintFallback, PrintExtra, AnnotatedAlign, AnnotationBody } from '@/components';
+import { Theorem, Definition, Proof, Ref, Figure, Cite, Footnote, FootnoteBody, BlockQuote, Problem, ProblemInstance, ProblemQuestion, ProblemVariants, ProblemInEnglish, Table, Algorithm, AlgoStep, AlgoFor, AlgoWhile, AlgoIf, AlgoElse, AlgoReturn, AlgoComment, PrintFallback, PrintExtra, AnnotatedAlign, AnnotationBody, Revisit } from '@/components';
 import { Graph } from '@/components/Graph';
 import { DijkstraAlgo } from '@/components/DijkstraAlgo';
 import { PrimAlgo } from '@/components/PrimAlgo';
@@ -274,6 +274,51 @@ For a concrete example, check out <Ref id="fig:setCoverExample"/>. The set $M=\{
 <Figure id="fig:setCoverExample" caption={<>An example <Ref id='prob:setCover'/> instance with six cities and five potential tower locations.</>}>
   <PrintExtra interactiveNote />
   <SetCoverMap client:load />
+</Figure>
+
+Our next problem is about moving things through a network.
+
+<Problem id="prob:minCostFlow" title="Minimum-Cost Flow Problem" label="MinCostFlow">
+<ProblemInstance>
+A digraph $G=(V,E)$, non-negative integer capacities $u_e$ and integer costs $c_e$ for each $e \in E$, and integer supplies $b_v$ for each $v \in V$ with $\sum_{v \in V} b_v = 0$.
+</ProblemInstance>
+<ProblemQuestion>
+Find a minimum-cost flow, i.e. choose an integer amount $x_e$ to send along each arc $e \in E$, with $0 \leq x_e \leq u_e$, such that the flow out of each vertex $v$ minus the flow into $v$ equals $b_v$, and $\sum_{e \in E} c_e x_e$ is as small as possible.
+</ProblemQuestion>
+<ProblemInEnglish>
+A company makes a product at several factories and sells it at several stores. Each factory has a certain number of units to ship out (a positive $b_v$), and each store needs a certain number of units (a negative $b_v$). The units travel over a network of roads, possibly passing through warehouses along the way ($b_v = 0$). Each road can only carry so many units, and each unit sent along it incurs a shipping cost. What is the cheapest way to get everything where it needs to go?
+</ProblemInEnglish>
+</Problem>
+
+This one stretches our definition of a <Ref id="prob:combOpt"/> a bit: a solution isn't a subset of the arcs, but a whole number of units on each arc. Still, the capacities leave only finitely many candidates to choose from, so we'll happily count it.
+
+<Ref id="fig:minCostFlowExample"/> shows a small instance with two factories, one warehouse and two stores.
+
+<Figure id="fig:minCostFlowExample" caption={<>An example <Ref id='prob:minCostFlow'/> instance, with factories $A$ and $B$, warehouse $C$, and stores $D$ and $E$. The number beside each vertex is its supply $b_v$, and each arc is labeled with its cost and capacity, in that order. The optimal flow sends 2 units from $A$ to $B$, 3 from $A$ to $D$, 3 from $B$ to $C$, 2 from $B$ to $E$, 1 from $C$ to $D$, and 2 from $C$ to $E$, for a total cost of 36.</>}>
+  <Graph
+    directed
+    width={500} height={360}
+    nodeRadius={24}
+    labelFontSize={18}
+    edgeWeightFontSize={16}
+    edgeWeightOnTop
+    nodes={[
+      {id: 'A', x: 0, y: 1, note: '+5'},
+      {id: 'B', x: 0, y: 0, note: '+3', notePosition: 'below'},
+      {id: 'C', x: 0.5, y: 0.5, note: '0'},
+      {id: 'D', x: 1, y: 1, note: '−4'},
+      {id: 'E', x: 1, y: 0, note: '−4', notePosition: 'below'}
+    ]}
+    edges={[
+      {from: 'A', to: 'B', label: '2, 3'},
+      {from: 'A', to: 'C', label: '5, 2'},
+      {from: 'A', to: 'D', label: '1, 3'},
+      {from: 'B', to: 'C', label: '2, 4'},
+      {from: 'B', to: 'E', label: '6, 2'},
+      {from: 'C', to: 'D', label: '1, 3'},
+      {from: 'C', to: 'E', label: '5, 3'}
+    ]}
+  />
 </Figure>
 
 We'll wrap up this section with perhaps the most famous <Ref id="prob:combOpt"/> of all. The description here is lifted verbatim from <Cite id="wolsey2020"/>.

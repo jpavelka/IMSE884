@@ -519,15 +519,7 @@ The preceding results <Ref id="thm:sat2cnf" /> and <Ref id="thm:pad3" /> illustr
 To make this fully rigorous, we must show that the reduction can be done in a polynomial (in the size of $\phi$) number of steps. This would require (among other things) specifying how we determine the order in which we replace connectives in the proof of <Ref id="thm:sat2cnf" />. We'll skip that step here, but invite you to think through how it might be done!
 </Proof>
 
-Next up, we'll tackle a graph theory problem that is similar in spirit to a few <Ref id="prob:combOpt" />s we've already seen. First, we'll need some definitions.
-
-<Definition id="def:clique" title="Clique">
-A set of vertices $K\subseteq V$ in a <Ref id="def:graph" useLabel textTransform="lowercase"/> such that there is an edge between every pair of vertices in $K$.
-</Definition>
-
-<Definition id="def:kClique" title="$k$-Clique">
-A <Ref id="def:clique"/> with $k$ vertices.
-</Definition>
+Next up, we'll tackle a graph theory problem that is similar in spirit to a few <Ref id="prob:combOpt" />s we've already seen. First, recall that a <Ref id="def:clique" useTitle textTransform="lowercase"/> is a set of vertices that are all joined to one another by edges, and a <Ref id="def:kClique" useTitle textTransform="lowercase"/> is one with $k$ vertices.
 
 <Ref id="fig:cliqueExample"/> displays a graph with a 5-clique highlighted.
 
@@ -728,7 +720,7 @@ What does this all mean for the problems we've discussed so far? In <Ref id="tab
 <Table id="tab:problemClassification" caption="Where the problems we've seen so far land (decision versions).">
 | $\P$ | $\NP$-complete |
 |-------|----------------|
-| <Ref id="prob:shortestPath"/>, <Ref id="prob:mst"/>, <Ref id="prob:assignment"/>, <Ref id="prob:lp"/> | <Ref id="prob:knapsack"/>, <Ref id="prob:maxWeightIndSet"/>, <Ref id="prob:setCover"/>, <Ref id="prob:tsp"/>, <Ref id="prob:ip"/>, <Ref id="prob:bip"/>, <Ref id="prob:mip"/>, <Ref id="prob:sat"/>, <Ref id="prob:3sat"/>, <Ref id="prob:clique"/> |
+| <Ref id="prob:shortestPath"/>, <Ref id="prob:mst"/>, <Ref id="prob:assignment"/>, <Ref id="prob:minCostFlow"/>, <Ref id="prob:lp"/> | <Ref id="prob:knapsack"/>, <Ref id="prob:maxWeightIndSet"/>, <Ref id="prob:setCover"/>, <Ref id="prob:tsp"/>, <Ref id="prob:ip"/>, <Ref id="prob:bip"/>, <Ref id="prob:mip"/>, <Ref id="prob:sat"/>, <Ref id="prob:3sat"/>, <Ref id="prob:clique"/> |
 </Table>
 
 We have our "easy", polynomial-time problems and our "hard" $\NP$-complete problems. It's true that, short of resolving whether $\P=\NP$, we don't know for sure that this separation is theoretically justified. But it sure feels like it, doesn't it?
