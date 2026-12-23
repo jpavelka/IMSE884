@@ -266,7 +266,7 @@ $$
 
 will recover the formulation from above. So this is indeed an integer program.
 
-### Encoding logic
+### Encoding logic {/* sec:encodingLogic */}
 While that juice production formulation <Ref id="eq:juiceIP"/> is valid, it's kind of... plain? It's an <Ref id="prob:ip"/> no doubt, but not a real exciting one. The integer variables $x_a$ and $x_o$ only encode numeric values. For my money, the real magic in <Ref id="prob:ip"/> comes from using binary variables to encode some kind of logical constraint.
 
 How about an example. We'll return to the juice production scenario, with an extra complication. Before making any of either juice, you must have its production line cleaned and inspected. This process costs a one-time fee of \$25 per juice if carried out. You can avoid the charge for either juice if you decide not to produce it.
@@ -340,6 +340,7 @@ Let's first return to our fun little game from <Ref id="fig:indSetEx"/>, the <Re
 Since our decisions are which vertices to select, it makes sense to let our decision variables be binary variables $x_v\in\{0,1\}$ for $v\in V$, where the interpretation is that $x_v=1$ if we select vertex $v$ and $x_v=0$ otherwise. The quantity to maximize is the sum of weights of selected vertices, i.e. $\sum_{v\in V}w_vx_v$. The only thing we must ensure is that for any edge $(u,v)\in E$ we don't have both $x_u=1$ and $x_v=1$. So the <Ref id="prob:ip"/> formulation is:
 
 <AnnotatedAlign
+  id="eq:indSetIp"
   rows={[
     { math: "\\max&&\\sum_{v\\in V}w_vx_v" },
     { math: "\\st&&x_u + x_v &\\leq 1 & \\forall\\ (u,v)\\in E", annotation: "If there is an edge connecting $u$ and $v$, they cannot both be selected", id: "eq:indSetEdgeConstr" },
@@ -444,6 +445,7 @@ $$
 For <Ref id="prob:assignment"/>, let's take $x_{ij}\in\{0,1\}$ for each $(i,j)\in E$ as our decision variables, with $x_{ij}=1$ if edge $(i,j)$ is in the matching (i.e. if person $i$ is assigned to job $j$), and $x_{ij}=0$ otherwise. Then we can formulate the problem as:
 
 <AnnotatedAlign
+  id="eq:assignIp"
   rows={[
     { math: "\\min&&\\sum_{(i,j)\\in E}c_{ij}x_{ij}" },
     { math: "\\st&&\\sum_{j\\in V_2}x_{ij}&=1&\\forall\\ i\\in V_1", id: "eq:assignIpConstr1" },

@@ -641,9 +641,9 @@ By <Ref id="sec:limits" />, we have...
 The definition is recalled in <Ref id="sec:continuity" />.
 ```
 
-`<Ref id="sec:limits" />` renders as `§1.1` (using the section symbol) with a hover tooltip showing the section title. Hovering reveals "**Section 1.1**: Limits of Functions".
+`<Ref id="sec:limits" />` renders as `§1.1` (using the section symbol) with a hover tooltip showing the section title. Hovering reveals "**Section 1.1**: Limits of Functions", with the enclosing chapter and headings below it in smaller, muted text (e.g. "Chapter 1: Foundations" for a top-level section, or "Chapter 1: Foundations › 1.1 Limits of Functions" for a subsection).
 
-Section numbers are assigned sequentially per chapter in document order, using a counter that is **independent** of the theorem/equation counter. The first labeled section in chapter 1 is `1.1`, the second is `1.2`, and so on.
+Section numbers are assigned sequentially per chapter in document order, using a counter that is **independent** of the theorem/equation counter. The first section in chapter 1 is `1.1`, the second is `1.2`, and so on. Every heading counts, labeled or not, so adding or removing a label never renumbers other sections. The number follows the heading level: `##` is `1.1`, `###` is `1.1.1`, and `####` or deeper is `1.1.1.1`.
 
 ---
 

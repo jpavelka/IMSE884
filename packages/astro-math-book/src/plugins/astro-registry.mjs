@@ -23,7 +23,7 @@ import { findDraftMarker } from './drafts.mjs';
 // A "structural" line is anything that could affect the registry: frontmatter,
 // JSX opening tags, environment attributes, equation labels, section ref comments.
 
-const STRUCTURAL_RE = /\bid=|title=|\balt=|label=|\brefByTitle\b|caption=|\{#|\{\/\*/;
+const STRUCTURAL_RE = /^#{1,6}\s|\bid=|title=|\balt=|label=|\brefByTitle\b|caption=|\{#|\{\/\*/;
 
 function registryFingerprint(content) {
   const lines = content.split('\n');
@@ -194,6 +194,18 @@ function makeSerializer(katexMacros) {
           return `<span class="tt-tr">${tds}</span>`;
         }).join('');
         return `<span class="tt-table"><span class="tt-thead"><span class="tt-tr">${ths}</span></span><span class="tt-tbody">${rows}</span></span>`;
+      }
+      // Lists: <span>s displayed as list items, for the same reason as tables
+      case 'list': {
+        const start = node.ordered ? node.start ?? 1 : 1;
+        const items = (node.children ?? []).map(item => {
+          // A lone paragraph is unwrapped so its text sits on the marker's line
+          const body = (item.children ?? [])
+            .map((c, i) => i === 0 && c.type === 'paragraph' ? nodesToHtml(c.children, svg) : nodeToHtml(c, svg))
+            .join('');
+          return `<span class="tt-li">${body}</span>`;
+        }).join('');
+        return `<span class="tt-list ${node.ordered ? 'tt-list--ordered' : 'tt-list--bullet'}" style="counter-reset:list-item ${start - 1}">${items}</span>`;
       }
       case 'tableRow': return ''; // handled inside 'table'
       case 'tableCell': return ''; // handled inside 'table'
@@ -479,6 +491,11 @@ function headingToText(children) {
   return (children ?? []).map(c => {
     if (c.type === 'text') return c.value;
     if (c.type === 'inlineMath') return `$${c.value}$`;
+    // Resolved to the label when rendered, see renderInlineMath
+    if (c.type === 'mdxJsxTextElement' && c.name === 'Ref') {
+      const id = getAttrString(c.attributes, 'id');
+      if (id) return `[ref:${id}]`;
+    }
     return c.children ? headingToText(c.children) : '';
   }).join('');
 }
@@ -533,7 +550,9 @@ function collectAlgoLines(node, counter, algoId, items, getAttrHtml, nodesToHtml
   }
 }
 
-function collectItems(tree, katexMacros, environments = []) {
+// `headings` is the stack of headings enclosing the current position. Pass the
+// same array when a file is collected in pieces.
+function collectItems(tree, katexMacros, environments = [], headings = []) {
   const { nodesToHtml, getAttrHtml } = makeSerializer(katexMacros);
   const envMap = new Map(environments.map(e => [e.name, e]));
   const allNumbered = new Set([...NUMBERED_ENVS, ...envMap.keys()]);
@@ -636,21 +655,28 @@ function collectItems(tree, katexMacros, environments = []) {
       const idx = children.findIndex(
         (c) => c.type === 'mdxTextExpression' && SECTION_COMMENT_RE.test(c.value)
       );
-      if (idx === -1) return;
-      const m = SECTION_COMMENT_RE.exec(children[idx].value);
-      if (!m) return;
-      const id = m[1];
+      const m = idx === -1 ? null : SECTION_COMMENT_RE.exec(children[idx].value);
+      const id = m?.[1];
       const titleChildren = children.filter((_, i) => i !== idx);
       const last = titleChildren[titleChildren.length - 1];
       if (last?.type === 'text') {
         titleChildren[titleChildren.length - 1] = { ...last, value: last.value.trimEnd() };
       }
+      // Unlabelled headings aren't referenceable, but they still take a number
+      // and can be parents.
+      const title = headingToText(titleChildren).trim();
+      while (headings.length && headings.at(-1).depth >= node.depth) headings.pop();
+      const parents = [...headings];
+      const heading = { depth: node.depth, title };
+      headings.push(heading); // numbered later, by buildRegistry
       items.push({
         id,
         type: 'Section',
         kind: 'section',
         depth: node.depth,
-        title: headingToText(titleChildren),
+        parents,
+        heading,
+        title,
         contentHTML: '',
       });
     } else if (node.type === 'math') {
@@ -767,9 +793,10 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
       if (cut !== -1) {
         const tail = { ...tree, children: tree.children.slice(cut + 1) };
         tree.children.length = cut;
-        const head = collectItems(tree, katexMacros, environments);
+        const headings = [];
+        const head = collectItems(tree, katexMacros, environments, headings);
         draftFrom = head.length;
-        items = [...head, ...collectItems(tail, katexMacros, environments)];
+        items = [...head, ...collectItems(tail, katexMacros, environments, headings)];
       }
     }
     items ??= collectItems(tree, katexMacros, environments);
@@ -806,6 +833,7 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
     let count = 0;
     let sectionCount = 0;
     let subsectionCount = 0;
+    let subsubsectionCount = 0;
     const checkDupe = (id) => {
       if (seenIds.has(id)) {
         throw new Error(`[registry] duplicate id "${id}" in ${slug} (first seen in ${seenIds.get(id)})`);
@@ -849,16 +877,23 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
         continue;
       }
       if (item.type === 'Section') {
-        checkDupe(item.id);
         let number;
         if (item.depth <= 2) {
           sectionCount++;
           subsectionCount = 0;
+          subsubsectionCount = 0;
           number = `${ch}.${sectionCount}`;
-        } else {
+        } else if (item.depth === 3) {
           subsectionCount++;
+          subsubsectionCount = 0;
           number = `${ch}.${sectionCount}.${subsectionCount}`;
+        } else {
+          subsubsectionCount++;
+          number = `${ch}.${sectionCount}.${subsectionCount}.${subsubsectionCount}`;
         }
+        item.heading.number = number;
+        if (!item.id) continue;
+        checkDupe(item.id);
         registry[item.id] = {
           id: item.id,
           type: 'Section',
@@ -866,6 +901,17 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
           number,
           ...(item.title ? { title: item.title } : {}),
           ...(item.refByTitle ? { refByTitle: true } : {}),
+          // Outermost first: the chapter, then each enclosing heading.
+          parents: [
+            ...(frontmatter.chapter != null
+              ? [{ type: 'Chapter', number: ch, ...(frontmatter.title ? { title: frontmatter.title } : {}) }]
+              : []),
+            ...item.parents.map(p => ({
+              type: 'Section',
+              number: p.number,
+              title: p.title,
+            })),
+          ],
           chapter: ch,
           contentHTML: '',
           href: `${base}/${slug}#${item.id}`,
@@ -1009,6 +1055,24 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
     entry.contentHTML = entry.contentHTML.replace(/\x00REF:([^\x00]+)\x00/g, refReplacer);
     if (entry.captionHTML) {
       entry.captionHTML = entry.captionHTML.replace(/\x00REF:([^\x00]+)\x00/g, refReplacer);
+    }
+  }
+
+  // Section titles may contain [ref:id] (see headingToText). Spell these out as
+  // plain labels, now that every number is known.
+  const expandTitleRefs = (title) => title.replace(/\[ref:([\w:.-]+)\]/g, (_, id) => {
+    const ref = registry[id];
+    if (!ref) return `[?:${id}]`;
+    if (ref.type === 'Section') return `§${ref.number}`;
+    return ref.label ?? ((ref.type === 'Definition' || ref.refByTitle) && ref.title
+      ? ref.title
+      : `${ref.type} ${ref.number}`);
+  });
+  for (const entry of Object.values(registry)) {
+    if (entry.kind !== 'section') continue;
+    if (entry.title) entry.title = expandTitleRefs(entry.title);
+    for (const parent of entry.parents) {
+      if (parent.title) parent.title = expandTitleRefs(parent.title);
     }
   }
 

@@ -75,6 +75,18 @@ export function algoContext(entry: any, showChildren?: boolean) {
   return { algoEntry, algoBodyHTML, childrenView, lineRange };
 }
 
+// "Chapter 2: Title › 2.1 Title", naming what encloses a section.
+function hierarchyHTML(parents: any[] = []): string {
+  if (!parents.length) return '';
+  const crumbs = parents.map(({ type, number, title }) => {
+    const name = title ? renderInlineMath(title) : '';
+    if (type !== 'Chapter') return `${number} ${name}`;
+    const prefix = typeof number === 'string' ? `Appendix ${number}` : `Chapter ${number}`;
+    return name ? `${prefix}: ${name}` : prefix;
+  });
+  return `<span class="ref-hierarchy">${crumbs.join(' › ')}</span>`;
+}
+
 export function tooltipHTML(entry: any, showChildren?: boolean): string {
   const { isEquation, isSection, isChapter, isFloat, isAlgoLine } = refKind(entry);
   const bodyHTML = inlineParagraphs(entry.contentHTML);
@@ -112,7 +124,7 @@ export function tooltipHTML(entry: any, showChildren?: boolean): string {
     tooltipHTML = bodyHTML;
   } else if (isSection) {
     const titleHTML = entry.title ? `: <em>${renderInlineMath(entry.title)}</em>` : '';
-    tooltipHTML = `<strong>Section ${entry.number}</strong>${titleHTML}`;
+    tooltipHTML = `<strong>Section ${entry.number}</strong>${titleHTML}${hierarchyHTML(entry.parents)}`;
   } else if (isChapter) {
     const prefix = typeof entry.number === 'string' ? `Appendix ${entry.number}` : `Chapter ${entry.number}`;
     const titleHTML = entry.title ? `: <em>${renderInlineMath(entry.title)}</em>` : '';

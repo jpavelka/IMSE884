@@ -24,6 +24,8 @@ export interface RegistryEntry {
   alt?: string[];
   /** Pre-computed copy-paste text of the rendered LaTeX (for search). Symbols only. */
   copyText?: string;
+  /** Sections only: enclosing chapter and headings, outermost first. */
+  parents?: { type: 'Chapter' | 'Section'; number?: number | string; title?: string }[];
   chapter: number | string;
   contentHTML: string;
   href: string; // absent when `draft` is true

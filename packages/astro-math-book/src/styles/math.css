@@ -620,6 +620,14 @@
   color: var(--text);
 }
 
+/* Parent chapter and sections under a section reference */
+.ref-hierarchy {
+  display: block;
+  margin-top: 0.25em;
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
 .ref-tooltip--env {
   border-left-width: 3px;
   border-radius: 0 6px 6px 0;
@@ -1224,3 +1232,9 @@ body.is-ref-dragging * { cursor: grabbing !important; }
   color: var(--text-muted);
   font-style: italic;
 }
+
+/* Lists inside tooltip / bottom sheet (see 'list' in astro-registry.mjs) */
+.tt-list { display: block; margin: 0.25em 0; padding-left: 1.6em; }
+.tt-li { display: list-item; }
+.tt-list--ordered > .tt-li { list-style: decimal outside; }
+.tt-list--bullet > .tt-li { list-style: disc outside; }

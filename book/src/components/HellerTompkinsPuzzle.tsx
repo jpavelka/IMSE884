@@ -14,8 +14,7 @@ interface Size {
 
 const SIZES: Size[] = [
   { label: 'Small', rows: 4, pairs: 5, singles: 0 },
-  { label: 'Medium', rows: 6, pairs: 8, singles: 1 },
-  { label: 'Large', rows: 8, pairs: 11, singles: 1 },
+  { label: 'Large', rows: 6, pairs: 8, singles: 1 },
 ];
 
 const SIDE_NAMES = ['M₁', 'M₂'];
@@ -127,9 +126,9 @@ const tint = (c: string) => `color-mix(in srgb, ${c} 18%, transparent)`;
 const cellStyle = { display: 'flex', alignItems: 'center', justifyContent: 'center' } as const;
 
 export function HellerTompkinsPuzzle() {
-  const [size, setSize] = useState(SIZES[1]);
-  const [matrix, setMatrix] = useState(() => generate(SIZES[1]));
-  const [sides, setSides] = useState<(Side | null)[]>(() => Array(SIZES[1].rows).fill(null));
+  const [size, setSize] = useState(SIZES[0]);
+  const [matrix, setMatrix] = useState(() => generate(SIZES[0]));
+  const [sides, setSides] = useState<(Side | null)[]>(() => Array(SIZES[0].rows).fill(null));
   const [picked, setPicked] = useState<number[]>([]);
 
   const n = matrix[0].length;

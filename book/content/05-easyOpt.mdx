@@ -4,12 +4,14 @@ chapter: 5
 chapterId: sec:easyOpt
 ---
 
-import { AnnotatedAlign, Theorem, Definition, Lemma, Proof, Ref, Figure, PrintExtra, PrintFallback, Cite, Problem, ProblemInstance, ProblemQuestion, Algorithm, AlgoInput, AlgoOutput, AlgoStep, AlgoFor, AlgoIf, AlgoReturn, Footnote, FootnoteBody, Revisit, Table, Corollary } from '@/components';
+import { AnnotatedAlign, Theorem, Definition, Lemma, Proof, Ref, Figure, PrintExtra, PrintFallback, Cite, Problem, ProblemInstance, ProblemInEnglish, ProblemQuestion, Algorithm, AlgoInput, AlgoOutput, AlgoStep, AlgoFor, AlgoIf, AlgoReturn, Footnote, FootnoteBody, Revisit, Table, Corollary } from '@/components';
 import { Halfspace2d, Halfspace3d } from '@/components/HalfspaceFigures';
 import { InteriorPath3d, LogPlot } from '@/components/LpMethodFigures';
 import { OptimalVertexProof } from '@/components/OptimalVertexFigure';
 import { HellerTompkinsExamples } from '@/components/HellerTompkinsExamples';
 import { HellerTompkinsPuzzle } from '@/components/HellerTompkinsPuzzle';
+import { KnightsPuzzle } from '@/components/KnightsPuzzle';
+import { MatchingCoverGame } from '@/components/MatchingCoverGame';
 import { IncidenceMatrixExplorer } from '@/components/IncidenceMatrixExplorer';
 import { Polytope2d, Polytope3d, SimplexPath, ObjectiveSweep, PolyhedronRay, ConvexCombination, VerticesAndRays } from '@/components/PolytopeFigures';
 
@@ -258,7 +260,7 @@ As you can see from the construction, there is one dual variable per constraint 
 | $\min\{cx : Ax = b,\ x \geq 0\}$ | $\max\{yb : yA \leq c\}$ |
 </Table>
 
-#### Dual bounds
+#### Dual bounds {/* sec:dualBounds */}
 
 At the beginning of this section, we motivated the construction of the dual as a search for bounds on the best primal objective value. Indeed, _any_ solution to the dual problem gives a bound on the optimal objective value for the primal problem.
 
@@ -310,7 +312,7 @@ Between them, weak and strong duality limit which combinations of outcomes a pri
 | **Primal infeasible** | Impossible | Possible | Possible |
 </Table>
 
-#### Optimality conditions
+#### Optimality conditions {/* sec:lpOptimality */}
 
 While we're here, it's worth discussing two more results that are relevant for the class.
 
@@ -427,7 +429,7 @@ The main argument of the proof sketch is illustrated in <Ref id="fig:optimalVert
 
 It is good news for us that there will always be a vertex solution. Nontrivial polyhedra generally have infinitely many points. The above lets us know that we need only consider the vertices. But how many vertices might a polyhedron have? <Ref id="lem:vertexTight" /> implies (at most) $\binom{m}{n}$ where $m$ is the total number of constraints defining the system. This is a finite number (better than infinite!) but it's not hard to find cases where this will blow up on us. Even the simple case of the 0-1 hypercube $P=\{x\in\R^n: 0\leq x_i\leq1, i\in\{1,\dots,n\}\}$ has $2^n$ vertices. So the naive "check every vertex" algorithm has exponential runtime.
 
-#### Simplex algorithm
+#### Simplex algorithm {/* sec:simplex */}
 
 But we can be smarter about it. If you've studied <Ref id="prob:lp" /> before, you surely know the Simplex algorithm. Simplex takes steps between neighboring vertices in a way that successively increases objective values. Once you're done, you're at the optimal solution.
 
@@ -461,7 +463,7 @@ This algorithm works quite well in practice, but there is a problem theoreticall
 The most famous example: <Cite id="kleeMinty1972"/>. Furthermore, if [recent claimed results](https://github.com/openai/math/blob/main/preprints/Superpolynomial-graph-diameter-of-simple-polytopes-November-24-2026/paper.pdf) hold, it may be that _no_ pivot rule can be guaranteed to finish in a polynomial number of steps (see [here](https://gilkalai.wordpress.com/2026/11/28/the-polynomial-hirsch-conjecture-is-false-and-other-big-news-on-linear-programming/) for more discussion).
 </FootnoteBody>
 
-#### <Ref id="prob:lp" /> in polynomial time
+#### <Ref id="prob:lp" /> in polynomial time {/* sec:lpPolyTime */}
 
 But we know from <Ref id="sec:complexityIntro" /> that <Ref id="prob:lp" /> is polynomial-time solvable. This was first demonstrated by <Cite id="khachiyan1979"/> with an algorithm known as the _ellipsoid method_, though it never proved to be usable in practice. Nevertheless, those results allow us to state the following:
 
@@ -683,56 +685,177 @@ $$
 \det \begin{bmatrix} 1 & 0 & 1 \\ 1 & 1 & 0 \\ 0 & 1 & 1 \end{bmatrix} = 2.
 $$
 
-{/* draft-start */}
+### Just relax {/* sec:justRelax */}
 
-#### Payoffs
+Finally, it's time to cash in on all the work we've done. Each of these corollaries gives us a whole family of constraint matrices that we know are <Ref id="def:tu"/>, without ever computing a determinant. All we have to do is recognize them in our formulations, and rest easy knowing that solving the problem's <Ref id="def:lpRelaxation" /> suffices to solve the original problem.
 
-Finally, it's time to cash in on all the work we've done. Each of these corollaries gives us a whole family of constraint matrices that we know are <Ref id="def:tu"/>, without ever computing a determinant. All we have to do is recognize them in our formulations.
+Back in <Ref id="tab:problemClassification"/> we listed <Ref id="prob:assignment"/> among the problems in $\P$, but we never showed a polynomial-time algorithm for it. Greedy certainly didn't work, but total unimodularity does.
 
-**Assignment.** Back in <Ref id="tab:problemClassification"/> we listed <Ref id="prob:assignment"/> among the problems in $\P$, but we never showed a polynomial-time algorithm for it. Greedy certainly didn't work. Take another look at its formulation from <Ref id="sec:assignmentIp"/>. There is one variable per edge and one constraint per vertex, and variable $x_{ij}$ appears in precisely two constraints (the one for person $i$ and the one for job $j$), each time with a coefficient of $1$. So the constraint matrix is the incidence matrix of the bipartite graph $G$, which is <Ref id="def:tu"/> by <Ref id="cor:bipartiteTU"/>.
+<Corollary id="cor:assignmentInP" title="Assignment is Polynomial">
+The <Ref id="def:lpRelaxation"/> of <Ref id="eq:assignIp"/> is integral, and so <Ref id="prob:assignment"/> is in $\P$.
+</Corollary>
 
-<Revisit reason="Shorter handling of the equalities, using item (7) of the operations theorem">
+<Proof>
+Take another look at the formulation <Ref id="eq:assignIp"/>. There is one variable per edge and one constraint per vertex, and variable $x_{ij}$ appears in precisely two constraints (the one for person $i$ and the one for job $j$), each time with a coefficient of $1$. So the constraint matrix is the incidence matrix of the bipartite graph $G$, which is <Ref id="def:tu"/> by <Ref id="cor:bipartiteTU"/>.
 
-There is one wrinkle. The constraints here are equalities $Ax = \ones$, while <Ref id="thm:hoffmanKruskal"/> is about inequalities. So write them as $Ax \leq \ones$ and $-Ax \leq -\ones$: the combined matrix comes from $A$ by copying its rows and negating the copies, so it is still <Ref id="def:tu"/> (<Ref id="thm:tuOperations"/>), and the feasible region of our <Ref id="def:lpRelaxation"/> is integral.
+There is one wrinkle. The constraints here are equalities $Ax = \ones$, while <Ref id="thm:hoffmanKruskal"/> is about inequalities. So write them as $Ax \leq \ones$ and $-Ax \leq -\ones$, or in block form,
 
-</Revisit>
+$$
+\begin{bmatrix} A \\ -A \end{bmatrix} x \leq \begin{bmatrix} \ones \\ -\ones \end{bmatrix}.
+$$
 
-That means we can drop the requirement $x_{ij} \in \{0, 1\}$, solve the resulting <Ref id="prob:lp"/> with $x \geq 0$, and get an optimal assignment.<Footnote/> Since <Ref id="prob:lp"/> can be solved in polynomial time (<Ref id="thm:lpPolyTime"/>), so can <Ref id="prob:assignment"/>. We just got a polynomial-time algorithm for a problem without designing an algorithm at all!
+The block matrix comes from $A$ by copying its rows and negating the copies, so it is still <Ref id="def:tu"/> (<Ref id="thm:tuOperations"/>), and the feasible region of our <Ref id="def:lpRelaxation"/> is integral.
+
+That means we can drop the requirement $x_{ij} \in \{0, 1\}$, solve the resulting <Ref id="prob:lp"/> with $x \geq 0$, and get an optimal assignment.<Footnote/> Since <Ref id="prob:lp"/> can be solved in polynomial time (<Ref id="thm:lpPolyTime"/>), so can <Ref id="prob:assignment"/>.
 
 <FootnoteBody>
 As long as our solver returns a vertex. We also don't need to add $x_{ij} \leq 1$, since the constraints already imply it.
 </FootnoteBody>
+</Proof>
 
-<Revisit reason="New: network flows payoff, replacing the Network flows section">
+We just got a polynomial-time algorithm for a problem without designing an algorithm at all!
 
-**Network flows.** Now for the directed case. <Ref id="prob:minCostFlow"/> is another problem that <Ref id="tab:problemClassification"/> places in $\P$ without our having seen an algorithm. In its formulation <Ref id="eq:minCostFlowIp"/>, the matrix of the flow balance constraints <Ref id="eq:minCostFlowIpBalance"/> is the <Ref id="def:directedIncidenceMatrix" textTransform="lowercase"/> of $G$, which is <Ref id="def:tu"/> by <Ref id="cor:directedTU"/>.
+Now for the directed case. <Ref id="prob:minCostFlow"/> is another problem that <Ref id="tab:problemClassification"/> places in $\P$ without our having seen an algorithm.
 
-<Ref id="thm:hoffmanKruskal"/> wants inequalities, so write each flow balance equality as a pair of them. If $M$ is the incidence matrix, we need $Mx \leq b$ and $-Mx \leq -b$. Stacking $-M$ under $M$ amounts to appending a copy of each row and then multiplying the copies by $-1$, and the capacity constraints <Ref id="eq:minCostFlowIpCapacity"/> append rows of the identity. All of these preserve total unimodularity (<Ref id="thm:tuOperations"/>). Since the supplies and capacities are integers, <Ref id="thm:hoffmanKruskal"/> then tells us that the feasible region of the <Ref id="def:lpRelaxation"/> is integral. So if there is any feasible flow, we can find an optimal one by solving an <Ref id="prob:lp"/>. (In practice, specialized algorithms are faster still <Cite id="ahuja1993network"/>.)
+<Corollary id="cor:minCostFlowInP" title="Minimum-Cost Flow is Polynomial">
+If the supplies and capacities are integers, then the <Ref id="def:lpRelaxation"/> of <Ref id="eq:minCostFlowIp"/> is integral, and so <Ref id="prob:minCostFlow"/> is in $\P$.
+</Corollary>
 
-Many problems are flows in disguise. For example, <Ref id="prob:shortestPath"/> amounts to sending a single unit from $s$ to $t$ as cheaply as possible: set $b_s = 1$, $b_t = -1$, every other $b_v = 0$ and every capacity to $1$.
+<Proof>
+In the formulation <Ref id="eq:minCostFlowIp"/>, the matrix of the flow balance constraints <Ref id="eq:minCostFlowIpBalance"/> is the <Ref id="def:directedIncidenceMatrix" textTransform="lowercase"/> of $G$, which is <Ref id="def:tu"/> by <Ref id="cor:directedTU"/>.
 
-</Revisit>
+<Ref id="thm:hoffmanKruskal"/> wants inequalities, so write each flow balance equality as a pair of them. If $M$ is the incidence matrix, we need $Mx \leq b$ and $-Mx \leq -b$. The capacity constraints <Ref id="eq:minCostFlowIpCapacity"/> are $\identity x \leq u$. All together, in block form,
 
-**Independent set.** Now look at the formulation of <Ref id="prob:maxWeightIndSet"/> in <Ref id="sec:maxWeightIndSetIp"/>. This time there is one variable per vertex and one constraint $x_u + x_v \leq 1$ per edge. Rows are now edges and columns are vertices, so the constraint matrix is the <Ref id="def:transpose" textTransform="lowercase"/> of the incidence matrix. Transposing preserves total unimodularity, as does appending the rows of an identity matrix for the bounds $x_v \leq 1$ (<Ref id="thm:tuOperations"/>). So if $G$ is bipartite, <Ref id="thm:hoffmanKruskal"/> applies: the <Ref id="def:lpRelaxation"/> has an integer optimal solution, and we can find a maximum weight independent set in polynomial time.
+$$
+\begin{bmatrix} M \\ -M \\ \identity \end{bmatrix} x \leq \begin{bmatrix} b \\ -b \\ u \end{bmatrix}.
+$$
+
+We can build this block matrix from $M$ by appending a copy of each row, multiplying the copies by $-1$, and then appending the rows of the identity. All of these preserve total unimodularity (<Ref id="thm:tuOperations"/>), so the block matrix is <Ref id="def:tu"/>. Since the supplies and capacities are integers, <Ref id="thm:hoffmanKruskal"/> then tells us that the feasible region of the <Ref id="def:lpRelaxation"/>, which also has $x \geq 0$, is integral. So if there is any feasible flow, we can find an optimal one by solving an <Ref id="prob:lp"/>. (In practice, specialized algorithms are faster still <Cite id="ahuja1993network"/>.)
+</Proof>
+
+It turns out that many problems are flows in disguise. For example, <Ref id="prob:shortestPath"/> amounts to sending a single unit from $s$ to $t$ as cheaply as possible: set $b_s = 1$, $b_t = -1$, every other $b_v = 0$ and every capacity to $1$. If you can formulate your problem as a network flow problem, you've got a polynomial-time solvable problem on your hands.
+
+Independent sets are next, and here bipartiteness makes all the difference.
+
+<Corollary id="cor:bipartiteIndSetInP" title="Bipartite Independent Set is Polynomial">
+If $G$ is bipartite, then the <Ref id="def:lpRelaxation"/> of the formulation <Ref id="eq:indSetIp"/> has an integer optimal solution, and so <Ref id="prob:maxWeightIndSet"/> on bipartite graphs is in $\P$.
+</Corollary>
+
+<Proof>
+Look at the formulation <Ref id="eq:indSetIp"/>. This time there is one variable per vertex and one constraint $x_u + x_v \leq 1$ per edge. Rows are now edges and columns are vertices, so the constraint matrix is the <Ref id="def:transpose" textTransform="lowercase"/> of the incidence matrix. Transposing preserves total unimodularity, as does appending the rows of an identity matrix for the bounds $x_v \leq 1$ (<Ref id="thm:tuOperations"/>). So if $G$ is bipartite, <Ref id="thm:hoffmanKruskal"/> applies: the <Ref id="def:lpRelaxation"/> has an integer optimal solution, and we can find a maximum weight independent set in polynomial time.
+</Proof>
+
+We've never spoken about <Ref id="prob:maxWeightIndSet"/> in terms of bipartite graphs. For a puzzle that secretly maps to this problem, consider placing as many knights as possible on a chessboard, so that no two attack each other. Make each of the board's squares a vertex, and join two squares with edges if a knight can jump between them. A knight always lands on the opposite color, so this graph must be bipartite. Let each vertex have a weight of 1, so that total value is just a count of the selected vertices. We've mocked up place for you to try this in <Ref id="fig:knightsPuzzle"/>. To make things more interesting, in each instance we've removed a few squares from the board. Give it a try!
+
+<Figure id="fig:knightsPuzzle" caption={<>Place as many knights as you can so that none attacks another. Red dots mark the squares under attack. The graph view shows each square as a vertex, with an edge wherever a knight can jump.</>}>
+  <PrintFallback interactiveNote />
+  <KnightsPuzzle client:only="react" />
+</Figure>
 
 Remember that <Ref id="prob:maxWeightIndSet"/> is <Ref id="def:npComplete"/> in general. Restricting to a special class of graphs has made a hard problem easy.
 
-What about graphs that aren't bipartite? The one in <Ref id="fig:indSetEx"/> isn't, thanks to the triangle formed by $d$, $f$ and $g$. Setting $x_v = 1/2$ for every vertex satisfies every edge constraint, and it has an objective value of $17$. The best independent set only has weight $15$. In fact this all-halves point is the optimal solution of the <Ref id="def:lpRelaxation"/>,<Footnote/> so solving the <Ref id="prob:lp"/> gives us something that is not an independent set at all. We'll see how to cut off points like this in <Ref id="sec:validInequalities"/> and <Ref id="sec:strongInequalities"/>.
+What about graphs that aren't bipartite? The one in <Ref id="fig:indSetEx"/> isn't, thanks to the triangle formed by $d$, $f$ and $g$. Setting $x_v = 1/2$ for every vertex satisfies every edge constraint, and it has an objective value of $17$. The best independent set only has weight $15$. In fact this all-halves point is the optimal solution of the <Ref id="def:lpRelaxation"/>,<Footnote/> so solving the <Ref id="prob:lp"/> gives us something that is not an independent set at all.
 
 <FootnoteBody>
 All nine edge constraints are tight there, and eight of them are linearly independent, so it is a vertex by <Ref id="lem:vertexTight"/>.
 </FootnoteBody>
 
-**Matching and vertex cover.** Our last payoff is a classic result about bipartite graphs, which follows from putting <Ref id="cor:bipartiteTU"/> together with <Ref id="thm:strongDuality"/>.
+{/* draft-start */}
+
+### König's Theorem {/* sec:konig */}
+
+We conclude this section with a classic result about bipartite graphs. It relates two problems, one about edges and one about vertices. The first asks for as large a <Ref id="def:matching" useTitle textTransform="lowercase"/> as we can find.
+
+<Problem id="prob:maxMatching" title="Maximum Matching Problem" label="MaxMatching">
+<ProblemInstance>
+A <Ref id="def:graph" textTransform="lowercase"/> $G = (V, E)$.
+</ProblemInstance>
+<ProblemQuestion>
+Find a <Ref id="def:matching" useTitle textTransform="lowercase"/> in $G$ with as many edges as possible.
+</ProblemQuestion>
+<ProblemInEnglish>
+A class is splitting into pairs for a project, and only some pairs of students have schedules that allow them to work together. Each student can be in at most one pair. What is the most pairs we can form?
+</ProblemInEnglish>
+</Problem>
+
+This should remind you of <Ref id="prob:assignment"/>, which also asks for a matching. The differences are that <Ref id="prob:assignment"/> lives on a complete bipartite graph, requires the <Ref id="def:matching" useTitle textTransform="lowercase"/> to be <Ref id="def:perfectMatching" useTitle textTransform="lowercase" altLabel="perfect"/>, and cares about edge costs rather than the number of edges. Still, when the graph is bipartite, <Ref id="prob:maxMatching"/> can be solved as an <Ref id="prob:assignment"/>.<Footnote/>
+
+<FootnoteBody>
+Add dummy vertices to the smaller side until the two sides have equal size, $n$. Then give every original edge cost $0$, and add every missing edge between the sides with cost $1$. A minimum-cost assignment uses as few added edges as possible, so its original edges form a maximum matching, of size $n$ minus the cost.
+</FootnoteBody>
+
+The second asks for as small a <Ref id="def:vertexCover" useTitle textTransform="lowercase"/> as we can find.
+
+<Problem id="prob:minVertexCover" title="Minimum Vertex Cover Problem" label="MinVertexCover">
+<ProblemInstance>
+A <Ref id="def:graph" textTransform="lowercase"/> $G = (V, E)$.
+</ProblemInstance>
+<ProblemQuestion>
+Find a <Ref id="def:vertexCover" useTitle textTransform="lowercase"/> of $G$ with as few vertices as possible.
+</ProblemQuestion>
+<ProblemInEnglish>
+The edges are hallways and the vertices are the intersections where they meet. A guard standing at an intersection can watch every hallway that touches it. What is the fewest guards that can watch every hallway?
+</ProblemInEnglish>
+</Problem>
+
+Both are easy to model as <Ref id="prob:ip"/>s. For matching, let $x_e = 1$ if we use edge $e$ and $x_e = 0$ otherwise. We may use at most one of the edges touching each vertex:
+
+<AnnotatedAlign
+  id="eq:maxMatchingIp"
+  rows={[
+    { math: "\\max&&\\sum_{e\\in E}x_e" },
+    { math: "\\st&&\\sum_{e \\ni v}x_e&\\leq 1&\\forall\\ v\\in V", annotation: "Vertex $v$ is in at most one chosen edge. The sum is over the edges that touch $v$" },
+    { math: "&&x_e&\\in\\{0,1\\}&\\forall\\ e\\in E" },
+  ]}
+/>
+
+For vertex cover, let $y_v = 1$ if we select vertex $v$ and $y_v = 0$ otherwise. We must select at least one endpoint of each edge:
+
+<AnnotatedAlign
+  id="eq:vertexCoverIp"
+  rows={[
+    { math: "\\min&&\\sum_{v\\in V}y_v" },
+    { math: "\\st&&y_u + y_v&\\geq 1&\\forall\\ (u,v)\\in E", annotation: "Edge $(u,v)$ is covered by $u$, by $v$, or both" },
+    { math: "&&y_v&\\in\\{0,1\\}&\\forall\\ v\\in V" },
+  ]}
+/>
+
+Now look at the constraint matrices. If $A$ is the <Ref id="def:incidenceMatrix" textTransform="lowercase"/> of $G$, the matching constraints are $Ax \leq \ones$. The vertex cover constraints have one row per edge and one column per vertex, so their matrix is $A\T$. Writing $y$ as a row vector, they read $yA \geq \ones\T$. So the <Ref id="def:lpRelaxation" altLabel="LP relaxations"/> of these two problems are
+
+$${#eq:matchingCoverLps}
+\max\, \{\ones\T x : Ax \leq \ones,\ x \geq 0\} \qquad \text{and} \qquad \min\, \{y \ones : y A \geq \ones\T,\ y \geq 0\},
+$$
+
+which are exactly a <Ref id="def:lpPrimal" altLabel="primal"/> and its <Ref id="def:lpDual" altLabel="dual"/>!<Footnote/> Right away, <Ref id="thm:weakDuality"/> tells us that in _any_ graph, no matching is larger than any vertex cover. In a bipartite graph, we can say much more.
+
+<FootnoteBody>
+We left the bounds $x_e \leq 1$ and $y_v \leq 1$ out of the relaxations. The matching constraints already imply the first, and an optimal solution has no reason to violate the second: lowering any $y_v > 1$ to $1$ keeps every edge covered and improves the objective.
+</FootnoteBody>
+
+To see why, picture each edge of a matching handing a token to an endpoint that is in the cover. Every edge has such an endpoint, since that is what it means to be a cover. No vertex receives two tokens, since matching edges don't share endpoints. So the cover has at least as many vertices as the matching has edges. Try it in <Ref id="fig:matchingCoverGame"/>.
+
+<Figure id="fig:matchingCoverGame" caption={<>Click edges to choose a matching and vertices to choose a cover. Each chosen edge sends a token to a selected endpoint. Build either one, then build the other from it, giving each chosen edge exactly one selected vertex.</>}>
+  <PrintFallback interactiveNote />
+  <MatchingCoverGame client:only="react" />
+</Figure>
+
+The three counts in the figure are the steps in the proof of <Ref id="thm:weakDuality"/>:
+
+$$
+\ones\T x \leq (yA)x = y(Ax) \leq y\ones.
+$$
 
 <Theorem id="thm:konig" title="König's Theorem">
 In a bipartite graph, the maximum size of a matching equals the minimum size of a vertex cover.
 </Theorem>
 
-- Proof sketch: write the matching LP, take its dual (vertex cover), note both matrices are TU, apply <Ref id="thm:strongDuality"/>.
-- Need a definition of vertex cover, here or in <Ref id="sec:graphTheory"/>.
-- Sets up: the matching and vertex cover bound in <Ref id="sec:relaxationBounds"/>; the non-bipartite matching polytope in <Ref id="sec:polCombo"/>.
-- Optional: could be an exercise instead.
+<Proof>
+Since the graph is bipartite, $A$ is <Ref id="def:tu"/> (<Ref id="cor:bipartiteTU"/>), and therefore so is $-A\T$ (<Ref id="thm:tuOperations"/>). The two feasible regions in <Ref id="eq:matchingCoverLps"/> are described by $Ax \leq \ones$ and $-A\T y\T \leq -\ones$ (plus nonnegativity), so both are integral by <Ref id="thm:hoffmanKruskal"/>.
+
+The primal is feasible ($x = 0$) and bounded, so it has an optimal solution. By <Ref id="thm:strongDuality"/>, so does the dual, and the two optimal values are equal. By <Ref id="thm:integralLP"/>, both optimal values are attained by integer solutions, namely a maximum matching and a minimum vertex cover.
+</Proof>
+
+Bipartiteness really is needed. In a <Ref id="def:triangle" useTitle textTransform="lowercase"/>, the largest matching has one edge, but the smallest vertex cover has two vertices. Both relaxations have an optimal value of $3/2$: set every $x_e$ and every $y_v$ to $1/2$.
 
 ### Total dual integrality {/* sec:tdi */}
 
@@ -830,13 +953,13 @@ Let $\mathcal{I}$ be a hereditary family of subsets of $E$ containing $\emptyset
 - Interactive idea: step through Kruskal next to the Prim figure.
 - Callback: the spanning tree is the first step of <Ref id="algo:tsp2Approx"/>. Sets up the 1-tree bound in <Ref id="sec:relaxationBounds"/>.
 
-### Beyond one matroid
+### Beyond one matroid {/* sec:beyondOneMatroid */}
 
 - Optional section, and a candidate to cut entirely.
 - Intersecting two matroids is still polynomial (bipartite matching is an example); three is $\NP$-hard.
 - Sets up: the matroid polytope as a success story in <Ref id="sec:polCombo"/>. If that stays in chapter 7, a sentence here helps.
 
-## Looking back and ahead
+## Looking back and ahead {/* sec:easyOptSummary */}
 
 <Revisit reason="Dropped the cut example from the certificates bullet">
 

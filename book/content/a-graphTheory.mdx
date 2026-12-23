@@ -10,7 +10,7 @@ import { SpanningTreeExplorer } from '@/components/SpanningTreeExplorer';
 
 Familiarity with graph theory will be useful for this course. You don't need to be an expert, really just the basic definitions should be enough. For interested readers, Reinhard Diestel's _Graph Theory_ <Cite id="diestel2018"/> is an excellent overview of the topic.
 
-## Basic definitions
+## Basic definitions {/* sec:graphDefs */}
 
 <Definition id="def:graphTheory" title="Graph Theory">
 The branch of mathematics that studies graphs.
@@ -110,7 +110,7 @@ In the context of digraphs, it is sometimes customary to denote the graph by $D=
 A term in graph theory often used synonomously with <Ref id="def:edge" useTitle={true} textTransform='lowercase'/>, though some sources will use it specifically for directional edges.
 </Definition>
 
-## Special graphs
+## Special graphs {/* sec:specialGraphs */}
 
 Certain graphs with special structure are worth calling out here:
 
@@ -200,7 +200,7 @@ A bipartite graph in which $(v_1,v_2)\in E$ for all $v_1\in V_1$, $v_2\in V_2$. 
   />
 </Figure>
 
-## Graph properties
+## Graph properties {/* sec:graphProperties */}
 
 <Definition id="def:connectedGraph" title="Connected Graph">
 A graph in which there is a <Ref id="def:path" useTitle={true} textTransform='lowercase'/> between every pair of vertices.
@@ -239,7 +239,7 @@ A graph which contains no cycles.
 A <Ref id="def:connectedGraph" altLabel="connected"/>, <Ref id="def:acyclicGraph" altLabel="acyclic"/> graph.
 </Definition>
 
-## Structures within graphs
+## Structures within graphs {/* sec:graphStructures */}
 
 Many combinatorial optimization problems start with some graph and ask you to find certain types of structures within the graph. Here are some important graph structures:
 
@@ -414,6 +414,39 @@ An example perfect matching is given in <Ref id="fig:examplePerfectMatching"/>.
   />
 </Figure>
 
+<Definition id="def:vertexCover" title="Vertex Cover">
+A subset $C$ of the vertices of a graph such that every edge has at least one of its endpoints in $C$.
+</Definition>
+
+An example vertex cover is given in <Ref id="fig:exampleVertexCover"/>.
+
+<Figure id="fig:exampleVertexCover" caption="Visualization of a vertex cover, with the cover $C=\{2,3,4\}$ shown in blue.">
+  <Graph
+    width={320} height={300}
+    nodes={[
+      { id: "1", x: 0.500, y: 0.976 },
+      { id: "2", x: 0.000, y: 0.612 },
+      { id: "3", x: 1.000, y: 0.612 },
+      { id: "4", x: 0.191, y: 0.025 },
+      { id: "5", x: 0.809, y: 0.025 },
+    ]}
+    edges={[
+      { from: "1", to: "2" },
+      { from: "1", to: "3" },
+      { from: "2", to: "3" },
+      { from: "2", to: "4" },
+      { from: "2", to: "5" },
+      { from: "3", to: "5" },
+      { from: "4", to: "5" },
+    ]}
+    nodeStyles={{
+      "2": { stroke: '#2563eb', strokeWidth: 3 },
+      "3": { stroke: '#2563eb', strokeWidth: 3 },
+      "4": { stroke: '#2563eb', strokeWidth: 3 },
+    }}
+  />
+</Figure>
+
 <Definition id="def:spanningTree" title="Spanning Tree">
 For a given graph $G=(V,E)$, a subset of $E$ that creates a <Ref id="def:tree" useTitle={true} textTransform="lowercase"/> over all the vertices of $G$.
 </Definition>
@@ -485,7 +518,6 @@ Thus a path exists between any two vertices in $T'$.
 
 - Subgraph and connected component, and the fact that an acyclic graph with $k$ edges on $n$ vertices has $n-k$ components (so a tree has $n-1$ edges). This gives the exchange axiom for <Ref id="def:graphicMatroid" useTitle textTransform="lowercase"/>s in <Ref id="sec:matroidDefs"/>.
 - Vertex-edge incidence matrix of an undirected graph. <Ref id="cor:bipartiteTU"/> uses it without defining it. The directed version is defined inside <Ref id="cor:directedTU"/>, with $+1$ for arcs leaving a vertex; keep the same sign if it is repeated here.
-- Vertex cover, for <Ref id="thm:konig"/> (or define it in chapter 5).
 
 **Needed by later chapters**
 

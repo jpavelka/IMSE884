@@ -26,8 +26,12 @@ Outline (Wolsey chapter 2 for relaxation and bounds, chapter 7 for branch and bo
   - if its optimal solution is feasible for the original problem, with the same objective value, that solution is optimal.
 - **LP relaxation**: a tighter formulation can only improve the bound (forward pointer to cutting planes).
 - **Combinatorial relaxations**: drop constraints to leave an easy problem from chapter 5, e.g. TSP to assignment, or TSP to 1-trees.
+  - Assignment: callback to <Ref id="cor:assignmentInP"/>.
+  - 1-trees: a spanning tree plus two edges, so callback to <Ref id="sec:mstMatroid"/>.
 - **Lagrangian relaxation**: brief mention only, pointing to decomposition.
 - **Duality**: any feasible dual solution gives a bound without solving to optimality. Example: matching and vertex cover.
+  - Callback: <Ref id="prob:maxMatching"/> and <Ref id="prob:minVertexCover"/> have dual LP relaxations (<Ref id="eq:matchingCoverLps"/>), so any vertex cover bounds every matching (<Ref id="thm:weakDuality"/>).
+  - In bipartite graphs the bound is tight (<Ref id="thm:konig"/>). In a triangle it is not.
 
 ## Divide and conquer {/* sec:divideAndConquer */}
 
@@ -47,7 +51,7 @@ Outline (Wolsey chapter 2 for relaxation and bounds, chapter 7 for branch and bo
 
 - Use the chapter 1 instance with the edge formulation $x_u + x_v \leq 1$.
 - The root LP sets every variable to $1/2$ (value 17). The IP optimum is 15, attained only by $\{a,c,f\}$.
-- Picking the heaviest available vertex each time gives $\{b,f\}$, with value 14: a primal bound, but not optimal.
+- Picking the heaviest available vertex each time gives $\{b,f\}$, with value 14: a primal bound, but not optimal. Callback: this is greedy failing because independent sets of vertices are not a matroid (<Ref id="sec:matroidGreedy"/>).
 - Because the weights are integers, a node bound of 15.5 rounds down to 15.
 - Branching choice matters: with an incumbent of 15, branching on $a$, $b$, $c$, $d$, $f$ or $g$ closes the tree immediately, while branching on $e$ or $h$ leaves a child with bound 16.
 - Interactive idea: students choose the branching variable and try to finish with the fewest nodes.

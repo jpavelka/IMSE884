@@ -32,6 +32,7 @@ polyhedral combinatorics (cutting planes to fully define convex hull of comb opt
   - adding the triangle inequality $x_d + x_f + x_g \leq 1$ lowers the bound to 15.5;
   - adding instead the 5-cycle inequality $x_b + x_c + x_d + x_e + x_f \leq 2$ lowers it to 16;
   - adding both gives the integer optimum $\{a,c,f\}$, value 15, with no branching.
+  - Call back to <Ref id="sec:totalUnimodularity"/>, where the all-halves point (value 17) showed that this LP relaxation isn't integral on a non-bipartite graph. These inequalities cut that point off.
 - Interactive idea: students pick cuts and watch the bound drop.
 
 ## The cutting plane algorithm {/* sec:cuttingPlaneAlgo */}
@@ -79,6 +80,9 @@ The maximum amount of flow that can be sent from $s$ to $t$ equals the minimum c
 
 - Goal: describe the convex hull of a combinatorial problem exactly.
 - Successes: matroid polytope, matching polytope (blossom inequalities).
+  - Matroid polytope: callback to <Ref id="def:matroid"/> and <Ref id="thm:matroidGreedy"/>.
+  - Matching polytope: for bipartite graphs, the constraints of <Ref id="eq:maxMatchingIp"/> with $x \geq 0$ already suffice (<Ref id="sec:konig"/>). The triangle shows why general graphs need more.
+  - Proof tool, if needed: total dual integrality (<Ref id="sec:tdi"/>).
 - Separation and optimization are polynomially equivalent (ellipsoid method, from chapter 5).
 - Why we should not expect a tractable full description for $\NP$-hard problems.
 
