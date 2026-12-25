@@ -450,7 +450,7 @@ $$
 with all seven variables $x_1, x_2, x_3, s_1, \ldots, s_4 \geq 0$. Slack $s_i$ is zero exactly when constraint $i$ is tight, and $x_j = 0$ is exactly the nonnegativity constraint $x_j \geq 0$ being tight. So <Ref id="lem:vertexTight" /> says<Footnote/> that a vertex is a feasible point where three of these seven variables are zero. Simplex calls those three the _nonbasic_ variables, and the other four, which are then determined by the equations, the _basis_. A pivot swaps one variable into the basis (the _entering_ variable) and one out (the _leaving_ variable), which moves us along an edge to a neighboring vertex. <Ref id="fig:simplexPath" /> illustrates how Simplex iterates to solve this problem.
 
 <FootnoteBody>
-Assuming the constraints are linearly independent, which in this case they are.
+Assuming any three constraints that are tight at the same point are linearly independent, which is true here.
 </FootnoteBody>
 
 <Figure id="fig:simplexPath" caption={<>The Simplex method on the polytope of <Ref id="fig:polytopeExample3d" />, maximizing $2x_1 + x_2 + 3x_3$. Below it is the Simplex tableau at the current vertex. In each row, the 1 in the column of that row's basic variable is boxed in blue. The entering column is shaded, the leaving row is shaded, and the pivot element is outlined. The ratio column is the ratio test that picks the leaving row. Each pivot walks along an edge to a neighboring vertex with a better objective value.</>}>
@@ -537,7 +537,7 @@ We unfortunately can't rely on that _all_ the time, but there are times when we 
 A nonempty polyhedron is **integral** if all of its vertices are integer vectors.
 </Definition>
 
-Thanks to <Ref id="thm:optimalVertex" /> we know that any feasible, bounded<Footnote>All of our <Ref id="prob:combOpt" /> formulations generate bounded polyhedra, since all the variables are between 0 and 1.</Footnote> <Ref id="prob:lp" /> has an optimal solution at a vertex. If the polyhedron is also <Ref id="def:integralPolyhedron" altLabel='integral'/>, then that vertex solution is an integer optimal solution! This logic suffices to prove the following:
+Thanks to <Ref id="thm:optimalVertex" /> we know that any feasible, bounded<Footnote>All of our <Ref id="prob:combOpt" /> formulations give bounded <Ref id="prob:lp" />s: either the variables are bounded, or the objective can't improve without limit.</Footnote> <Ref id="prob:lp" /> has an optimal solution at a vertex. If the polyhedron is also <Ref id="def:integralPolyhedron" altLabel='integral'/>, then that vertex solution is an integer optimal solution! This logic suffices to prove the following:
 
 <Theorem id="thm:integralLP" title="Integral Polyhedra Solve IPs">
 Let $P = \{x : Ax \leq b,\ x \geq 0\}$ be integral. If $\max\{cx : x \in P\}$ has an optimal solution, then it has an integer one, so the <Ref id="prob:ip"/> and its <Ref id="def:lpRelaxation" /> have the same optimal value.
@@ -588,7 +588,7 @@ Let $A$ be a matrix. The following are equivalent:
 The main result of this section is that having a <Ref id="def:tu" /> constraint matrix, in a sense, totally encapsulates what it means for a polyhedron to be integral.
 
 <Theorem id="thm:hoffmanKruskal" title="Hoffman–Kruskal">
-Let $A$ be an integer matrix. Then $A$ is <Ref id="def:tu"/> if and only if the polyhedron $\{x : Ax \leq b,\ x \geq 0\}$ is integral for every integer vector $b$.
+Let $A$ be an integer matrix. Then $A$ is <Ref id="def:tu"/> if and only if the polyhedron $\{x : Ax \leq b,\ x \geq 0\}$ is integral for every integer vector $b$ for which it is nonempty.
 </Theorem>
 
 <Proof sketch>
@@ -748,7 +748,7 @@ If $G$ is bipartite, then the <Ref id="def:lpRelaxation"/> of the formulation <R
 Look at the formulation <Ref id="eq:indSetIp"/>. This time there is one variable per vertex and one constraint $x_u + x_v \leq 1$ per edge. Rows are now edges and columns are vertices, so the constraint matrix is the <Ref id="def:transpose" textTransform="lowercase"/> of the incidence matrix. Transposing preserves total unimodularity, as does appending the rows of an identity matrix for the bounds $x_v \leq 1$ (<Ref id="thm:tuOperations"/>). So if $G$ is bipartite, <Ref id="thm:hoffmanKruskal"/> applies: the <Ref id="def:lpRelaxation"/> has an integer optimal solution, and we can find a maximum weight independent set in polynomial time.
 </Proof>
 
-We've never spoken about <Ref id="prob:maxWeightIndSet"/> in terms of bipartite graphs. For a puzzle that secretly maps to this problem, consider placing as many knights as possible on a chessboard, so that no two attack each other. Make each of the board's squares a vertex, and join two squares with an edge if a knight can jump between them. A knight always lands on the opposite color, so this graph must be bipartite. Let each vertex have a weight of 1, so that total value is just a count of the selected vertices. We've mocked up a place for you to try this in <Ref id="fig:knightsPuzzle"/>. To make things more interesting, in each instance we've removed a few squares from the board. Give it a try!
+Before now, we'd never spoken about <Ref id="prob:maxWeightIndSet"/> on bipartite graphs. For a puzzle that secretly maps to this problem, consider placing as many knights as possible on a chessboard, so that no two attack each other. Make each of the board's squares a vertex, and join two squares with an edge if a knight can jump between them. A knight always lands on the opposite color, so this graph must be bipartite. Let each vertex have a weight of 1, so that total value is just a count of the selected vertices. We've mocked up a place for you to try this in <Ref id="fig:knightsPuzzle"/>. To make things more interesting, in each instance we've removed a few squares from the board. Give it a try!
 
 <Figure id="fig:knightsPuzzle" caption={<>Place as many knights as you can so that none attacks another. Red dots mark the squares under attack. The graph view shows each square as a vertex, with an edge wherever a knight can jump.</>}>
   <PrintFallback interactiveNote />
@@ -818,7 +818,7 @@ Something else to notice in <Ref id="fig:matchingCover" />: Flip the "Bipartite"
 In a <Ref id="def:bipartite" altLabel='bipartite'/> graph, the maximum size of a <Ref id="def:matching" textTransform='lowercase'/> equals the minimum size of a <Ref id="def:vertexCover" textTransform='lowercase'/>.
 </Theorem>
 
-We can sketch out a proof for this fact by reasoning on graph theory principles. Take a largest matching. We know at least one vertex from each matching edge must be included in a minimum cover, and for the result to hold we need those to be the only vertices in the cover. So any vertex outside the matching can't be in the cover, meaning all its neighbors must be in the cover, meaning all _their_ neighbors must _not_ be in the cover, and so on. We can satisfy this as long as we don't get any contradictions (the logic above telling us that the same vertex must be _in_ and _out_ of the cover). Such contradictions arise if we find a <Ref id="def:cycle" textTransform='lowercase'/> with an odd number of vertices, which can't occur in a bipartite graph.
+We can sketch out a proof for this fact by reasoning on graph theory principles. Take a largest matching. We know at least one vertex from each matching edge must be included in a minimum cover, and for the result to hold we need those to be the only vertices in the cover. So any vertex outside the matching can't be in the cover, meaning all its neighbors must be in the cover, meaning all _their_ neighbors must _not_ be in the cover, and so on. We can satisfy this as long as we don't get any contradictions (the logic above telling us that the same vertex must be _in_ and _out_ of the cover). Such contradictions arise if we find a <Ref id="def:cycle" textTransform='lowercase'/> with an odd number of vertices, which can't occur in a bipartite graph. A contradiction could also come from a path that would let us enlarge the matching, but that can't happen since ours is already a largest one.
 
 That logic is sound, but turning this sketch into a proof takes some care. There is a neat alternative that uses some of the main results of this chapter. To set it up, let's formulate both problems as <Ref id="prob:ip"/>s. For matching, let $x_e = 1$ if we use edge $e$ and $x_e = 0$ otherwise. We may use at most one of the edges touching each vertex:
 
@@ -1063,7 +1063,7 @@ We set out to find what makes some optimization problems easy, and we came away 
 |---|---|---|---|
 | Linear programming | Continuous variables, linear objective and constraints | An <Ref id="prob:lp"/> algorithm | <Ref id="prob:lp"/> itself |
 | Integrality for free | A <Ref id="def:tu"/> constraint matrix and integer right-hand side | Solve the <Ref id="def:lpRelaxation"/> | <Ref id="prob:assignment"/>, <Ref id="prob:minCostFlow"/>, bipartite case of <Ref id="prob:maxMatching" /> and <Ref id="prob:minVertexCover" /> |
-| Matroids | Independent sets with the exchange property | <Ref id="algo:matroidGreedy"/> | <Ref id="prob:mst"/>, <Ref id="prob:deadlineScheduling"/> |
+| Matroids | Hereditary independent sets with the exchange property | <Ref id="algo:matroidGreedy"/> | <Ref id="prob:mst"/>, <Ref id="prob:deadlineScheduling"/> |
 </Table>
 
 The first two are really one story told twice: <Ref id="def:tu"/> matrices are how an <Ref id="prob:ip"/> gets to borrow everything we know about <Ref id="prob:lp"/>.

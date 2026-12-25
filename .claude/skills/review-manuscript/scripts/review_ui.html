@@ -28,6 +28,9 @@
   .error { border-color: #dc2626; white-space: pre-wrap; }
   .muted { color: var(--muted); font-size: 0.85rem; }
   p.text { white-space: pre-wrap; }
+  .crumbs { font-size: 0.85rem; color: var(--muted); }
+  .where { font-weight: 600; margin: 0.3rem 0; }
+  details pre { white-space: pre-wrap; border-left: 3px solid var(--line); padding-left: 0.8rem; }
 </style>
 </head>
 <body>
@@ -149,11 +152,18 @@ function draw() {
   const it = item();
   const detail = document.getElementById('detail');
   const open = !it.status;
+  const here = view.regions[0];
   detail.replaceChildren(...[
     review.uncommitted.length > 0 && el('div', { className: 'note' },
       `These files had uncommitted changes when the page loaded: ${review.uncommitted.join(', ')}. ` +
       'Commit them first, so that git diff shows only what this review changes.'),
+    el('div', { className: 'crumbs' }, here.path.join(' › '),
+      here.link && ' · ',
+      here.link && el('a', { href: here.link, target: 'book' }, 'open in book')),
     el('h1', {}, `${it.id}. ${it.title}`),
+    here.where && el('div', { className: 'where' }, here.where),
+    here.statement && el('details', {}, el('summary', {}, 'Show the statement being proved'),
+      el('pre', {}, here.statement)),
     el('div', { className: 'muted' }, [it.file, ...(it.tags || []), it.status].filter(Boolean).join(' · ')),
     el('p', { className: 'text' }, ...rich(it.problem || '')),
     ...(it.options || []).map((option, n) => el('div', { className: 'option' },
@@ -170,7 +180,8 @@ function draw() {
     ...view.regions.flatMap(region => {
       const area = el('textarea', { value: region.text, spellcheck: true, oninput: e => fit(e.target) });
       area.dataset.original = region.text;
-      return [el('div', { className: 'muted' }, `from line ${region.line}`), area];
+      return [el('div', { className: 'muted' },
+        [`from line ${region.line}`, region.where].filter(Boolean).join(' · ')), area];
     }),
     el('div', { className: 'row' },
       el('button', { className: 'primary', onclick: () => send({

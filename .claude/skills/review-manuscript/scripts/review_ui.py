@@ -11,6 +11,7 @@ not throw later items off. Only files named in the review can be written.
 import argparse
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -20,6 +21,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 PAGE = Path(__file__).with_name("review_ui.html")
+REGISTRY = ROOT / "book/.astro/registry.json"  # numbers and titles, from the last build
+DEV_SERVER = "http://localhost:4321"
+
+ENVIRONMENTS = "Theorem|Lemma|Corollary|Definition|Proof|Problem|Algorithm|Figure|Table|Remark|FootnoteBody"
+RESULTS = {"Theorem", "Lemma", "Corollary"}
 
 
 class Review:
@@ -62,6 +68,112 @@ def quotes(item):
     return list(dict.fromkeys(found + item.get("anchors", [])))
 
 
+def registry():
+    try:
+        return json.loads(REGISTRY.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def attribute(tag, name):
+    found = re.search(rf'\b{name}=(?:"([^"]*)"|\'([^\']*)\')', tag)
+    return (found.group(1) or found.group(2)) if found else None
+
+
+def plain(source, known):
+    """Source text made readable: references by name, other markup dropped."""
+    def name(match):
+        entry = known.get(match.group(1), {})
+        if entry.get("refByTitle") or entry.get("label"):
+            return entry.get("label") or entry["title"]
+        if entry.get("number") and entry.get("type") != "Section":
+            return f"{entry.get('type', '')} {entry['number']}"
+        return entry.get("title") or match.group(1)
+
+    source = re.sub(r'<(?:Ref|Cite)\b[^>]*?\bid=["\']([^"\']*)["\'][^>]*/>', name, source)
+    source = re.sub(r"\{/\*.*?\*/\}|<[^>]*>", "", source)
+    return source.strip()
+
+
+def describe(env, known):
+    """An environment as, say, 'Theorem 5.4 (Weak Duality)'."""
+    entry = known.get(env["id"], {})
+    title = entry.get("title") or env["title"]
+    if env["kind"] in ("Figure", "Table", "FootnoteBody"):
+        title = None  # their titles are whole captions
+    words = " ".join(filter(None, [env["kind"], str(entry.get("number") or "")]))
+    return f"{words} ({plain(title, known)})" if title else words
+
+
+def context(text, line, known):
+    """Where in the book a line (counted from 0) sits."""
+    lines = text.split("\n")
+    headings, stack, closed, footnote_marks, bodies = [], [], [], [], 0
+    for number, content in enumerate(lines[: line + 1]):
+        heading = re.match(r"(#{2,4})\s+(.*)", content)
+        if heading:
+            level = len(heading.group(1))
+            anchor = re.search(r"\{/\*\s*(\S+)\s*\*/\}", heading.group(2))
+            headings = [h for h in headings if h["level"] < level]
+            headings.append({"level": level, "title": plain(heading.group(2), known),
+                             "id": anchor.group(1) if anchor else None})
+        footnote_marks += [number] * content.count("<Footnote/>")
+        opening = re.match(rf"\s*<({ENVIRONMENTS})\b", content)
+        if opening:
+            env = {"kind": opening.group(1), "start": number, "id": attribute(content, "id"),
+                   "title": attribute(content, "title"), "for": attribute(content, "for")}
+            if env["kind"] == "FootnoteBody":
+                env["note"] = bodies
+                bodies += 1
+            stack.append(env)
+        if number < line:
+            for kind in re.findall(rf"</({ENVIRONMENTS})>", content):
+                if stack and stack[-1]["kind"] == kind:
+                    closed.append({**stack.pop(), "end": number})
+
+    path = []
+    front = re.search(r'^title:\s*"?(.*?)"?\s*$', text, re.M)
+    chapter = re.search(r"^chapter:\s*(\S+)", text, re.M)
+    if front:
+        path.append(f"Chapter {chapter.group(1)}: {front.group(1)}" if chapter else front.group(1))
+    for h in headings:
+        number = known.get(h["id"], {}).get("number")
+        path.append(f"{number} {h['title']}" if number else h["title"])
+
+    where, statement, subject = [], None, None
+    for env in stack:
+        if env["kind"] == "Proof":
+            results = [c for c in closed if c["kind"] in RESULTS]
+            if env["for"]:
+                subject = next((c for c in results if c["id"] == env["for"]), None)
+            elif results:
+                subject = max(results, key=lambda c: c["end"])
+            where.append(f"Proof of {describe(subject, known)}" if subject else "Proof")
+        elif env["kind"] == "FootnoteBody" and env["note"] < len(footnote_marks):
+            mark = lines[footnote_marks[env["note"]]]
+            before = mark.split("<Footnote/>")[0]
+            where.append(f"Footnote on: “…{plain(before, known)[-90:]}”")
+        else:
+            where.append(describe(env, known))
+    if subject:
+        statement = "\n".join(lines[subject["start"] : subject["end"] + 1])
+    if not where and closed:
+        last = max(closed, key=lambda c: c["end"])
+        label = describe(last, known)
+        if last["kind"] == "Proof":
+            results = [c for c in closed if c["kind"] in RESULTS and c["end"] < last["start"]]
+            if last["for"]:
+                results = [c for c in results if c["id"] == last["for"]]
+            if results:
+                label = f"the proof of {describe(max(results, key=lambda c: c['end']), known)}"
+        where.append(f"Text following {label}")
+
+    anchor = next((h["id"] for h in reversed(headings) if h["id"] in known), None)
+    href = known.get(anchor, {}).get("href")
+    return {"path": path, "where": " › ".join(where), "statement": statement,
+            "link": DEV_SERVER + href if href else None}
+
+
 def spans(text, item):
     """Line ranges (start, end exclusive) of the paragraphs an item touches."""
     lines = text.split("\n")
@@ -91,13 +203,19 @@ def spans(text, item):
 def regions(review, item, above=0, below=0):
     text, _ = read(review.target(item["file"]))
     found, lines, exact = spans(text, item)
+    known = registry()
+    quoted = [text[: text.index(q)].count("\n")
+              for q in (item.get("result") or quotes(item)) if q and text.count(q) == 1]
     result = []
     for start, end in found:
+        # Describe the quoted line itself, not the top of its paragraph.
+        focus = min((n for n in quoted if start <= n < end), default=start)
         start, end = max(start - above, 0), min(end + below, len(lines))
         # Widen until the passage is unique, so that saving it is unambiguous.
         while text.count("\n".join(lines[start:end])) != 1 and (start > 0 or end < len(lines)):
             start, end = max(start - 1, 0), min(end + 1, len(lines))
-        result.append({"line": start + 1, "text": "\n".join(lines[start:end])})
+        result.append({"line": start + 1, "text": "\n".join(lines[start:end]),
+                       **context(text, focus, known)})
     return {"regions": result, "exact": exact}
 
 
