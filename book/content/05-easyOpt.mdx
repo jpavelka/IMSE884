@@ -468,7 +468,7 @@ The most famous example: <Cite id="kleeMinty1972"/>. Furthermore, if [recent cla
 
 #### <Ref id="prob:lp" /> in polynomial time {/* sec:lpPolyTime */}
 
-But we know from <Ref id="sec:complexityIntro" /> that <Ref id="prob:lp" /> is polynomial-time solvable. This was first demonstrated by <Cite id="khachiyan1979"/> with an algorithm known as the _ellipsoid method_, though it never proved to be usable in practice. Nevertheless, those results allow us to state the following:
+But we know from <Ref id="sec:complexityIntro" /> that <Ref id="prob:lp" /> is polynomial-time solvable. This was first demonstrated by <Cite id="khachiyan1979"/> with an algorithm known as the _ellipsoid method_, though it never proved to be usable in practice. Nevertheless, that result allows us to state the following:
 
 <Theorem id="thm:lpPolyTime" title="LP is Solvable in Polynomial Time">
 There is a polynomial-time algorithm for <Ref id="prob:lp"/> with rational data.
@@ -534,7 +534,7 @@ In <Ref id="sec:combOptIps" /> we saw how to model various <Ref id="prob:combOpt
 We unfortunately can't rely on that _all_ the time, but there are times when we can! The aim of this section is to describe when that is possible. Here's the important notion:
 
 <Definition id="def:integralPolyhedron" title="Integral Polyhedron">
-A non-empty polyhedron is **integral** if all of its vertices are integer vectors.
+A nonempty polyhedron is **integral** if all of its vertices are integer vectors.
 </Definition>
 
 Thanks to <Ref id="thm:optimalVertex" /> we know that any feasible, bounded<Footnote>All of our <Ref id="prob:combOpt" /> formulations generate bounded polyhedra, since all the variables are between 0 and 1.</Footnote> <Ref id="prob:lp" /> has an optimal solution at a vertex. If the polyhedron is also <Ref id="def:integralPolyhedron" altLabel='integral'/>, then that vertex solution is an integer optimal solution! This logic suffices to prove the following:
@@ -545,7 +545,7 @@ Let $P = \{x : Ax \leq b,\ x \geq 0\}$ be integral. If $\max\{cx : x \in P\}$ ha
 
 One technical note worth mentioning: <Ref id="thm:integralLP" /> only guarantees you find an integer solution if your algorithm for solving the underlying <Ref id="prob:lp" /> returns a vertex solution. This is automatically true for Simplex, but an interior-point algorithm may require a separate crossover step (as mentioned at the end of <Ref id="sec:lpAlgorithms" />).
 
-The insight of <Ref id="thm:integralLP" /> is great, but the real question is, how can I tell if the polyhedron of a given <Ref id="prob:lp" /> instance it integral? It's not like we would want to find each and every vertex and check if they're integral - that may be more work than just solving the original problem!
+The insight of <Ref id="thm:integralLP" /> is great, but the real question is, how can I tell if the polyhedron of a given <Ref id="prob:lp" /> instance is integral? It's not like we would want to find each and every vertex and check if they're integral - that may be more work than just solving the original problem!
 
 ### Total unimodularity {/* sec:totalUnimodularity */}
 
@@ -555,7 +555,7 @@ It turns out, we can prove integrality by examining the problem's constraint mat
 A matrix is **totally unimodular** (**TU**) if every square submatrix has <Ref id="def:determinant" textTransform='lowercase'/> $0$, $1$ or $-1$.
 </Definition>
 
-Note that this definition also implies that _every_ entry in a <Ref id="def:tu" /> matrix must be 0, 1, or $-1$. Otherwise, the 1x1 submatrix containing just that one entry would have a determinant outside of $0$, $1$, or $-1$.
+Note that this definition also implies that _every_ entry in a <Ref id="def:tu" /> matrix must be 0, 1, or $-1$. Otherwise, the $1\times 1$ submatrix containing just that one entry would have a determinant outside of $0$, $1$, or $-1$.
 
 This definition may seem a little... strange? Unmotivated? But believe me, it's quite useful. Before we show the main result, though, let's talk about <Ref id="def:tu" /> preserving operations.
 
@@ -585,7 +585,7 @@ Let $A$ be a matrix. The following are equivalent:
 **Appending a copy of a row.** Every square submatrix of $A$ is also a submatrix of the new matrix, so (7) implies (1). To show that (1) implies (7), let $C$ be a square submatrix of the new matrix. If $C$ uses both the row and its copy, it has two identical rows, so $\det C = 0$. Otherwise, $C$ is a submatrix of $A$, possibly with its rows in a different order. Reordering rows at most changes the sign of the determinant. In every case, $\det C \in \{0, 1, -1\}$.
 </Proof>
 
-The main result of this section is that having <Ref id="def:tu" /> constraint matrix, in a sense, totally encapsulates what it means for a polyhedron to be integral.
+The main result of this section is that having a <Ref id="def:tu" /> constraint matrix, in a sense, totally encapsulates what it means for a polyhedron to be integral.
 
 <Theorem id="thm:hoffmanKruskal" title="Hoffman–Kruskal">
 Let $A$ be an integer matrix. Then $A$ is <Ref id="def:tu"/> if and only if the polyhedron $\{x : Ax \leq b,\ x \geq 0\}$ is integral for every integer vector $b$.
@@ -606,7 +606,7 @@ Let $x^*$ be a vertex of $P$, which lies in $\R^n$. By <Ref id="lem:vertexTight"
 $$
 x^*_j = \frac{\det B_j}{\det B}
 $$
-where $B_j$ is identical to $B$ except the $j$th column is replaced with $d$. We know that $\det B_j$ is an integer ($B_j$ is integer since $A'$ and $d$ are integer, and $\det B_j$ is calculated by additions and multiplications of its entries) and $\det B$ is either -1 or 1 ($A'$ being <Ref id="def:tu" /> means $\det B\in\{0,1,-1\}$, but $B$ is nonsingular so $\det B\neq 0$). So $x^*_j$ is some integer divided by $\pm 1$, and hence is an integer.
+where $B_j$ is identical to $B$ except the $j$th column is replaced with $d$. We know that $\det B_j$ is an integer ($B_j$ is integer since $A'$ and $d$ are integer, and $\det B_j$ is calculated by additions and multiplications of its entries) and $\det B$ is either $-1$ or $1$ ($A'$ being <Ref id="def:tu" /> means $\det B\in\{0,1,-1\}$, but $B$ is nonsingular so $\det B\neq 0$). So $x^*_j$ is some integer divided by $\pm 1$, and hence is an integer.
 
 ($\Leftarrow$) By contrapositive. If $A$ is not <Ref id="def:tu"/>, let $B$ be a smallest square submatrix with $\det B \notin \{0, 1, -1\}$. By <Ref id="thm:cramer"/>, the entries of $B\inv e_1$ are determinants of smaller submatrices (up to sign) divided by $\det B$. Those determinants are $0$ or $\pm 1$ since the matrices are smaller than $B$<Footnote>Remember, $B$ was selected as the _smallest_ submatrix with determinants outside $\{0,1,-1\}$.</Footnote>, and they cannot all be $0$<Footnote>Otherwise, $\det B$ would be zero as well.</Footnote>, so some entry is $\pm 1 / \det B$, a fraction.
 
@@ -615,7 +615,7 @@ To turn this into a fractional vertex, let $I$ and $J$ index the rows and column
 
 Hopefully you're starting to see how the <Ref id="def:tu" /> concept can be useful: If we know the constraint matrix for a particular class of problems is <Ref id="def:tu" />, we know that it is enough to solve an <Ref id="prob:ip" /> formulation of the problem as an <Ref id="prob:lp" /> (via the <Ref id="def:lpRelaxation" />). Assuming creating the <Ref id="prob:lp" /> instance takes polynomial time (i.e. not too many variables/constraints or too big constants, as compared to the instance size), then the problem is solvable in polynomial time!
 
-However, you might be looking the definition and thinking it's not terribly useful. Who wants to check the determinant of every square submatrix? This next result, due to Heller and Tompkins <Cite id="heller1956"/> (and which we'll state without proof), gives us an easier way to characterize <Ref id="def:tu" /> for a certain class of matrices.
+However, you might be looking at the definition and thinking it's not terribly useful. Who wants to check the determinant of every square submatrix? This next result, due to Heller and Tompkins <Cite id="heller1956"/> (and which we'll state without proof), gives us an easier way to characterize <Ref id="def:tu" /> for a certain class of matrices.
 
 <Theorem id="thm:hellerTompkins" title="Heller–Tompkins">
 Let $A$ be a matrix with entries in $\{0, \pm 1\}$ and at most two nonzero entries in each column. Then $A$ is <Ref id="def:tu"/> if and only if its rows can be partitioned into two sets $M_1$ and $M_2$ such that, for every column with two nonzero entries:
@@ -748,7 +748,7 @@ If $G$ is bipartite, then the <Ref id="def:lpRelaxation"/> of the formulation <R
 Look at the formulation <Ref id="eq:indSetIp"/>. This time there is one variable per vertex and one constraint $x_u + x_v \leq 1$ per edge. Rows are now edges and columns are vertices, so the constraint matrix is the <Ref id="def:transpose" textTransform="lowercase"/> of the incidence matrix. Transposing preserves total unimodularity, as does appending the rows of an identity matrix for the bounds $x_v \leq 1$ (<Ref id="thm:tuOperations"/>). So if $G$ is bipartite, <Ref id="thm:hoffmanKruskal"/> applies: the <Ref id="def:lpRelaxation"/> has an integer optimal solution, and we can find a maximum weight independent set in polynomial time.
 </Proof>
 
-We've never spoken about <Ref id="prob:maxWeightIndSet"/> in terms of bipartite graphs. For a puzzle that secretly maps to this problem, consider placing as many knights as possible on a chessboard, so that no two attack each other. Make each of the board's squares a vertex, and join two squares with edges if a knight can jump between them. A knight always lands on the opposite color, so this graph must be bipartite. Let each vertex have a weight of 1, so that total value is just a count of the selected vertices. We've mocked up place for you to try this in <Ref id="fig:knightsPuzzle"/>. To make things more interesting, in each instance we've removed a few squares from the board. Give it a try!
+We've never spoken about <Ref id="prob:maxWeightIndSet"/> in terms of bipartite graphs. For a puzzle that secretly maps to this problem, consider placing as many knights as possible on a chessboard, so that no two attack each other. Make each of the board's squares a vertex, and join two squares with an edge if a knight can jump between them. A knight always lands on the opposite color, so this graph must be bipartite. Let each vertex have a weight of 1, so that total value is just a count of the selected vertices. We've mocked up a place for you to try this in <Ref id="fig:knightsPuzzle"/>. To make things more interesting, in each instance we've removed a few squares from the board. Give it a try!
 
 <Figure id="fig:knightsPuzzle" caption={<>Place as many knights as you can so that none attacks another. Red dots mark the squares under attack. The graph view shows each square as a vertex, with an edge wherever a knight can jump.</>}>
   <PrintFallback interactiveNote />
@@ -785,7 +785,7 @@ This problem should remind you of <Ref id="prob:assignment"/>, which also asks f
 Add dummy vertices to the smaller side until the two sides have equal size, $n$. Then give every original edge cost $0$, and add every missing edge between the sides with cost $1$. A minimum-cost assignment uses as few added edges as possible, so its original edges form a maximum matching, of size $n$ minus the cost.
 </FootnoteBody>
 
-The second problem asks for us to find the smallest <Ref id="def:vertexCover" useTitle textTransform="lowercase"/>.
+The second problem asks us to find the smallest <Ref id="def:vertexCover" useTitle textTransform="lowercase"/>.
 
 <Problem id="prob:minVertexCover" title="Minimum Vertex Cover Problem" label="MinVertexCover">
 <ProblemInstance>
@@ -810,7 +810,7 @@ We are not always so lucky. Sometimes a smallest cover needs both ends of a matc
   <MatchingCoverFigure client:only="react" />
 </Figure>
 
-Something else to notice in <Ref id="fig:matchingCover" />: Flip the "Bipartite" selector to "Yes" and try out a few different graphs. Unlike in the non-bipartite case, you will not find any examples where the minimum vertex cover is larger than the maximum matching. Indeed, this is the results we're working towards here. The maximum matching is the same size as the minimum vertex cover on any bipartite graph.
+Something else to notice in <Ref id="fig:matchingCover" />: Flip the "Bipartite" selector to "Yes" and try out a few different graphs. Unlike in the non-bipartite case, you will not find any examples where the minimum vertex cover is larger than the maximum matching. Indeed, this is the result we're working towards here. The maximum matching is the same size as the minimum vertex cover on any bipartite graph.
 
 
 
@@ -826,7 +826,7 @@ That logic is sound, but turning this sketch into a proof takes some care. There
   id="eq:maxMatchingIp"
   rows={[
     { math: "\\max&&\\sum_{e\\in E}x_e" },
-    { math: "\\st&&\\sum_{e \\in E(v)}x_e&\\leq 1&\\forall\\ v\\in V", annotation: "Vertex $v$ is in at most one chosen edge. The sum is over the edges that touch $v$" },
+    { math: "\\st&&\\sum_{e \\in E(v)}x_e&\\leq 1&\\forall\\ v\\in V", annotation: "Vertex $v$ is in at most one chosen edge. The sum is over the edges that touch $v$." },
     { math: "&&x_e&\\in\\{0,1\\}&\\forall\\ e\\in E" },
   ]}
 />
@@ -837,7 +837,7 @@ For vertex cover, let $y_v = 1$ if we select vertex $v$ and $y_v = 0$ otherwise.
   id="eq:vertexCoverIp"
   rows={[
     { math: "\\min&&\\sum_{v\\in V}y_v" },
-    { math: "\\st&&y_u + y_v&\\geq 1&\\forall\\ (u,v)\\in E", annotation: "Edge $(u,v)$ is covered by $u$, by $v$, or both" },
+    { math: "\\st&&y_u + y_v&\\geq 1&\\forall\\ (u,v)\\in E", annotation: "Edge $(u,v)$ is covered by $u$, by $v$, or both." },
     { math: "&&y_v&\\in\\{0,1\\}&\\forall\\ v\\in V" },
   ]}
 />
@@ -969,8 +969,6 @@ Now suppose each element $e \in E$ has a weight $w_e$, and we want a basis with 
 
 Notice that we can run this on any hereditary family, matroid or not. The remarkable fact, highlighted by Edmonds <Cite id="edmonds1971matroids"/>, is that matroids are _exactly_ the families on which it can be trusted.
 
-<Revisit>
-
 <Theorem id="thm:matroidGreedy" title="Matroids and the Greedy Algorithm">
 Let $\mathcal{I}$ be a hereditary family of subsets of $E$ containing $\emptyset$. Then <Ref id="algo:matroidGreedy"/> returns a maximum-weight maximal independent set for every weight function $w$ if and only if $(E, \mathcal{I})$ is a matroid.
 </Theorem>
@@ -980,10 +978,18 @@ First note that the output $S$ is always maximal: an element is rejected only if
 
 ($\Leftarrow$) Suppose $(E, \mathcal{I})$ is a matroid. Let $S = \{s_1, \ldots, s_r\}$ be the output of the algorithm and $T = \{t_1, \ldots, t_r\}$ a maximum-weight basis, both listed from heaviest to lightest (with $S$ in the order its elements were chosen). We claim $w_{s_k} \geq w_{t_k}$ for every $k$, which shows that $S$ weighs at least as much as $T$. Suppose not, and let $k$ be the first position with $w_{t_k} > w_{s_k}$. Apply exchange to $A = \{s_1, \ldots, s_{k-1}\}$ and $B = \{t_1, \ldots, t_k\}$: some $t_i \in B \setminus A$ can be added to $A$ while keeping independence. Now $w_{t_i} \geq w_{t_k} > w_{s_k}$, so the algorithm considered $t_i$ before $s_k$. At that moment its set was contained in $A$, so adding $t_i$ was allowed, and the algorithm must have taken it. Then $t_i$ was chosen before $s_k$, so $t_i \in A$, a contradiction.
 
-($\Rightarrow$) By contrapositive. If $(E, \mathcal{I})$ is not a matroid, then exchange fails: there are $A, B \in \mathcal{I}$ with $|A| < |B|$ such that no element of $B \setminus A$ can be added to $A$. Let $k = |A|$. Give each element of $A$ weight $k + 2$, each element of $B \setminus A$ weight $k + 1$, and every other element weight $0$. The algorithm takes all of $A$ first and then must reject all of $B \setminus A$, ending with total weight $k(k+2)$. But a maximal independent set containing $B$ weighs at least $(k+1)|B| \geq (k+1)^2 = k(k+2) + 1$. So the algorithm does not return a maximum-weight set.
-</Proof>
+($\Rightarrow$) By contrapositive. If $(E, \mathcal{I})$ is not a matroid, then exchange fails: there are $A, B \in \mathcal{I}$ with $|A| < |B|$ such that no element of $B \setminus A$ can be added to $A$. Let $k = |A|$. Give each element of $A$ weight $k + 2$, each element of $B \setminus A$ weight $k + 1$, and every other element weight $0$. The algorithm takes all of $A$ first and then must reject all of $B \setminus A$, ending with total weight $k(k+2)$. But a maximal independent set containing $B$ weighs at least
 
-</Revisit>
+$$
+\begin{align*}
+(k+1)|B| &\geq (k+1)^2 \\
+&=k^2+2k+1 \\
+&= k(k+2) + 1.
+\end{align*}
+$$
+
+So the algorithm does not return a maximum-weight set.
+</Proof>
 
 This is another reason a problem can be easy. If you're optimizing over <Ref id="def:matroidBasis" altLabel='bases'/> of a <Ref id="def:matroid" textTransform='lowercase'/>, <Ref id="algo:matroidGreedy" /> needs one sort and $|E|$ checks of whether a set is independent. So as long as that check takes polynomial time, so does the whole thing.
 
@@ -1002,7 +1008,7 @@ Let's return to where we started. In <Ref id="prob:mst"/> we want a spanning tre
 
 What about <Ref id="algo:prim"/>, our previous algorithm for <Ref id="prob:mst" />? It is greedy too, but in a different way: it only considers edges that touch the tree it has built so far. The edge sets that form a single tree are not hereditary (remove a middle edge and the tree falls apart), so <Ref id="thm:matroidGreedy"/> says nothing about it, and we did need the separate proof of <Ref id="thm:prim"/>.
 
-You can run <Ref id="fig:kruskal" /> yourself in <Ref id="fig:kruskal"/>. Unlike <Ref id="algo:prim"/>, which grows one tree, <Ref id="fig:kruskal" /> may build several at once and join them later.
+You can run <Ref id="algo:kruskal" /> yourself in <Ref id="fig:kruskal"/>. Unlike <Ref id="algo:prim"/>, which grows one tree, <Ref id="algo:kruskal" /> may build several at once and join them later.
 
 <Figure id="fig:kruskal" caption={<><Ref id="algo:kruskal" />. Click the edge it adds next, or press Next to consider the edges one at a time from cheapest to most expensive. Vertices of the same color are in the same tree, and skipped edges are dashed.</>}>
   <PrintFallback interactiveNote />
@@ -1034,19 +1040,15 @@ Try a few instances in <Ref id="fig:deadlineSched"/> before reading on. What str
 
 Call $S \subseteq J$ <Ref id="def:matroidIndependent" altLabel="independent"/> if all of its jobs can be finished on time, and let $N_t(S)$ be the number of jobs in $S$ with deadline at most $t$. Then $S$ is independent exactly when $N_t(S) \leq t$ for every $t$. The condition is necessary because only $t$ jobs fit before time $t$, and it is sufficient because we can process the jobs of $S$ in order of deadline.
 
-<Revisit>
-
 <Theorem id="thm:schedulingMatroid" title="Scheduling Matroid">
 The set $J$, together with its independent sets of jobs, is a <Ref id="def:matroid" useTitle textTransform="lowercase"/>.
 </Theorem>
 
 <Proof>
-The empty set is clearly independent, and removing jobs cannot increase any $N_t$, so the family is hereditary. For exchange, let $A$ and $B$ be independent with $|A| < |B|$, and let $k$ be the largest $t \geq 0$ with $N_t(B) \leq N_t(A)$. Such a $t$ exists because $N_0(A) = N_0(B) = 0$, and there is a largest one because $N_t(B) = |B| > |A| = N_t(A)$ once $t$ passes every deadline.
+The empty set is clearly independent, and removing jobs cannot increase any $N_t$, so the family is <Ref id="def:hereditary" altLabel='hereditary'/>. For <Ref id="def:exchange" altLabel="exchange"/>, let $A$ and $B$ be <Ref id="def:matroidIndependent" altLabel='independent'/> with $|A| < |B|$, and let $k$ be the largest $t \geq 0$ with $N_t(B) \leq N_t(A)$. Such a $t$ exists because $N_0(A) = N_0(B) = 0$, and there is a largest one because $N_t(B) = |B| > |A| = N_t(A)$ once $t$ passes every deadline.
 
 Since $N_{k+1}(B) > N_{k+1}(A)$, the set $B$ has more jobs with deadline exactly $k+1$ than $A$ does, so some $j \in B \setminus A$ has $d_j = k+1$. Adding $j$ to $A$ leaves $N_t(A)$ unchanged for $t \leq k$. For $t > k$, it gives $N_t(A) + 1 \leq N_t(B) \leq t$. So $A \cup \{j\}$ is independent.
 </Proof>
-
-</Revisit>
 
 So <Ref id="algo:matroidGreedy"/> solves <Ref id="prob:deadlineScheduling"/>: go through the jobs from most to least profitable, and keep each one that still fits<Footnote>Profits are nonnegative, so some basis is optimal.</Footnote>. Testing independence only takes counting deadlines, so the algorithm runs in polynomial time.
 

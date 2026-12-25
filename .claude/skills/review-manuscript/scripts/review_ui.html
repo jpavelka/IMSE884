@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manuscript review</title>
+<style>
+  :root { color-scheme: light dark; --line: #8886; --accent: #2563eb; --muted: #888; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; display: grid; grid-template-columns: 17rem 1fr; height: 100vh; }
+  nav { overflow-y: auto; border-right: 1px solid var(--line); }
+  nav h2 { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); margin: 1rem 0.8rem 0.3rem; }
+  nav button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 0.3rem 0.8rem; border-radius: 0; }
+  nav button.current { background: #2563eb33; }
+  nav button.closed { opacity: 0.45; }
+  main { overflow-y: auto; padding: 1.2rem 2rem 4rem; }
+  .inner { max-width: 52rem; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: none; padding: 0.3rem 0.8rem; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  code, textarea, pre { font: 13px/1.55 ui-monospace, monospace; }
+  textarea { width: 100%; box-sizing: border-box; padding: 0.6rem; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+  .option { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0.6rem 0; }
+  .option pre { white-space: pre-wrap; margin: 0.4rem 0; }
+  del { background: #dc262633; text-decoration: line-through; }
+  ins { background: #16a34a33; text-decoration: none; }
+  .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin: 0.6rem 0; }
+  .note { border: 1px solid #d97706; border-radius: 6px; padding: 0.5rem 0.8rem; margin-bottom: 1rem; }
+  .error { border-color: #dc2626; white-space: pre-wrap; }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+  p.text { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<nav id="list"></nav>
+<main><div class="inner" id="detail">Loading…</div></main>
+<script>
+const token = location.hash.slice(1);
+let review, current, view, above = 0, below = 0, error = '';
+
+async function api(path, body) {
+  const response = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'X-Token': token },
+    body: body && JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+/** An element with properties and children. Strings become text, never HTML. */
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(c => c !== null && c !== false));
+  return node;
+}
+
+/** Text with `backticked` parts set as code. */
+const rich = text => text.split('`').map((part, i) => (i % 2 ? el('code', {}, part) : part));
+
+/** The old and new text as one passage, with the differing middle marked. */
+function diff(before, after) {
+  const a = before.split(/(\s+)/), b = after.split(/(\s+)/);
+  let head = 0, tail = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  const removed = a.slice(head, a.length - tail).join(''), added = b.slice(head, b.length - tail).join('');
+  return el('pre', {}, a.slice(0, head).join(''), removed && el('del', {}, removed),
+    added && el('ins', {}, added), a.slice(a.length - tail).join(''));
+}
+
+const item = () => review.items.find(i => i.id === current);
+
+function drawList() {
+  const list = document.getElementById('list');
+  const groups = [...new Set(review.items.map(i => i.group || 'Items'))];
+  const open = review.items.filter(i => !i.status).length;
+  list.replaceChildren(el('h2', {}, `${open} of ${review.items.length} open`), ...groups.flatMap(group => [
+    el('h2', {}, group),
+    ...review.items.filter(i => (i.group || 'Items') === group).map(i => el('button', {
+      className: [i.id === current && 'current', i.status && 'closed'].filter(Boolean).join(' '),
+      onclick: () => select(i.id),
+    }, `${i.status === 'skipped' ? '– ' : i.status ? '✓ ' : ''}${i.id} ${i.title}`)),
+  ]));
+}
+
+function step(by) {
+  const at = review.items.findIndex(i => i.id === current);
+  const next = review.items[at + by];
+  if (next) select(next.id);
+}
+
+async function select(id) {
+  if (dirty() && !confirm('Discard your unsaved edit?')) return;
+  current = id;
+  above = below = 0;
+  error = '';
+  await load();
+  document.querySelector('main').scrollTop = 0;
+}
+
+async function load() {
+  view = await api('/api/regions', { id: current, above, below });
+  drawList();
+  draw();
+}
+
+const areas = () => [...document.querySelectorAll('textarea')];
+const dirty = () => areas().some(a => a.value !== a.dataset.original);
+
+async function send(request) {
+  if (request.action !== 'edit' && dirty() && !confirm('Discard your unsaved edit?')) return;
+  error = '';
+  try {
+    const { item: updated } = await api('/api/act', { id: current, ...request });
+    review.items[review.items.findIndex(i => i.id === current)] = updated;
+    await load();
+  } catch (e) {
+    error = e.message;
+    document.getElementById('error').textContent = error;
+    document.getElementById('error').hidden = false;
+  }
+}
+
+/** Put an option's changes into the text boxes, to be adjusted before saving. */
+function preview(option) {
+  for (const { old, new: replacement } of option.changes) {
+    const area = areas().find(a => a.value.includes(old));
+    if (!area) return alert('That text is not in the boxes below.');
+    area.value = area.value.replace(old, () => replacement);
+    fit(area);
+  }
+  areas()[0]?.focus();
+}
+
+function fit(area) {
+  area.style.height = 'auto';
+  area.style.height = `${area.scrollHeight + 4}px`;
+}
+
+async function more(up, down) {
+  if (dirty() && !confirm('Discard your unsaved edit?')) return;
+  above += up;
+  below += down;
+  await load();
+}
+
+function draw() {
+  const it = item();
+  const detail = document.getElementById('detail');
+  const open = !it.status;
+  detail.replaceChildren(...[
+    review.uncommitted.length > 0 && el('div', { className: 'note' },
+      `These files had uncommitted changes when the page loaded: ${review.uncommitted.join(', ')}. ` +
+      'Commit them first, so that git diff shows only what this review changes.'),
+    el('h1', {}, `${it.id}. ${it.title}`),
+    el('div', { className: 'muted' }, [it.file, ...(it.tags || []), it.status].filter(Boolean).join(' · ')),
+    el('p', { className: 'text' }, ...rich(it.problem || '')),
+    ...(it.options || []).map((option, n) => el('div', { className: 'option' },
+      el('strong', {}, ...rich(option.label)),
+      ...option.changes.map(c => diff(c.old, c.new)),
+      open && el('div', { className: 'row' },
+        el('button', { className: 'primary', onclick: () => send({ action: 'apply', option: n }) }, 'Apply'),
+        el('button', { onclick: () => preview(option) }, 'Edit first')),
+    )),
+    el('div', { className: 'note error', id: 'error', hidden: !error }, error),
+    el('h3', {}, 'In the file'),
+    !view.exact && el('div', { className: 'note' },
+      'The quoted text has changed, so this is the passage near its old line. Check that it is the right one.'),
+    ...view.regions.flatMap(region => {
+      const area = el('textarea', { value: region.text, spellcheck: true, oninput: e => fit(e.target) });
+      area.dataset.original = region.text;
+      return [el('div', { className: 'muted' }, `from line ${region.line}`), area];
+    }),
+    el('div', { className: 'row' },
+      el('button', { className: 'primary', onclick: () => send({
+        action: 'edit',
+        changes: areas().map(a => ({ old: a.dataset.original, new: a.value })),
+      }) }, 'Save my edit'),
+      el('button', { onclick: () => more(5, 0) }, 'More above'),
+      el('button', { onclick: () => more(0, 5) }, 'More below'),
+      el('button', { onclick: () => load() }, 'Reload from file')),
+    el('div', { className: 'row' },
+      el('button', { onclick: () => step(-1) }, '← Previous'),
+      el('button', { onclick: () => step(1) }, 'Next →'),
+      open
+        ? el('button', { onclick: () => send({ action: 'mark', status: 'done' }) }, 'Mark done')
+        : el('button', { onclick: () => send({ action: 'mark', status: '' }) }, 'Reopen'),
+      open && el('button', { onclick: () => send({ action: 'mark', status: 'skipped' }) }, 'Skip'),
+      (it.status === 'applied' || it.status === 'edited') &&
+        el('button', { onclick: () => send({ action: 'undo' }) }, 'Undo change')),
+  ].filter(Boolean));
+  areas().forEach(fit);
+}
+
+addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
+
+api('/api/review').then(data => {
+  review = data;
+  select((review.items.find(i => !i.status) || review.items[0]).id);
+}).catch(e => { document.getElementById('detail').textContent = e.message; });
+</script>
+</body>
+</html>

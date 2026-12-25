@@ -87,15 +87,57 @@ List every A item individually, grouping only identical repeats. Order B by how
 much it matters, and keep optional suggestions few. Don't pad either list; an
 empty section is a fine result.
 
-End by asking which A items to apply: `all`, `none`, a selection such as
-`A1-A5, A8`, or `all except A3`. Then stop and wait. Ask in plain text, since
-the choice can span dozens of items.
+Always save the findings for the interactive review page (below). If B has more
+than about ten items, also save the full report to
+`local/reviews/<chapter>-<YYYY-MM-DD>.md` (ignored by git) and give the path.
 
-If B has more than about ten items, also save the full report to
-`local/reviews/<chapter>-<YYYY-MM-DD>.md` (ignored by git) and give the path,
-so the author can work through it over time.
+End by offering both ways to proceed, then stop and wait:
+
+- **Interactively** (any item): suggest committing the working changes first, so
+  that `git diff` shows only what the review changed, then run
+  `python3 .claude/skills/review-manuscript/scripts/review_ui.py` in a separate
+  terminal and open the link it prints.
+- **In chat** (A items): reply `all`, `none`, a selection such as `A1-A5, A8`,
+  or `all except A3`. Ask in plain text, since the choice can span dozens of
+  items.
+
+### Review data file
+
+Write `local/reviews/<chapter>-<YYYY-MM-DD>.json`, with every A and B item:
+
+    {
+      "title": "Chapter 5, 2026-12-25",
+      "items": [{
+        "id": "B1",
+        "file": "book/content/05-easyOpt.mdx",
+        "group": "Errors",
+        "title": "one line",
+        "tags": ["math"],
+        "problem": "what is wrong and why; `backticks` show as code",
+        "line": 821,
+        "anchors": ["exact text to show, if no option quotes it"],
+        "options": [{
+          "label": "what this fix does",
+          "changes": [{"old": "exact text in the file", "new": "replacement"}]
+        }]
+      }]
+    }
+
+- `group` is `Easy fixes`, `Errors`, `Ambiguities and gaps` or `Suggestions`.
+- Each `old` and anchor must occur exactly once in the file. Quote enough to be
+  unique, but no more, so that applying one item doesn't break another.
+- To insert or delete, include neighboring text in `old`.
+- One option can hold several changes (say, both halves of a renamed tag). Give
+  each reasonable fix its own option. If there is no concrete fix, give only
+  `anchors` and the author will edit by hand.
+- Replacement text must be ready to publish, in the author's voice.
+
+Then run `review_ui.py --check <file>.json` and fix whatever it reports.
 
 ## 5. Apply the selection
+
+Items closed in the review
+page carry a `status` in the JSON file; don't apply them again.
 
 Edit only the chosen A items. Match on the quoted text rather than line
 numbers, which may have moved, and change nothing else nearby. If an item no
