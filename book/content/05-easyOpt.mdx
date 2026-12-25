@@ -11,7 +11,9 @@ import { OptimalVertexProof } from '@/components/OptimalVertexFigure';
 import { HellerTompkinsExamples } from '@/components/HellerTompkinsExamples';
 import { HellerTompkinsPuzzle } from '@/components/HellerTompkinsPuzzle';
 import { KnightsPuzzle } from '@/components/KnightsPuzzle';
-import { MatchingCoverGame } from '@/components/MatchingCoverGame';
+import { MatchingCoverFigure } from '@/components/MatchingCoverFigure';
+import { KruskalAlgo } from '@/components/KruskalAlgo';
+import { DeadlineSchedGame } from '@/components/DeadlineSchedGame';
 import { IncidenceMatrixExplorer } from '@/components/IncidenceMatrixExplorer';
 import { Polytope2d, Polytope3d, SimplexPath, ObjectiveSweep, PolyhedronRay, ConvexCombination, VerticesAndRays } from '@/components/PolytopeFigures';
 
@@ -760,13 +762,11 @@ What about graphs that aren't bipartite? The one in <Ref id="fig:indSetEx"/> isn
 All nine edge constraints are tight there, and eight of them are linearly independent, so it is a vertex by <Ref id="lem:vertexTight"/>.
 </FootnoteBody>
 
-{/* draft-start */}
-
 ### König's Theorem {/* sec:konig */}
 
-We conclude this section with a classic result about bipartite graphs. It relates two problems, one about edges and one about vertices. The first asks for as large a <Ref id="def:matching" useTitle textTransform="lowercase"/> as we can find.
+We conclude this section with a classic result about bipartite graphs. It relates two <Ref id="prob:combOpt" />s we haven't encountered yet, one about edges and one about vertices. The first asks for as large a <Ref id="def:matching" useTitle textTransform="lowercase"/> as we can find.
 
-<Problem id="prob:maxMatching" title="Maximum Matching Problem" label="MaxMatching">
+<Problem id="prob:maxMatching" title="Maximum Matching Problem" label="MaxMatch">
 <ProblemInstance>
 A <Ref id="def:graph" textTransform="lowercase"/> $G = (V, E)$.
 </ProblemInstance>
@@ -778,13 +778,13 @@ A class is splitting into pairs for a project, and only some pairs of students h
 </ProblemInEnglish>
 </Problem>
 
-This should remind you of <Ref id="prob:assignment"/>, which also asks for a matching. The differences are that <Ref id="prob:assignment"/> lives on a complete bipartite graph, requires the <Ref id="def:matching" useTitle textTransform="lowercase"/> to be <Ref id="def:perfectMatching" useTitle textTransform="lowercase" altLabel="perfect"/>, and cares about edge costs rather than the number of edges. Still, when the graph is bipartite, <Ref id="prob:maxMatching"/> can be solved as an <Ref id="prob:assignment"/>.<Footnote/>
+This problem should remind you of <Ref id="prob:assignment"/>, which also asks for a matching. The differences are that <Ref id="prob:assignment"/> lives on a complete bipartite graph, requires the <Ref id="def:matching" useTitle textTransform="lowercase"/> to be <Ref id="def:perfectMatching" useTitle textTransform="lowercase" altLabel="perfect"/>, and allows for arbitrary edge costs rather than just counting the number of edges. Still, when the graph is bipartite, <Ref id="prob:maxMatching"/> can be solved as an <Ref id="prob:assignment"/>.<Footnote/>
 
 <FootnoteBody>
 Add dummy vertices to the smaller side until the two sides have equal size, $n$. Then give every original edge cost $0$, and add every missing edge between the sides with cost $1$. A minimum-cost assignment uses as few added edges as possible, so its original edges form a maximum matching, of size $n$ minus the cost.
 </FootnoteBody>
 
-The second asks for as small a <Ref id="def:vertexCover" useTitle textTransform="lowercase"/> as we can find.
+The second problem asks for us to find the smallest <Ref id="def:vertexCover" useTitle textTransform="lowercase"/>.
 
 <Problem id="prob:minVertexCover" title="Minimum Vertex Cover Problem" label="MinVertexCover">
 <ProblemInstance>
@@ -798,13 +798,34 @@ The edges are hallways and the vertices are the intersections where they meet. A
 </ProblemInEnglish>
 </Problem>
 
-Both are easy to model as <Ref id="prob:ip"/>s. For matching, let $x_e = 1$ if we use edge $e$ and $x_e = 0$ otherwise. We may use at most one of the edges touching each vertex:
+How do these two problems relate? In any graph, no matching is larger than any vertex cover. Why? Imagine a matching on some graph $G$. By definition, any vertex $v\in V$ is incident to at most one edge in the matching. So any vertex cover requires at least one vertex from each matching edge, i.e. any vertex cover is at least as large as the matching.
+
+<Ref id="fig:matchingCover"/> illustrates this. It shows a largest matching, with each of its edges shaded along with both ends, and a smallest vertex cover. Every shaded pair contains at least one vertex of the cover. The example graph is a triangle, $a$, $c$, $e$, with edges hanging off its corners. The edges $a$–$b$, $c$–$d$ and $e$–$f$ form a matching, so any cover needs at least $3$ vertices. In this case, it turns out that three vertices are also enough to form a cover, meaning that the best matching had the same size as the best cover.
+
+We are not always so lucky. Sometimes a smallest cover needs both ends of a matching edge, or a vertex outside the matching, and is larger than every matching. If you hit "New graph" enough in <Ref id="fig:matchingCover" /> you will come across some examples. A triangle on its own is the simplest case: a largest matching has one edge, but a smallest cover has two vertices.
+
+<Figure id="fig:matchingCover" caption={<>A largest matching and a smallest vertex cover. The cover needs a vertex from each matching edge.</>}>
+  <PrintExtra interactiveNote />
+  <MatchingCoverFigure client:only="react" />
+</Figure>
+
+Something else to notice in <Ref id="fig:matchingCover" />: Flip the "Bipartite" selector to "Yes" and try out a few different graphs. Unlike in the non-bipartite case, you will not find any examples where the minimum vertex cover is larger than the maximum matching. Indeed, this is the results we're working towards here. The maximum matching is the same size as the minimum vertex cover on any bipartite graph.
+
+
+
+<Theorem id="thm:konig" title="König's Theorem">
+In a <Ref id="def:bipartite" altLabel='bipartite'/> graph, the maximum size of a <Ref id="def:matching" textTransform='lowercase'/> equals the minimum size of a <Ref id="def:vertexCover" textTransform='lowercase'/>.
+</Theorem>
+
+We can sketch out a proof for this fact by reasoning on graph theory principles. Take a largest matching. We know at least one vertex from each matching edge must be included in a minimum cover, and for the result to hold we need those to be the only vertices in the cover. So any vertex outside the matching can't be in the cover, meaning all its neighbors must be in the cover, meaning all _their_ neighbors must _not_ be in the cover, and so on. We can satisfy this as long as we don't get any contradictions (the logic above telling us that the same vertex must be _in_ and _out_ of the cover). Such contradictions arise if we find a <Ref id="def:cycle" textTransform='lowercase'/> with an odd number of vertices, which can't occur in a bipartite graph.
+
+That logic is sound, but turning this sketch into a proof takes some care. There is a neat alternative that uses some of the main results of this chapter. To set it up, let's formulate both problems as <Ref id="prob:ip"/>s. For matching, let $x_e = 1$ if we use edge $e$ and $x_e = 0$ otherwise. We may use at most one of the edges touching each vertex:
 
 <AnnotatedAlign
   id="eq:maxMatchingIp"
   rows={[
     { math: "\\max&&\\sum_{e\\in E}x_e" },
-    { math: "\\st&&\\sum_{e \\ni v}x_e&\\leq 1&\\forall\\ v\\in V", annotation: "Vertex $v$ is in at most one chosen edge. The sum is over the edges that touch $v$" },
+    { math: "\\st&&\\sum_{e \\in E(v)}x_e&\\leq 1&\\forall\\ v\\in V", annotation: "Vertex $v$ is in at most one chosen edge. The sum is over the edges that touch $v$" },
     { math: "&&x_e&\\in\\{0,1\\}&\\forall\\ e\\in E" },
   ]}
 />
@@ -820,63 +841,28 @@ For vertex cover, let $y_v = 1$ if we select vertex $v$ and $y_v = 0$ otherwise.
   ]}
 />
 
-Now look at the constraint matrices. If $A$ is the <Ref id="def:incidenceMatrix" textTransform="lowercase"/> of $G$, the matching constraints are $Ax \leq \ones$. The vertex cover constraints have one row per edge and one column per vertex, so their matrix is $A\T$. Writing $y$ as a row vector, they read $yA \geq \ones\T$. So the <Ref id="def:lpRelaxation" altLabel="LP relaxations"/> of these two problems are
+Now look at the constraint matrices. If $A$ is the <Ref id="def:incidenceMatrix" textTransform="lowercase"/> of $G$, the matching constraints are $Ax \leq \ones$. The vertex cover constraints have one row per edge and one column per vertex, so their matrix is $A\T$. Writing $y$ as a row vector, they read $yA \geq \ones$. So the <Ref id="def:lpRelaxation" altLabel="LP relaxations"/> of these two problems are
 
 $${#eq:matchingCoverLps}
-\max\, \{\ones\T x : Ax \leq \ones,\ x \geq 0\} \qquad \text{and} \qquad \min\, \{y \ones : y A \geq \ones\T,\ y \geq 0\},
+\max\, \{\ones x : Ax \leq \ones,\ x \geq 0\} \qquad \text{and} \qquad \min\, \{y \ones : y A \geq \ones,\ y \geq 0\},
 $$
 
-which are exactly a <Ref id="def:lpPrimal" altLabel="primal"/> and its <Ref id="def:lpDual" altLabel="dual"/>!<Footnote/> Right away, <Ref id="thm:weakDuality"/> tells us that in _any_ graph, no matching is larger than any vertex cover. In a bipartite graph, we can say much more.
+which are exactly a <Ref id="def:lpPrimal" altLabel="primal"/> and its <Ref id="def:lpDual" altLabel="dual"/>!<Footnote/>
+
 
 <FootnoteBody>
 We left the bounds $x_e \leq 1$ and $y_v \leq 1$ out of the relaxations. The matching constraints already imply the first, and an optimal solution has no reason to violate the second: lowering any $y_v > 1$ to $1$ keeps every edge covered and improves the objective.
 </FootnoteBody>
 
-To see why, picture each edge of a matching handing a token to an endpoint that is in the cover. Every edge has such an endpoint, since that is what it means to be a cover. No vertex receives two tokens, since matching edges don't share endpoints. So the cover has at least as many vertices as the matching has edges. Try it in <Ref id="fig:matchingCoverGame"/>.
+With these facts in hand, we are ready to prove the theorem.
 
-<Figure id="fig:matchingCoverGame" caption={<>Click edges to choose a matching and vertices to choose a cover. Each chosen edge sends a token to a selected endpoint. Build either one, then build the other from it, giving each chosen edge exactly one selected vertex.</>}>
-  <PrintFallback interactiveNote />
-  <MatchingCoverGame client:only="react" />
-</Figure>
-
-The three counts in the figure are the steps in the proof of <Ref id="thm:weakDuality"/>:
-
-$$
-\ones\T x \leq (yA)x = y(Ax) \leq y\ones.
-$$
-
-<Theorem id="thm:konig" title="König's Theorem">
-In a bipartite graph, the maximum size of a matching equals the minimum size of a vertex cover.
-</Theorem>
-
-<Proof>
-Since the graph is bipartite, $A$ is <Ref id="def:tu"/> (<Ref id="cor:bipartiteTU"/>), and therefore so is $-A\T$ (<Ref id="thm:tuOperations"/>). The two feasible regions in <Ref id="eq:matchingCoverLps"/> are described by $Ax \leq \ones$ and $-A\T y\T \leq -\ones$ (plus nonnegativity), so both are integral by <Ref id="thm:hoffmanKruskal"/>.
+<Proof for="thm:konig">
+Since the graph is bipartite, $A$ is <Ref id="def:tu"/> (<Ref id="cor:bipartiteTU"/>), and therefore so is $-A\T$ (<Ref id="thm:tuOperations"/>). The two feasible regions in <Ref id="eq:matchingCoverLps"/> are described by $Ax \leq \ones$ and $-A\T y \leq -\ones$ (plus nonnegativity), so both are integral by <Ref id="thm:hoffmanKruskal"/>.
 
 The primal is feasible ($x = 0$) and bounded, so it has an optimal solution. By <Ref id="thm:strongDuality"/>, so does the dual, and the two optimal values are equal. By <Ref id="thm:integralLP"/>, both optimal values are attained by integer solutions, namely a maximum matching and a minimum vertex cover.
 </Proof>
 
-Bipartiteness really is needed. In a <Ref id="def:triangle" useTitle textTransform="lowercase"/>, the largest matching has one edge, but the smallest vertex cover has two vertices. Both relaxations have an optimal value of $3/2$: set every $x_e$ and every $y_v$ to $1/2$.
-
-### Total dual integrality {/* sec:tdi */}
-
-- Optional section: may not ultimately be needed. Keep it if <Ref id="sec:matroids"/> or <Ref id="sec:polCombo"/> ends up proving that a polyhedron is integral this way; otherwise cut it down to a remark.
-- Motivate: in <Ref id="thm:konig"/>, the primal and the dual both have integer solutions. What if we only ask for it on the dual side?
-
-<Definition id="def:tdi" title="Total Dual Integrality">
-A rational system $Ax \leq b$ is **totally dual integral** (**TDI**) if, for every integer vector $c$ for which $\max\{cx : Ax \leq b\}$ is finite, the dual problem has an integer optimal solution.
-</Definition>
-
-<Theorem id="thm:edmondsGiles" title="Edmonds–Giles">
-If $Ax \leq b$ is TDI and $b$ is an integer vector, then $\{x : Ax \leq b\}$ is integral.
-</Theorem>
-
-- State without proof.
-- TU is TDI for every right-hand side: an integer matrix $A$ is <Ref id="def:tu"/> if and only if $Ax \leq b,\ x \geq 0$ is <Ref id="def:tdi" altLabel="TDI"/> for every integer $b$.
-  - ($\Rightarrow$) The dual's constraint matrix is essentially $A\T$, also TU (<Ref id="thm:tuOperations"/>), so apply <Ref id="thm:hoffmanKruskal"/> to the dual. This works for any $b$, integer or not.
-  - ($\Leftarrow$) <Ref id="thm:edmondsGiles"/> gives an integral polyhedron for every integer $b$, then <Ref id="thm:hoffmanKruskal"/>.
-  - For a single $b$, TDI is strictly weaker than TU: the fixed system in the example below is TDI, but its matrix is not TU.
-- TDI is a property of the system, not of the polyhedron. Example: $x_1 + x_2 \leq 0,\ x_1 - x_2 \leq 0$ is not TDI, since $c = (1, 0)$ forces the dual solution $(1/2, 1/2)$. Adding the redundant inequality $x_1 \leq 0$ keeps the polyhedron and makes the system TDI.
-- Sets up: the matroid and matching polytopes in <Ref id="sec:polCombo"/>.
+{/* draft-start */}
 
 ## Matroids {/* sec:matroids */}
 
@@ -950,8 +936,53 @@ Let $\mathcal{I}$ be a hereditary family of subsets of $E$ containing $\emptyset
 - Callback: <Ref id="prob:mst"/> is a minimum-weight basis of the graphic matroid (negate the weights; all bases have the same size).
 - The greedy algorithm here is **Kruskal's algorithm** <Cite id="kruskal1956"/>, which is new to the notes.
 - Contrast with <Ref id="algo:prim"/>: also greedy, but it grows a single tree, so <Ref id="thm:matroidGreedy"/> does not directly prove it correct.
-- Interactive idea: step through Kruskal next to the Prim figure.
 - Callback: the spanning tree is the first step of <Ref id="algo:tsp2Approx"/>. Sets up the 1-tree bound in <Ref id="sec:relaxationBounds"/>.
+
+Run it yourself in <Ref id="fig:kruskal"/>. Unlike <Ref id="algo:prim"/>, which grows one tree, Kruskal's algorithm may build several at once and join them later.
+
+<Figure id="fig:kruskal" caption={<>Kruskal's algorithm. Click the edge it adds next, or press Next to consider the edges one at a time from cheapest to most expensive. Vertices of the same color are in the same tree, and skipped edges are dashed.</>}>
+  <PrintFallback interactiveNote />
+  <KruskalAlgo client:only="react" />
+</Figure>
+
+### Scheduling with deadlines {/* sec:deadlineScheduling */}
+
+The graphic matroid comes from a graph, where we might expect some nice structure. Matroids also show up in less obvious places.
+
+<Problem id="prob:deadlineScheduling" title="Deadline Scheduling Problem" label="DeadlineSched">
+<ProblemInstance>
+A set $J$ of $n$ jobs, each taking one unit of time, with an integer deadline $d_j \geq 1$ and a profit $w_j \geq 0$ for each $j \in J$. A single machine processes one job at a time, starting at time $0$.
+</ProblemInstance>
+<ProblemQuestion>
+Find a set of jobs that can all be finished by their deadlines, with maximum total profit.
+</ProblemQuestion>
+<ProblemInEnglish>
+You have a pile of one-hour tasks, each with its own due time and payment, and you are only paid for the tasks you finish on time. Which ones should you take on?
+</ProblemInEnglish>
+</Problem>
+
+Try a few instances in <Ref id="fig:deadlineSched"/> before reading on. What strategy do you find yourself using?
+
+<Figure id="fig:deadlineSched" caption={<>Choose jobs to earn as much as possible. The chosen jobs are scheduled in order of deadline, and a job is red if it finishes after it is due.</>}>
+  <PrintFallback interactiveNote />
+  <DeadlineSchedGame client:only="react" />
+</Figure>
+
+Call $S \subseteq J$ **independent** if all of its jobs can be finished on time, and let $N_t(S)$ be the number of jobs in $S$ with deadline at most $t$. Then $S$ is independent exactly when $N_t(S) \leq t$ for every $t$. The condition is necessary because only $t$ jobs fit before time $t$, and it is sufficient because we can process the jobs of $S$ in order of deadline.
+
+<Theorem id="thm:schedulingMatroid" title="Scheduling Matroid">
+The set $J$, together with its independent sets of jobs, is a <Ref id="def:matroid" useTitle textTransform="lowercase"/>.
+</Theorem>
+
+<Proof>
+The empty set is independent, and removing jobs never increases any $N_t$, so the family is hereditary. For exchange, let $A$ and $B$ be independent with $|A| < |B|$, and let $k$ be the largest $t \geq 0$ with $N_t(B) \leq N_t(A)$. Such a $t$ exists because $N_0(A) = N_0(B) = 0$, and there is a largest one because $N_t(B) = |B| > |A| = N_t(A)$ once $t$ passes every deadline.
+
+Since $N_{k+1}(B) > N_{k+1}(A)$, the set $B$ has more jobs with deadline exactly $k+1$ than $A$ does, so some $j \in B \setminus A$ has $d_j = k+1$. Adding $j$ to $A$ leaves $N_t(A)$ unchanged for $t \leq k$. For $t > k$, it gives $N_t(A) + 1 \leq N_t(B) \leq t$. So $A \cup \{j\}$ is independent.
+</Proof>
+
+So <Ref id="algo:matroidGreedy"/> solves <Ref id="prob:deadlineScheduling"/>: go through the jobs from most to least profitable, and keep each one that still fits. (Profits are nonnegative, so some basis is optimal.) Testing independence only takes counting deadlines, so the algorithm runs in polynomial time.
+
+The unit durations matter. If job $j$ instead takes $p_j$ units of time and every job has the same deadline $W$, we are choosing jobs with $\sum p_j \leq W$ to maximize total profit. That is exactly <Ref id="prob:knapsack"/>, where we saw greedy fail.
 
 ### Beyond one matroid {/* sec:beyondOneMatroid */}
 

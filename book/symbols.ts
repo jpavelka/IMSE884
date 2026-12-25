@@ -35,6 +35,11 @@ export const symbols: SymbolEntry[] = [
 
   { latex: 'A\\T', description: 'transpose of matrix $A$: the $n \\times m$ matrix whose $(i,j)$ entry is $a_{ji}$, where $A$ is $m \\times n$', category: 'Vectors & Matrices', aliases: ['transpose', 'matrix transpose', 't'] },
 
+  // ── Graphs ────────────────────────────────────────────────────────────────
+  { latex: 'E(v)', description: 'in an undirected graph, the set of edges with one end at vertex $v$', category: 'Graphs', aliases: ['incident edges', 'edges at a vertex'] },
+  { latex: 'E^+(v)', description: 'in a digraph, the set of edges that start at vertex $v$', category: 'Graphs', aliases: ['outgoing edges', 'out-edges', 'E+'] },
+  { latex: 'E^-(v)', description: 'in a digraph, the set of edges that end at vertex $v$', category: 'Graphs', aliases: ['incoming edges', 'in-edges', 'E-'] },
+
   // ── Complexity ────────────────────────────────────────────────────────────
   { latex: 'L(X)', description: 'the encoding length of a problem instance $X$', category: 'Complexity', aliases: ['length', 'encoding length'] },
   { latex: '\\O{g(n)}', description: 'big-O notation: $f(n) = \\O{g(n)}$ if $|f(n)| \\leq M|g(n)|$ for some $M > 0$ and all large enough $n$', category: 'Complexity', aliases: ['big-O', 'big O', 'O'] },
