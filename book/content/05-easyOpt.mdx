@@ -13,6 +13,7 @@ import { HellerTompkinsPuzzle } from '@/components/HellerTompkinsPuzzle';
 import { KnightsPuzzle } from '@/components/KnightsPuzzle';
 import { MatchingCoverFigure } from '@/components/MatchingCoverFigure';
 import { KruskalAlgo } from '@/components/KruskalAlgo';
+import { ForestExchangeFigure } from '@/components/ForestExchangeFigure';
 import { DeadlineSchedGame } from '@/components/DeadlineSchedGame';
 import { IncidenceMatrixExplorer } from '@/components/IncidenceMatrixExplorer';
 import { Polytope2d, Polytope3d, SimplexPath, ObjectiveSweep, PolyhedronRay, ConvexCombination, VerticesAndRays } from '@/components/PolytopeFigures';
@@ -614,13 +615,13 @@ To turn this into a fractional vertex, let $I$ and $J$ index the rows and column
 
 Hopefully you're starting to see how the <Ref id="def:tu" /> concept can be useful: If we know the constraint matrix for a particular class of problems is <Ref id="def:tu" />, we know that it is enough to solve an <Ref id="prob:ip" /> formulation of the problem as an <Ref id="prob:lp" /> (via the <Ref id="def:lpRelaxation" />). Assuming creating the <Ref id="prob:lp" /> instance takes polynomial time (i.e. not too many variables/constraints or too big constants, as compared to the instance size), then the problem is solvable in polynomial time!
 
-However, you might be looking the definition and thinking it's not terribly useful. Who wants to check the determinant of every square submatrix? This next result (which we'll state without proof) gives us an easier way to characterize <Ref id="def:tu" /> for a certain class of matrices.
+However, you might be looking the definition and thinking it's not terribly useful. Who wants to check the determinant of every square submatrix? This next result, due to Heller and Tompkins <Cite id="heller1956"/> (and which we'll state without proof), gives us an easier way to characterize <Ref id="def:tu" /> for a certain class of matrices.
 
 <Theorem id="thm:hellerTompkins" title="Heller–Tompkins">
 Let $A$ be a matrix with entries in $\{0, \pm 1\}$ and at most two nonzero entries in each column. Then $A$ is <Ref id="def:tu"/> if and only if its rows can be partitioned into two sets $M_1$ and $M_2$ such that, for every column with two nonzero entries:
 
 1. if the entries have the same sign, their rows are in different sets;
-2. if the entries have opposite signs, their rows are in the same set <Cite id="heller1956"/>.
+2. if the entries have opposite signs, their rows are in the same set.
 </Theorem>
 
 Each column with two nonzero entries is really a rule about two rows: if the signs match, separate the rows, and if the signs differ, keep them together. <Ref id="fig:hellerTompkinsExamples"/> shows two matrices that differ only in the entry in row 4, column 4.
@@ -862,45 +863,96 @@ Since the graph is bipartite, $A$ is <Ref id="def:tu"/> (<Ref id="cor:bipartiteT
 The primal is feasible ($x = 0$) and bounded, so it has an optimal solution. By <Ref id="thm:strongDuality"/>, so does the dual, and the two optimal values are equal. By <Ref id="thm:integralLP"/>, both optimal values are attained by integer solutions, namely a maximum matching and a minimum vertex cover.
 </Proof>
 
-{/* draft-start */}
-
 ## Matroids {/* sec:matroids */}
 
-- Change of viewpoint: no polyhedra this time.
-- Callback: <Ref id="def:greedyAlgorithm"/> and the promise at the end of <Ref id="sec:primAlgo"/> to say when greedy works.
-- Callbacks: greedy failing on <Ref id="fig:shortestPathGreedyFail"/>, on <Ref id="prob:knapsack"/> (<Ref id="sec:knapsackDP"/>) and on <Ref id="prob:tsp"/> (<Ref id="sec:tspApprox"/>).
+Everything so far in this chapter has leaned on polyhedra. We're going to set them aside for a moment and pay off an old debt. Back when we looked at <Ref id="algo:prim"/> (<Ref id="sec:primAlgo"/>), we introduced the notion of a <Ref id="def:greedyAlgorithm" textTransform="lowercase"/>: an algorithm that makes short-sighted, best-in-the-moment decisions and never goes back to revise them. The greedy <Ref id="algo:prim" /> worked to solve <Ref id="prob:mst" />, but since then we've mostly seen greed fail: on <Ref id="prob:shortestPath" /> (<Ref id="fig:shortestPathGreedyFail"/>), on <Ref id="prob:knapsack"/> (<Ref id="sec:knapsackDP"/>) and on <Ref id="prob:tsp"/> (<Ref id="sec:tspApprox"/>). So what is it about a problem that lets a greedy algorithm solve it?
 
-### Independent sets {/* sec:matroidDefs */}
+The answer starts somewhere that may seem unrelated: linear algebra. Take a matrix and look at its columns. Some collections of columns are <Ref id="def:linearIndependence" altLabel="linearly independent"/> and some are not, and the independent ones follow a couple of simple rules. First, if you remove vectors from an independent collection, what's left is still independent. Second, suppose $A$ and $B$ are both independent collections and $B$ has more vectors. Then some vector of $B$ is not in the span of $A$ (otherwise all of $B$ would fit inside a space of dimension $|A|$), so we can add it to $A$ and keep independence.
+
+Neither rule mentions vectors in any essential way. They are statements about which subsets of some finite set count as "independent." In 1935, Whitney proposed taking the rules themselves as the definition <Cite id="whitney1935"/>, and the resulting object is called a matroid, as in "something like a matrix."
+
+### Definitions {/* sec:matroidDefs */}
+
+A matroid is built from those two independence rules, so let's name them first. Both are properties of a collection $\mathcal{I}$ of subsets of a finite set $E$.
+
+<Definition id="def:hereditary" title="Hereditary Property">
+A collection $\mathcal{I}$ of subsets of a finite set $E$ is **hereditary** if, whenever $A \in \mathcal{I}$ and $B \subseteq A$, then $B \in \mathcal{I}$.
+</Definition>
+
+<Definition id="def:exchange" title="Exchange Property">
+A collection $\mathcal{I}$ of subsets of a finite set $E$ has the **exchange property** if, whenever $A, B \in \mathcal{I}$ and $|A| < |B|$, then $A \cup \{e\} \in \mathcal{I}$ for some $e \in B \setminus A$.
+</Definition>
 
 <Definition id="def:matroid" title="Matroid">
-A pair $M = (E, \mathcal{I})$ of a finite **ground set** $E$ and a collection $\mathcal{I}$ of subsets of $E$, called **independent**, such that:
+A **matroid** is a pair $M = (E, \mathcal{I})$ of a finite set $E$ and a collection $\mathcal{I}$ of subsets of $E$ such that:
 
 1. $\emptyset \in \mathcal{I}$.
-2. If $A \in \mathcal{I}$ and $B \subseteq A$, then $B \in \mathcal{I}$.
-3. If $A, B \in \mathcal{I}$ and $|A| < |B|$, then $A \cup \{e\} \in \mathcal{I}$ for some $e \in B \setminus A$.
+2. $\mathcal{I}$ is <Ref id="def:hereditary" altLabel="hereditary"/>.
+3. $\mathcal{I}$ has the <Ref id="def:exchange" useTitle textTransform="lowercase"/>.
 </Definition>
 
-- Name the second property (hereditary) and third (exchange).
-- Warn: "independent set" here is not the graph notion from <Ref id="prob:maxWeightIndSet"/>. (Use that clash below.)
-- Origin: abstracting linear independence <Cite id="whitney1935"/>; see <Cite id="oxley2011matroid"/>.
+<Definition id="def:groundSet" title="Ground Set">
+The **ground set** of a <Ref id="def:matroid" useTitle textTransform="lowercase"/> $M = (E, \mathcal{I})$ is the set $E$.
+</Definition>
+
+<Definition id="def:matroidIndependent" title="Independent Set (Matroid)">
+A subset of the <Ref id="def:groundSet" useTitle textTransform="lowercase"/> of a <Ref id="def:matroid" useTitle textTransform="lowercase"/> $M = (E, \mathcal{I})$ is **independent** if it belongs to $\mathcal{I}$.
+</Definition>
+
+A word of warning: "independent" here is a new, abstract notion. It is _not_ the graph idea of an <Ref id="def:independentSet" useTitle textTransform="lowercase"/> from <Ref id="prob:maxWeightIndSet"/>. We'll see shortly that the two really are different.
+
+Our motivating case, a matrix and its notion of linear independence, is now just one example.
+
+<Definition id="def:linearMatroid" title="Linear Matroid">
+The **linear matroid** of a matrix has one element of the <Ref id="def:groundSet" useTitle textTransform="lowercase"/> for each column, and a set of columns is <Ref id="def:matroidIndependent" altLabel="independent"/> if it is <Ref id="def:linearIndependence" altLabel="linearly independent"/>.
+</Definition>
+
+For instance, take
+
+$$
+\begin{bmatrix} 1 & 0 & 1 & 2 \\ 0 & 1 & 1 & 0 \end{bmatrix}.
+$$
+
+The ground set is $E = \{1, 2, 3, 4\}$, one element per column. The empty set and every single column are independent, and so is every pair except $\{1, 4\}$, since column 4 is twice column 1. No three columns are independent, because they live in $\R^2$.
+
+The vocabulary of linear algebra carries over too.
 
 <Definition id="def:matroidBasis" title="Basis (Matroid)">
-A maximal independent set of a matroid.
+A **basis** of a <Ref id="def:matroid" useTitle textTransform="lowercase"/> is a maximal <Ref id="def:matroidIndependent" altLabel="independent set"/>, meaning one to which no element can be added without losing independence.
 </Definition>
 
-- All bases have the same size (one line from exchange). Optional: call it the _rank_.
-- Callback: linear independence of columns, <Ref id="sec:linearAlgebra"/>.
+Every basis of a matroid has the same size: if one basis were smaller than another, exchange would let us add an element to the smaller one, so it wasn't maximal after all.
+
+<Definition id="def:matroidRank" title="Rank (Matroid)">
+The **rank** of a <Ref id="def:matroid" useTitle textTransform="lowercase"/> is the number of elements in each of its <Ref id="def:matroidBasis" altLabel="bases"/>.
+</Definition>
+
+For a <Ref id="def:linearMatroid" useTitle textTransform="lowercase"/>, this corresponds exactly to the definition of <Ref id="def:rank" textTransform="lowercase"/> you're familiar with from your linear algebra class.
+
+Not every example comes with a matrix in plain sight.
 
 <Definition id="def:graphicMatroid" title="Graphic Matroid">
-For a graph $G = (V, E)$, the matroid with ground set $E$ in which a set of edges is independent if it contains no cycle.
+For a <Ref id="def:graph" textTransform="lowercase"/> $G = (V, E)$, the **graphic matroid** of $G$ has <Ref id="def:groundSet" useTitle textTransform="lowercase"/> $E$, and a set of edges is <Ref id="def:matroidIndependent" altLabel="independent"/> if it contains no <Ref id="def:cycle" textTransform="lowercase"/>.
 </Definition>
 
-- Check the axioms. For exchange: a forest with $k$ edges on $|V|$ vertices has $|V| - k$ components, so the bigger forest has an edge joining two components of the smaller one.
-- For connected $G$, bases are the <Ref id="def:spanningTree" altLabel="spanning trees"/>.
-- Non-example: independent sets of vertices in a graph are hereditary but fail exchange. A path on three vertices is enough: $\{b\}$ and $\{a, c\}$.
-- Interactive idea: toggle edges and see when the set stops being independent.
+Let's check that this really is a matroid. The empty set has no cycles, and removing edges can't create one, so the first two properties hold. For exchange, let $A$ and $B$ be independent with $|A| < |B|$. A set of edges without cycles (a <Ref id="def:acyclicGraph" altLabel='forest'/>) with $k$ edges splits the vertices into $|V| - k$ connected pieces, counting lone vertices. So $B$ has fewer pieces than $A$. If every edge of $B$ had both ends in the same piece of $A$, then each piece of $B$ would sit inside a piece of $A$, and $B$ would have at least as many pieces as $A$. So some edge $e \in B$ joins two different pieces of $A$. That edge is not in $A$, and adding it creates no cycle.
+
+<Ref id="fig:forestExchange"/> shows the argument at work. In Example 1, $A = \{(a,b), (a,e), (c,d), (c,g)\}$ and $B = \{(a,e), (b,e), (b,f), (c,d), (d,g), (g,h)\}$, so $|A| = 4 < 6 = |B|$. The pieces of $A$ are $\{a,b,e\}$, $\{c,d,g\}$, $\{f\}$ and $\{h\}$. Two edges of $B$ join different pieces and can be added to $A$: $(b,f)$ and $(g,h)$. The other four can't help. The edges $(a,e)$ and $(c,d)$ are already in $A$, while adding $(b,e)$ would create a cycle through $a$, $b$ and $e$, and adding $(d,g)$ would create one through $c$, $d$ and $g$.
+
+This is no accident. A piece with $k$ vertices can hold at most $k - 1$ edges of $B$, and holds exactly $k - 1$ edges of $A$. So at most $|A|$ edges of $B$ can be trapped inside pieces of $A$, and at least one must join two of them. In Example 1 exactly four are trapped, leaving the two we found.
+
+<Figure id="fig:forestExchange" caption={<>The exchange property in a graphic matroid. Each shaded region is a piece of the forest $A$, drawn on both $A$ and $B$. The blue edges of $B$ join two pieces. Click one to add it to $A$, or click any other edge of $B$ to see why it can't be added.</>}>
+  <PrintExtra interactiveNote />
+  <ForestExchangeFigure client:only="react" />
+</Figure>
+
+When $G$ is connected, the bases of its graphic matroid are precisely the <Ref id="def:spanningTree" altLabel="spanning trees"/> of $G$. And the matrix was hiding there all along: a set of edges contains no cycle exactly when the corresponding columns of a <Ref id="def:directedIncidenceMatrix" textTransform="lowercase"/> (orient the edges however you like) are linearly independent. So every graphic matroid is a linear matroid. The reverse direction of the abstraction is not true: there are matroids that no matrix can represent <Cite id="oxley2011matroid"/>.
+
+Finally, here's a family that is _not_ a matroid: the independent sets of vertices in a graph. They are hereditary, but exchange can fail. Take a path $a - b - c$. Both $\{b\}$ and $\{a, c\}$ are independent, yet neither $a$ nor $c$ can be added to $\{b\}$.
 
 ### The greedy algorithm {/* sec:matroidGreedy */}
+
+Now suppose each element $e \in E$ has a weight $w_e$, and we want a basis with the largest total weight. The greedy approach is about as simple as it gets: go through the elements from heaviest to lightest, and keep each one that doesn't break independence.
 
 <Algorithm id="algo:matroidGreedy" caption="Greedy Algorithm for a Maximum-Weight Basis">
   <AlgoInput>Ground set $E$, hereditary family $\mathcal{I}$ containing $\emptyset$, weights $w_e$</AlgoInput>
@@ -915,32 +967,44 @@ For a graph $G = (V, E)$, the matroid with ground set $E$ in which a set of edge
   <AlgoReturn>$S$</AlgoReturn>
 </Algorithm>
 
+Notice that we can run this on any hereditary family, matroid or not. The remarkable fact, highlighted by Edmonds <Cite id="edmonds1971matroids"/>, is that matroids are _exactly_ the families on which it can be trusted.
+
+<Revisit>
+
 <Theorem id="thm:matroidGreedy" title="Matroids and the Greedy Algorithm">
-Let $\mathcal{I}$ be a hereditary family of subsets of $E$ containing $\emptyset$. Then <Ref id="algo:matroidGreedy"/> returns a maximum-weight maximal independent set for every weight function $w$ if and only if $(E, \mathcal{I})$ is a matroid <Cite id="edmonds1971matroids"/>.
+Let $\mathcal{I}$ be a hereditary family of subsets of $E$ containing $\emptyset$. Then <Ref id="algo:matroidGreedy"/> returns a maximum-weight maximal independent set for every weight function $w$ if and only if $(E, \mathcal{I})$ is a matroid.
 </Theorem>
 
-- Proof sketch, matroid implies greedy works:
-  - List greedy's picks and an optimal basis, each in non-increasing weight order.
-  - Look at the first position $k$ where the optimal element is strictly heavier.
-  - Exchange between greedy's first $k-1$ picks and the optimal first $k$ gives an element greedy should have taken.
-- Proof sketch, greedy always works implies matroid:
-  - Suppose exchange fails for $A, B$ with $|A| = k < |B|$.
-  - Weight $k+2$ on $A$, weight $k+1$ on $B \setminus A$, weight $0$ elsewhere.
-  - Greedy gets $k(k+2)$; a basis containing $B$ gets at least $(k+1)^2$.
-- Callback: exchange argument in <Ref id="thm:prim"/>; "if and only if" proofs, <Ref id="sec:proofs"/>.
-- Why this is "easy": one sort plus $|E|$ independence tests, so polynomial if the test is.
-- Callback: the non-example above. Greedy on <Ref id="fig:indSetEx"/> picks $\{b, f\}$ with value $14$, short of $15$. Sets up the same observation in <Ref id="sec:bnbIndependentSet"/>.
+<Proof>
+First note that the output $S$ is always maximal: an element is rejected only if it can't be added to the current set, and by the hereditary property it then can't be added to any larger set either.
+
+($\Leftarrow$) Suppose $(E, \mathcal{I})$ is a matroid. Let $S = \{s_1, \ldots, s_r\}$ be the output of the algorithm and $T = \{t_1, \ldots, t_r\}$ a maximum-weight basis, both listed from heaviest to lightest (with $S$ in the order its elements were chosen). We claim $w_{s_k} \geq w_{t_k}$ for every $k$, which shows that $S$ weighs at least as much as $T$. Suppose not, and let $k$ be the first position with $w_{t_k} > w_{s_k}$. Apply exchange to $A = \{s_1, \ldots, s_{k-1}\}$ and $B = \{t_1, \ldots, t_k\}$: some $t_i \in B \setminus A$ can be added to $A$ while keeping independence. Now $w_{t_i} \geq w_{t_k} > w_{s_k}$, so the algorithm considered $t_i$ before $s_k$. At that moment its set was contained in $A$, so adding $t_i$ was allowed, and the algorithm must have taken it. Then $t_i$ was chosen before $s_k$, so $t_i \in A$, a contradiction.
+
+($\Rightarrow$) By contrapositive. If $(E, \mathcal{I})$ is not a matroid, then exchange fails: there are $A, B \in \mathcal{I}$ with $|A| < |B|$ such that no element of $B \setminus A$ can be added to $A$. Let $k = |A|$. Give each element of $A$ weight $k + 2$, each element of $B \setminus A$ weight $k + 1$, and every other element weight $0$. The algorithm takes all of $A$ first and then must reject all of $B \setminus A$, ending with total weight $k(k+2)$. But a maximal independent set containing $B$ weighs at least $(k+1)|B| \geq (k+1)^2 = k(k+2) + 1$. So the algorithm does not return a maximum-weight set.
+</Proof>
+
+</Revisit>
+
+This is another reason a problem can be easy. If you're optimizing over <Ref id="def:matroidBasis" altLabel='bases'/> of a <Ref id="def:matroid" textTransform='lowercase'/>, <Ref id="algo:matroidGreedy" /> needs one sort and $|E|$ checks of whether a set is independent. So as long as that check takes polynomial time, so does the whole thing.
+
+The theorem also explains a failure. On the graph in <Ref id="fig:indSetEx"/>, taking the heaviest available vertex each time gives $\{b, f\}$, with weight $14$, while the best independent set has weight $15$. No surprise: as we just saw, independent sets of vertices don't form a matroid.
 
 ### Minimum spanning trees, revisited {/* sec:mstMatroid */}
 
-- Callback: <Ref id="prob:mst"/> is a minimum-weight basis of the graphic matroid (negate the weights; all bases have the same size).
-- The greedy algorithm here is **Kruskal's algorithm** <Cite id="kruskal1956"/>, which is new to the notes.
-- Contrast with <Ref id="algo:prim"/>: also greedy, but it grows a single tree, so <Ref id="thm:matroidGreedy"/> does not directly prove it correct.
-- Callback: the spanning tree is the first step of <Ref id="algo:tsp2Approx"/>. Sets up the 1-tree bound in <Ref id="sec:relaxationBounds"/>.
+Let's return to where we started. In <Ref id="prob:mst"/> we want a spanning tree of minimum cost, which is a minimum-weight basis of the graphic matroid. Setting $w_e = -c_e$ turns this into the maximum-weight problem above, so <Ref id="algo:matroidGreedy"/> solves it: go through the edges from cheapest to most expensive, and keep each one that doesn't close a cycle. This is known as <Ref id="algo:kruskal" /> <Cite id="kruskal1956"/>, and <Ref id="thm:matroidGreedy"/> proves it correct with no further work.
 
-Run it yourself in <Ref id="fig:kruskal"/>. Unlike <Ref id="algo:prim"/>, which grows one tree, Kruskal's algorithm may build several at once and join them later.
+<Algorithm id="algo:kruskal" caption="Kruskal's Algorithm" label="Kruskal's Algorithm">
+  <AlgoInput>Connected graph $G = (V, E)$, edge costs $c_e$</AlgoInput>
+  <AlgoOutput>A minimum spanning tree $T$ of $G$</AlgoOutput>
+  <AlgoStep>Run <Ref id="algo:matroidGreedy"/> on the graphic matroid of $G$ with weights $w_e = -c_e$, and let $T$ be the set it returns</AlgoStep>
+  <AlgoReturn>$T$</AlgoReturn>
+</Algorithm>
 
-<Figure id="fig:kruskal" caption={<>Kruskal's algorithm. Click the edge it adds next, or press Next to consider the edges one at a time from cheapest to most expensive. Vertices of the same color are in the same tree, and skipped edges are dashed.</>}>
+What about <Ref id="algo:prim"/>, our previous algorithm for <Ref id="prob:mst" />? It is greedy too, but in a different way: it only considers edges that touch the tree it has built so far. The edge sets that form a single tree are not hereditary (remove a middle edge and the tree falls apart), so <Ref id="thm:matroidGreedy"/> says nothing about it, and we did need the separate proof of <Ref id="thm:prim"/>.
+
+You can run <Ref id="fig:kruskal" /> yourself in <Ref id="fig:kruskal"/>. Unlike <Ref id="algo:prim"/>, which grows one tree, <Ref id="fig:kruskal" /> may build several at once and join them later.
+
+<Figure id="fig:kruskal" caption={<><Ref id="algo:kruskal" />. Click the edge it adds next, or press Next to consider the edges one at a time from cheapest to most expensive. Vertices of the same color are in the same tree, and skipped edges are dashed.</>}>
   <PrintFallback interactiveNote />
   <KruskalAlgo client:only="react" />
 </Figure>
@@ -957,7 +1021,7 @@ A set $J$ of $n$ jobs, each taking one unit of time, with an integer deadline $d
 Find a set of jobs that can all be finished by their deadlines, with maximum total profit.
 </ProblemQuestion>
 <ProblemInEnglish>
-You have a pile of one-hour tasks, each with its own due time and payment, and you are only paid for the tasks you finish on time. Which ones should you take on?
+You have a backlog of one-hour tasks, each with its own due time and payment, and you are only paid for the tasks you finish on time. Which ones should you take on?
 </ProblemInEnglish>
 </Problem>
 
@@ -968,34 +1032,40 @@ Try a few instances in <Ref id="fig:deadlineSched"/> before reading on. What str
   <DeadlineSchedGame client:only="react" />
 </Figure>
 
-Call $S \subseteq J$ **independent** if all of its jobs can be finished on time, and let $N_t(S)$ be the number of jobs in $S$ with deadline at most $t$. Then $S$ is independent exactly when $N_t(S) \leq t$ for every $t$. The condition is necessary because only $t$ jobs fit before time $t$, and it is sufficient because we can process the jobs of $S$ in order of deadline.
+Call $S \subseteq J$ <Ref id="def:matroidIndependent" altLabel="independent"/> if all of its jobs can be finished on time, and let $N_t(S)$ be the number of jobs in $S$ with deadline at most $t$. Then $S$ is independent exactly when $N_t(S) \leq t$ for every $t$. The condition is necessary because only $t$ jobs fit before time $t$, and it is sufficient because we can process the jobs of $S$ in order of deadline.
+
+<Revisit>
 
 <Theorem id="thm:schedulingMatroid" title="Scheduling Matroid">
 The set $J$, together with its independent sets of jobs, is a <Ref id="def:matroid" useTitle textTransform="lowercase"/>.
 </Theorem>
 
 <Proof>
-The empty set is independent, and removing jobs never increases any $N_t$, so the family is hereditary. For exchange, let $A$ and $B$ be independent with $|A| < |B|$, and let $k$ be the largest $t \geq 0$ with $N_t(B) \leq N_t(A)$. Such a $t$ exists because $N_0(A) = N_0(B) = 0$, and there is a largest one because $N_t(B) = |B| > |A| = N_t(A)$ once $t$ passes every deadline.
+The empty set is clearly independent, and removing jobs cannot increase any $N_t$, so the family is hereditary. For exchange, let $A$ and $B$ be independent with $|A| < |B|$, and let $k$ be the largest $t \geq 0$ with $N_t(B) \leq N_t(A)$. Such a $t$ exists because $N_0(A) = N_0(B) = 0$, and there is a largest one because $N_t(B) = |B| > |A| = N_t(A)$ once $t$ passes every deadline.
 
 Since $N_{k+1}(B) > N_{k+1}(A)$, the set $B$ has more jobs with deadline exactly $k+1$ than $A$ does, so some $j \in B \setminus A$ has $d_j = k+1$. Adding $j$ to $A$ leaves $N_t(A)$ unchanged for $t \leq k$. For $t > k$, it gives $N_t(A) + 1 \leq N_t(B) \leq t$. So $A \cup \{j\}$ is independent.
 </Proof>
 
-So <Ref id="algo:matroidGreedy"/> solves <Ref id="prob:deadlineScheduling"/>: go through the jobs from most to least profitable, and keep each one that still fits. (Profits are nonnegative, so some basis is optimal.) Testing independence only takes counting deadlines, so the algorithm runs in polynomial time.
+</Revisit>
+
+So <Ref id="algo:matroidGreedy"/> solves <Ref id="prob:deadlineScheduling"/>: go through the jobs from most to least profitable, and keep each one that still fits<Footnote>Profits are nonnegative, so some basis is optimal.</Footnote>. Testing independence only takes counting deadlines, so the algorithm runs in polynomial time.
 
 The unit durations matter. If job $j$ instead takes $p_j$ units of time and every job has the same deadline $W$, we are choosing jobs with $\sum p_j \leq W$ to maximize total profit. That is exactly <Ref id="prob:knapsack"/>, where we saw greedy fail.
 
-### Beyond one matroid {/* sec:beyondOneMatroid */}
+## Properties of easy problems {/* sec:easyOptSummary */}
 
-- Optional section, and a candidate to cut entirely.
-- Intersecting two matroids is still polynomial (bipartite matching is an example); three is $\NP$-hard.
-- Sets up: the matroid polytope as a success story in <Ref id="sec:polCombo"/>. If that stays in chapter 7, a sentence here helps.
+We set out to find what makes some optimization problems easy, and we came away with three answers.
 
-## Looking back and ahead {/* sec:easyOptSummary */}
+<Table caption="Sources of easiness explored in this chapter.">
+| Source of easiness | What to look for | How we solve it | Examples |
+|---|---|---|---|
+| Linear programming | Continuous variables, linear objective and constraints | An <Ref id="prob:lp"/> algorithm | <Ref id="prob:lp"/> itself |
+| Integrality for free | A <Ref id="def:tu"/> constraint matrix and integer right-hand side | Solve the <Ref id="def:lpRelaxation"/> | <Ref id="prob:assignment"/>, <Ref id="prob:minCostFlow"/>, bipartite case of <Ref id="prob:maxMatching" /> and <Ref id="prob:minVertexCover" /> |
+| Matroids | Independent sets with the exchange property | <Ref id="algo:matroidGreedy"/> | <Ref id="prob:mst"/>, <Ref id="prob:deadlineScheduling"/> |
+</Table>
 
-<Revisit reason="Dropped the cut example from the certificates bullet">
+The first two are really one story told twice: <Ref id="def:tu"/> matrices are how an <Ref id="prob:ip"/> gets to borrow everything we know about <Ref id="prob:lp"/>.
 
-- Recap the three sources of easiness, and what certificate or structure each one relies on.
-- Callback: <Ref id="sec:easyToCheck"/>. In the examples here, optimality itself has a short proof (a dual solution).
-- What if the structure is missing? We still have the relaxation as a bound, and the easy problems as relaxations and subroutines. That leads to branch and bound.
+There's a second thread worth pulling on. Suppose you have an optimal solution to an optimization problem. How do you convince someone that _nothing better_ exists? Listing every alternative takes far too long. For linear programs, a dual solution does the job in one line (<Ref id="thm:weakDuality"/>), and <Ref id="thm:strongDuality"/> promises that such a proof always exists. With total unimodularity, that dual solution can even be something concrete, like the vertex cover that certifies a maximum matching in <Ref id="thm:konig"/>. A short proof of optimality is a good sign that a problem is easy.
 
-</Revisit>
+And when there's no special structure to find? Most of the problems that motivated us, such as <Ref id="prob:knapsack"/>, <Ref id="prob:maxWeightIndSet"/> and <Ref id="prob:tsp"/>, are <Ref id="def:npComplete"/> in their decision versions, so we shouldn't expect to find any. But the work in this chapter isn't wasted on them. The <Ref id="def:lpRelaxation"/> still gives a bound on the best possible value, even when its solution is fractional, and easy problems like <Ref id="prob:mst"/> can serve as relaxations of hard ones. In the next chapter we'll put those bounds to work, using them to rule out huge numbers of solutions without ever looking at them. That method is called _branch and bound_.

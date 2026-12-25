@@ -67,9 +67,10 @@ polyhedral combinatorics (cutting planes to fully define convex hull of comb opt
   - Needs definitions: $s$-$t$ cut and cut capacity (here or in <Ref id="sec:graphTheory"/>).
 
 <Theorem id="thm:maxFlowMinCut" title="Max-Flow Min-Cut Theorem">
-The maximum amount of flow that can be sent from $s$ to $t$ equals the minimum capacity of an $s$-$t$ cut <Cite id="fordFulkerson1956"/>.
+The maximum amount of flow that can be sent from $s$ to $t$ equals the minimum capacity of an $s$-$t$ cut.
 </Theorem>
 
+- Credit Ford and Fulkerson in the lead-in <Cite id="fordFulkerson1956"/>.
 - State without proof, or note it is strong duality plus TU, like <Ref id="thm:konig"/>.
 - Max flow is a special case of <Ref id="prob:minCostFlow"/> (add an arc from $t$ back to $s$ with cost $-1$ and a large capacity), so it is easy.
 - To use it here: replace each edge by two opposite arcs with capacity $x^*_e$, fix $s$, and try every other vertex as $t$. The capacities are fractional, so say that they can be scaled to integers.
