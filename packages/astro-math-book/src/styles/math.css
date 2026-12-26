@@ -995,6 +995,83 @@ body.is-ref-dragging * { cursor: grabbing !important; }
 
 .revisit-body { padding: 0 1em; }
 
+.revisit-inline {
+  position: relative;
+  padding: 0 0.2em;
+  border: 2px dashed var(--revisit-border);
+  border-radius: 3px;
+  background: var(--revisit-bg);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.revisit-marker {
+  margin-left: 0.3em;
+  color: var(--revisit-border);
+  font-family: system-ui, sans-serif;
+  font-size: 0.65em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  vertical-align: super;
+  cursor: help;
+}
+
+.revisit-reason {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(20em, 80vw);
+  padding: 0.5em 0.75em;
+  border: 2px dashed var(--revisit-border);
+  border-radius: 3px;
+  background: var(--bg, #fff);
+  color: var(--text, inherit);
+  font-size: 1.3em;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
+}
+
+.revisit-marker:hover .revisit-reason,
+.revisit-marker:focus .revisit-reason { display: block; }
+
+/* A revisit inside a footnote is out of sight until the footnote is opened, so
+   box the footnote's number too. */
+.ref:has(> .footnote-tooltip :is(.revisit, .revisit-inline)) > .footnote-marker sup,
+.annot-align-btn.footnote-marker.has-revisit {
+  padding: 0 0.15em;
+  border: 2px dashed var(--revisit-border);
+  border-radius: 3px;
+  background: var(--revisit-bg);
+  color: var(--revisit-border);
+  font-weight: 700;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.revisit-flag {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* No hover on paper, so print the reason after the marker */
+@media print {
+  .revisit-reason {
+    display: inline;
+    position: static;
+    padding: 0 0 0 0.5em;
+    border: 0;
+    background: none;
+  }
+}
+
 /* ── Citations & Bibliography ── */
 
 .cite {

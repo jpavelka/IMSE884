@@ -337,7 +337,7 @@ The body supports arbitrary MDX content (multiple paragraphs, inline math, etc.)
 
 ### Revisit
 
-Wrap `<Revisit>` around a block you need to come back to. It renders in a dashed, tinted box headed "Revisit", followed by the optional `reason`, above the content.
+Wrap `<Revisit>` around a block or a phrase you need to come back to. It renders in a dashed, tinted box headed "Revisit", followed by the optional `reason`, above the content.
 
 | Prop | Type | Description |
 |---|---|---|
@@ -352,6 +352,14 @@ The sum is at most $n^2$.
 
 </Revisit>
 ```
+
+Written inside a line of text, it highlights just that span, followed by a small "Revisit" marker. Hovering or tapping the marker shows the `reason`, and print shows it after the marker. This works inside a block `<Revisit>` too. A `<Revisit>` inside a footnote or row annotation also adds "Revisit" next to its number, in a dashed box, so it shows (and find-in-page matches it) while the footnote is closed.
+
+```mdx
+This was first shown by <Revisit reason="Check this source"><Cite id="smith1990"/></Revisit>.
+```
+
+The inline form is detected automatically, except in JSX passed as a prop (such as a figure `caption`), where you have to add the `inline` prop yourself. Those are also left out of the build warnings. `<Ref>` tooltips show the wrapped content without the highlight.
 
 Each `astro build` logs one warning per `<Revisit>` found in the content directory, with its file, line number and reason. The build still succeeds. The dev server does not warn.
 
@@ -482,6 +490,10 @@ See also <Ref id="fig:diagram" /> for a visual illustration.
 ```
 
 The link text is generated automatically from the registry (e.g. "Theorem 2.3", "equation (2.3)", "Figure 2.1").
+
+The dev server reloads the registry when you save a change to IDs, headings, labels or tags, so a new `<Ref>` target resolves without a restart. An edit to only the prose inside an environment does not rebuild the registry, so its tooltip keeps the old text until the next rebuild.
+
+Put a numbered environment's opening and closing tags on their own lines. Written as `<Definition id="x">text</Definition>`, MDX treats it as inline text: it renders but gets no registry entry, and the registry build logs a warning with the file and line.
 
 ### Editor autocomplete for `id`
 

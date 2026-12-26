@@ -1,51 +1,506 @@
 ---
 title: "Branch and Bound"
 chapter: 6
-chapterId: branchAndBound
+chapterId: sec:branchAndBound
 draft: true
 ---
 
-import { Ref } from '@/components';
+import { Definition, Ref, Revisit, Proof, Proposition, Theorem, Figure, Table, PrintExtra, Footnote, FootnoteBody, Cite, Algorithm, AlgoInput, AlgoOutput, AlgoStep, AlgoWhile, AlgoIf, AlgoElseIf, AlgoElse, AlgoReturn } from '@/components';
+import { CliqueFormulationFigure } from '@/components/CliqueFormulationFigure';
+import { AssignmentRelaxationFigure, OneTreeFigure } from '@/components/TourRelaxationFigures';
+import { EnumerationTreeFigure } from '@/components/EnumerationTreeFigure';
+import { Graph } from '@/components/Graph';
 
-Outline (Wolsey chapter 2 for relaxation and bounds, chapter 7 for branch and bound).
+<Ref id="sec:easyOpt"/> was about the good life: problems with enough structure that we can solve them efficiently and prove that we've done so. Unfortunately, many of the problems we've seen so far do not fit that narrative. <Ref id="prob:knapsack"/>, <Ref id="prob:maxWeightIndSet"/> and <Ref id="prob:tsp"/> are difficult, but someone still wants them solved. We're not going to give up just because a problem is <Ref id="def:npHard"/>! But we'll need to be smart about it.
 
-## Proving you've won {/* sec:optimalityProofs */}
+The most naive thing we could do is list every feasible solution and keep the best one. This will certainly give an optimal solution! But for the problems we're dealing with, the number of solutions grows so quickly with the size of the problem that we'd be waiting a very long time for all but the smallest instances.
 
-- Return to the game: you found a good solution, but how would you convince someone it's the best?
-- **Primal bound**: the value of any feasible solution. **Dual bound**: a limit no feasible solution can beat.
-- For maximization, primal $\leq$ optimal $\leq$ dual. Equal bounds prove optimality.
-- Optimality gap, and stopping early with a guarantee.
-- Primal bounds come from feasible solutions. Finding good ones (heuristics) is deferred to the practice chapter.
+So we'd like to be more clever. Suppose we could look at a huge collection of solutions all at once and show that none of them beats one we've already found. Then we could throw out the whole collection without examining a single member of it.
+
+Think back to the <Ref id="prob:maxWeightIndSet" /> instance in <Ref id="fig:indSetEx"/>. Vertices $b$ and $c$ share an edge, so we never need to consider any solution containing both. We can do better than that, too. Say we've already found $\{a,c,f\}$, with a total weight of 15, and we're wondering about solutions that use vertex $e$. Choosing $e$ rules out $b$ and $f$. From what's left, we can collect at most 3 from $a$, 2 from $h$, and 7 from $c$, $d$ and $g$ (take $c$ and $g$). Adding the 2 from $e$ gives at most 14, so _no_ solution containing $e$ can beat the one we have. We just ruled out 20 independent sets without listing any of them!
+
+That is the idea behind _branch and bound_. We _branch_ by splitting the set of feasible solutions into smaller pieces, and we _bound_ by computing a limit on how good the solutions in each piece could possibly be. The bounds come from solving easier problems, such as <Ref id="def:lpRelaxation" textTransform="lowercase"/>s, so the work of the last chapter is about to pay off. We'll start with what it takes to prove a solution is optimal, then see where bounds come from, and finally put the pieces together into an algorithm. Don't expect miracles: in the worst case we'll still end up looking at an exponential number of pieces. In practice, though, good bounds can make an enormous difference.
+
+## Primal and dual bounds {/* sec:optimalityProofs */}
+
+The argument about vertex $e$ compared two numbers. One was the weight of a solution we actually had in hand, 15. The other was a limit on what a whole group of solutions could achieve, 14. These two kinds of numbers show up everywhere in this chapter, so let's give them names.
+
+<Definition id="def:primalBound" title="Primal Bound">
+Consider a maximization problem with optimal value $z^*$. A **primal bound** is a value $\underline{z} \leq z^*$, typically the objective value of a known feasible solution.
+</Definition>
+
+<Definition id="def:dualBound" title="Dual Bound">
+Consider a maximization problem with optimal value $z^*$. A **dual bound** is a value $\overline{z} \geq z^*$, a limit that no feasible solution can beat.
+</Definition>
+
+For maximization problems,
+$$
+\underline{z} \leq z^* \leq \overline{z}.
+$$
+
+If we can get the two ends to meet, then we know $z^*$, and the solution that gave us $\underline{z}$ is optimal. That pair is a proof that anyone can check, without having to trust however we found it.
+
+For minimization problems the inequalities flip: feasible solutions give upper bounds, and dual bounds are lower bounds. Either way, "primal" refers to what we've achieved and "dual" to what we haven't ruled out. This nomenclature agrees with what we know about <Ref id="def:lpPrimal" altLabel='primal'/>/<Ref id="def:lpDual" altLabel='dual'/> pairs in <Ref id="prob:lp" altLabel='linear programming'/>: any primal solution is a lower bound on the primal optimal, so primal solutions give primal bounds. Similarly, dual solutions give dual bounds.
+
+In the <Ref id="prob:maxWeightIndSet" /> instance of <Ref id="fig:indSetEx" />, $\{a,c,f\}$ gives us the primal bound $\underline{z} = 15$. Our argument about $e$ only limited the solutions containing $e$, but for a dual bound we need a limit on _every_ solution. The <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> of the formulation in <Ref id="sec:maxWeightIndSetIp"/> provides one: its optimal value is 17, attained by setting every variable to $1/2$. So we know that $15 \leq z^* \leq 17$. That doesn't prove $\{a,c,f\}$ is optimal, but it does tell us that no independent set can beat it by more than 2.
+
+The distance between the two bounds tells us how much is still in doubt.
+
+<Definition id="def:optimalityGap" title="Optimality Gap" alt="Absolute Optimality Gap">
+Given a primal bound $\underline{z}$ and a dual bound $\overline{z}$ for a maximization problem, the **optimality gap** is the difference $\overline{z} - \underline{z}$.
+</Definition>
+
+In our example the gap is $17 - 15 = 2$. Whether that's large depends on the size of the objective values, so the gap is often reported as a fraction instead.
+
+<Definition id="def:relativeOptimalityGap" title="Relative Optimality Gap">
+Given a primal bound $\underline{z} \neq 0$ and a dual bound $\overline{z}$ for a maximization problem, the **relative optimality gap** is the ratio $(\overline{z} - \underline{z}) / |\underline{z}|$.
+</Definition>
+
+In our example the relative gap is $2/15$, or about 13%. The gap matters in practice because we don't have to close it completely. If being within 1% of the best possible is good enough for your application, you can stop as soon as the gap drops that low, and you'll have a guarantee to go along with your solution.
+
+So we have two jobs. Primal bounds come from finding good feasible solutions, by luck, cleverness, or a heuristic. Dual bounds take a different kind of work, since we have to say something about solutions we've never looked at. That's where we turn next.
 
 ## Relaxations {/* sec:relaxationBounds */}
 
-- Recall the definition of relaxation from chapter 3.
-- What a relaxation tells us:
-  - its optimal value is a dual bound;
-  - if it is infeasible, so is the original problem;
-  - if its optimal solution is feasible for the original problem, with the same objective value, that solution is optimal.
-- **LP relaxation**: a tighter formulation can only improve the bound (forward pointer to cutting planes).
-- **Combinatorial relaxations**: drop constraints to leave an easy problem from chapter 5, e.g. TSP to assignment, or TSP to 1-trees.
-  - Assignment: callback to <Ref id="cor:assignmentInP"/>.
-  - 1-trees: a spanning tree plus two edges, so callback to <Ref id="sec:mstMatroid"/>.
-- **Lagrangian relaxation**: brief mention only, pointing to decomposition.
-- **Duality**: any feasible dual solution gives a bound without solving to optimality. Example: matching and vertex cover.
-  - Callback: <Ref id="prob:maxMatching"/> and <Ref id="prob:minVertexCover"/> have dual LP relaxations (<Ref id="eq:matchingCoverLps"/>), so any vertex cover bounds every matching (<Ref id="thm:weakDuality"/>).
-  - In bipartite graphs the bound is tight (<Ref id="thm:konig"/>). In a triangle it is not.
+To bound every solution at once, we trade our problem for an easier one. We met the right kind of trade back in <Ref id="sec:ipForms"/>: a <Ref id="def:relaxation" textTransform="lowercase"/> allows every solution the original problem allows (and possibly more), and values each of the original solutions at least as generously<Footnote>Note that, according to the definition, the original problem counts as a relaxation of itself, albeit not necessary a useful one.</Footnote>. Optimizing over a relaxation is therefore optimistic, and optimism is exactly what we want from a dual bound.
+
+<Proposition id="prop:relaxationBounds" title="Relaxations and Bounds">
+Let $P$ be a maximization problem with feasible region $X$ and objective function $f$, and let $R$ be a relaxation of $P$ with feasible region $X_R$ and objective function $f_R$.
+
+1. The optimal value of $R$ is a dual bound for $P$.
+2. If $R$ is infeasible, then so is $P$.
+3. If $x^*$ is optimal for $R$, $x^* \in X$, and $f(x^*) = f_R(x^*)$, then $x^*$ is optimal for $P$.
+</Proposition>
+
+<Proof>
+Let $z_R$ be the optimal value of $R$. Every $x \in X$ is also in $X_R$, so $f(x) \leq f_R(x) \leq z_R$. Since this holds for every feasible solution of $P$, $z_R$ is a dual bound.
+
+For the second claim, $X \subseteq X_R$, so if $X_R$ is empty then $X$ is too.
+
+For the third, $f(x^*) = f_R(x^*) = z_R$. So $x^*$ is a feasible solution of $P$ whose value equals a dual bound, making it optimal.
+</Proof>
+
+All three will let us stop looking. A dual bound that's no better than a solution we already have, an infeasible relaxation, and a relaxed solution that happens to be feasible each settle the question for whatever collection of solutions we were studying.
+
+What makes a relaxation good? It should be much easier to solve than the original, and its bound should be as close to $z^*$ as we can manage. These two goals usually pull against each other, so there's more than one kind of relaxation worth knowing.
+
+### LP relaxations {/* sec:lpRelaxationBounds */}
+
+The <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> is the workhorse. It's available for any <Ref id="prob:ip"/>, and we can solve it in polynomial time (<Ref id="thm:lpPolyTime"/>). The strength of its bound depends on the formulation. Suppose two formulations have the same integer solutions, and the feasible region of one LP relaxation is contained in that of the other. Then the bound obtained by the smaller one will give a bound no worse than the larger one, since we're maximizing the same objective over fewer points.
+
+For a small example, take <Ref id="prob:maxWeightIndSet"/> on a <Ref id="def:triangle" textTransform='lowercase'/>, with every weight equal to 1. The formulation <Ref id="eq:indSetIp"/> has one constraint per edge:
+
+$$
+x_1 + x_2 \leq 1, \qquad x_1 + x_3 \leq 1, \qquad x_2 + x_3 \leq 1.
+$$
+
+But any two vertices of a triangle are adjacent, so we can pick at most one of the three. That says we could use a single constraint instead:
+
+$$
+x_1 + x_2 + x_3 \leq 1.
+$$
+
+With binary variables these two formulations allow exactly the same four solutions: no vertex, or any one of them. Their LP relaxations (both with $x \geq 0$) are a different story, as <Ref id="fig:cliqueFormulation"/> shows. The single constraint cuts out a tetrahedron whose corners are exactly the four integer solutions. The three edge constraints allow all of that plus a little cap on top, reaching out to the point $(\tfrac12, \tfrac12, \tfrac12)$. That point gives the edge formulation a dual bound of $3/2$, while the single constraint gives a bound of 1, which happens to be $z^*$.
+
+<Figure id="fig:cliqueFormulation" caption={<>The LP relaxations of two formulations for independent sets in a triangle. The single constraint gives the blue tetrahedron. The edge constraints give the tetrahedron together with the orange cap. Both contain the same integer points.</>}>
+  <PrintExtra interactiveNote />
+  <CliqueFormulationFigure client:load />
+</Figure>
+
+We'll have more to say about formulation strength in <Ref id="sec:cuttingPlanes"/>
+
+### Combinatorial relaxations {/* sec:combRelaxations */}
+
+We can also relax a problem by dropping some requirement that makes it hard, and keeping a structure that we know how to optimize over (like some of the "easy" problems in <Ref id="sec:easyOpt"/>). Let's look to <Ref id="prob:tsp"/> as an example. It's a good fit because it is an <Ref id="def:npHard" /> problem, so we should expect to need to alter the problem some way to compute bounds quickly. Note that it's a minimization problem, so now the relaxation gives a _lower_ bound on the cost of the best tour.
+
+A tour enters each city once and leaves it once. If that's all we ask for, we're free to pick a successor for every city so that no two cities share one, which is an instance of <Ref id="prob:assignment"/>. Make one copy of the cities on each side of a bipartite graph, let the cost of assigning $i$ to $j$ be $c_{ij}$, and forbid assigning a city to itself (say, with a very large cost). Every tour is a feasible assignment with the same cost, so this is a relaxation, and <Ref id="cor:assignmentInP"/> says we can solve it efficiently<Footnote/>. The catch is that the assignment may break into several small _subtours_ instead of one big tour. For example, take the six cities with the costs in <Ref id="tab:tspCosts"/>. <Ref id="fig:tspAssignment"/> shows what the associated <Ref id="prob:assignment" /> instance looks like. Solving that instance gives a cheapest assignment made up of two subtours.
+
+<FootnoteBody>
+This relaxation is useful in practice, too. Little and coauthors <Cite id="little1963"/> built a successful <Ref id="def:branchAndBound" altLabel="branch-and-bound"/> algorithm for <Ref id="prob:tsp"/> around it.
+</FootnoteBody>
+
+<Table id="tab:tspCosts" caption="Costs for a six-city TSP instance.">
+| | $a$ | $b$ | $c$ | $d$ | $e$ | $f$ |
+|---|---|---|---|---|---|---|
+| **$a$** | – | 7 | 16 | 24 | 21 | 9 |
+| **$b$** | 7 | – | 10 | 17 | 16 | 7 |
+| **$c$** | 16 | 10 | – | 8 | 8 | 15 |
+| **$d$** | 24 | 17 | 8 | – | 11 | 20 |
+| **$e$** | 21 | 16 | 8 | 11 | – | 22 |
+| **$f$** | 9 | 7 | 15 | 20 | 22 | – |
+</Table>
+
+<Figure id="fig:tspAssignment" caption={<>The assignment relaxation of the instance in <Ref id="tab:tspCosts"/>. Each city gets a different successor, but the result is two subtours.</>}>
+  <AssignmentRelaxationFigure />
+</Figure>
+
+A second relaxation keeps the tour connected instead. Pick a vertex $r$ to treat specially.
+
+<Definition id="def:oneTree" title="1-Tree">
+Given a graph $G=(V,E)$ and a vertex $r \in V$, a **1-tree**<Footnote/> is a set of edges made up of a spanning tree on the vertices $V \setminus \{r\}$ together with two edges incident to $r$.
+</Definition>
+
+<FootnoteBody>
+The name comes from the convention of numbering the cities and taking $r = 1$.
+</FootnoteBody>
+
+Removing $r$ from a tour leaves a path through all the other vertices, and a path is a spanning tree. So every tour is a 1-tree, and the cheapest 1-tree costs no more than the cheapest tour. Finding it is easy: compute a <Ref id="def:spanningTree" altLabel="minimum spanning tree"/> on $V \setminus \{r\}$ (<Ref id="sec:mstMatroid"/>), then add the two cheapest edges at $r$. The catch this time is that some vertices may have degree other than 2, as in <Ref id="fig:tspOneTree"/>, where we chose city $f$ to play the role of $r$.
+
+<Figure id="fig:tspOneTree" caption={<>The cheapest 1-tree and the cheapest tour for the cities of <Ref id="fig:tspAssignment"/>. In the 1-tree, the spanning tree is blue and the two edges at $f$ are orange. The red vertices do not have degree 2.</>}>
+  <OneTreeFigure />
+</Figure>
+
+Note that, in this example, neither of the bounds is particularly good (<Ref id="def:relativeOptimalityGap" altLabel='relative gaps'/> just under 25% as compared to the optimal tour cost). But they are valid bounds, and give us more information than we started with!
+
+The two relaxations each keep part of what a tour is. The assignment relaxation keeps the degrees and forgets connectivity, while the 1-tree keeps connectivity and forgets (most of) the degrees. In both cases, if the relaxed solution happens to be a tour, <Ref id="prop:relaxationBounds"/> (with the inequalities flipped) tells us it's optimal.
+
+### Bounds from duality {/* sec:dualityBounds */}
+
+Using a relaxation as described above means solving it to optimality, since a merely feasible solution to the relaxation bounds nothing. Duality gets around this. By <Ref id="thm:weakDuality"/>, _every_ feasible solution of the <Ref id="def:lpDual" altLabel="dual"/> of an LP relaxation bounds the LP, and so bounds the integer program too. We can stop early, or build a dual solution by hand, and still have a valid bound.
+
+Matchings and vertex covers show how nice this can be. The LP relaxations of <Ref id="prob:maxMatching"/> and <Ref id="prob:minVertexCover"/> (see <Ref id="eq:matchingCoverLps"/>) are duals of each other. A vertex cover is a feasible dual solution, so the size of _any_ vertex cover is a dual bound on the size of every matching. No <Ref id="prob:lp"/> solver required: if you find a matching with 5 edges and a cover with 5 vertices, you're done.
 
 ## Divide and conquer {/* sec:divideAndConquer */}
 
-- Split the feasible region into pieces. The best of the pieces' optima is the overall optimum.
-- Enumeration trees, and why complete enumeration fails (combinatorial explosion again).
-- Implicit enumeration: use bounds to discard whole subtrees.
-- Pruning rules: by infeasibility, by bound, by optimality.
+A single relaxation of the whole problem will rarely settle things. In the <Ref id="prob:maxWeightIndSet" /> instance of <Ref id="fig:indSetEx" /> it left us with a gap of 2, and there was nothing more to squeeze out of it. What did make progress was asking a narrower question: what's the best we can do _if we use vertex $e$_? Restricting attention to part of the feasible region gave us a tighter bound, tight enough to rule that part out entirely.
+
+To do this systematically, we split the feasible region into pieces and solve the problem over each one. As long as we're careful to include every feasible solution in one of the pieces, nothing is lost by doing so.
+
+<Proposition id="prop:divideAndConquer" title="Divide and Conquer">
+Let $z^* = \max \{ f(x) : x \in X \}$, and suppose $X = X_1 \cup X_2 \cup \cdots \cup X_K$. Let $z_k = \max \{ f(x) : x \in X_k \}$, with $z_k = -\infty$ if $X_k$ is empty. Then
+
+$$
+z^* = \max_{k = 1, \ldots, K} z_k.
+$$
+</Proposition>
+
+<Proof>
+Each $X_k$ is a subset of $X$, so no piece can do better than the whole, meaning $z_k \leq z^*$ for every $k$. On the other hand, an optimal solution $x^*$ belongs to at least one piece, say $X_j$, so $z^* = f(x^*) \leq z_j$. If $X$ is empty, then so is every piece, and both sides are $-\infty$.
+</Proof>
+
+Bounds work similarly. If $\overline{z}_k$ is a dual bound for piece $k$, then $\max_k \overline{z}_k$ is a dual bound for the whole problem. A primal bound for any one piece is already a primal bound for the whole problem, since a feasible solution to any one subproblem is feasible for the original problem as well.
+
+The proposition doesn't ask the pieces to be disjoint, though we'd prefer that they are so that we don't examine the same solution twice. For binary variables there's an easy way to get two disjoint pieces: pick a variable $x_j$, and put the solutions with $x_j = 0$ in one and those with $x_j = 1$ in the other. In <Ref id="prob:maxWeightIndSet" />, that's the choice between leaving a vertex out and putting it in.
+
+### Enumeration trees {/* sec:enumerationTrees */}
+
+If a piece is still too hard to deal with, we can split it again on another variable, and then split those pieces, and so on. The result is naturally drawn as a particular kind of <Ref id="def:tree" textTransform="lowercase"/>.
+
+<Definition id="def:rootedTree" title="Rooted Tree">
+A <Ref id="def:tree" useTitle textTransform="lowercase"/> in which one <Ref id="def:vertex" useTitle textTransform="lowercase"/> is designated as the <Ref id="def:root" useTitle textTransform="lowercase"/>.
+</Definition>
+
+<Definition id="def:root" title="Root">
+The designated vertex of a <Ref id="def:rootedTree" useTitle textTransform="lowercase"/>, from which all other vertices descend.
+</Definition>
+
+Choosing a root gives the tree a direction. There is exactly one <Ref id="def:path" useTitle textTransform="lowercase"/> from the root to any other vertex, so we can talk about what lies "below" a vertex. Rooted trees are usually drawn with the root at the top, and their vertices are often called _nodes_. <Ref id="fig:rootedTree"/> shows an example.
+
+<Figure id="fig:rootedTree" caption="A rooted tree with root $r$. The children of $a$ are $d$ and $e$, the leaves are $b$, $d$, $f$, $g$ and $h$, and the subtree at $a$ is highlighted.">
+  <Graph
+    width={400} height={280}
+    nodes={[
+      { id: "r", x: 210, y: 40, note: "root" },
+      { id: "a", x: 110, y: 110 },
+      { id: "b", x: 230, y: 110 },
+      { id: "c", x: 340, y: 110 },
+      { id: "d", x: 60,  y: 180 },
+      { id: "e", x: 160, y: 180 },
+      { id: "f", x: 340, y: 180 },
+      { id: "g", x: 115, y: 250 },
+      { id: "h", x: 205, y: 250 },
+    ]}
+    edges={[
+      { from: "r", to: "a" },
+      { from: "r", to: "b" },
+      { from: "r", to: "c" },
+      { from: "a", to: "d" },
+      { from: "a", to: "e" },
+      { from: "c", to: "f" },
+      { from: "e", to: "g" },
+      { from: "e", to: "h" },
+    ]}
+    nodeStyles={{
+      a: { stroke: "#2563eb", strokeWidth: 3 },
+      d: { stroke: "#2563eb", strokeWidth: 3 },
+      e: { stroke: "#2563eb", strokeWidth: 3 },
+      g: { stroke: "#2563eb", strokeWidth: 3 },
+      h: { stroke: "#2563eb", strokeWidth: 3 },
+    }}
+    edgeStyles={{
+      "a,d": { stroke: "#2563eb", strokeWidth: 3 },
+      "a,e": { stroke: "#2563eb", strokeWidth: 3 },
+      "e,g": { stroke: "#2563eb", strokeWidth: 3 },
+      "e,h": { stroke: "#2563eb", strokeWidth: 3 },
+    }}
+  />
+</Figure>
+
+<Definition id="def:child" title="Child">
+In a <Ref id="def:rootedTree" useTitle textTransform="lowercase"/>, a vertex $v$ is a **child** of a vertex $u$ if the two are joined by an edge and $u$ is on the path from the <Ref id="def:root" useTitle textTransform="lowercase"/> to $v$.
+</Definition>
+
+<Definition id="def:leaf" title="Leaf">
+A vertex of a <Ref id="def:rootedTree" useTitle textTransform="lowercase"/> that has no <Ref id="def:child" altLabel="children"/>.
+</Definition>
+
+<Definition id="def:subtree" title="Subtree">
+In a <Ref id="def:rootedTree" useTitle textTransform="lowercase"/>, the **subtree** at a vertex $v$ consists of $v$, every vertex whose path from the <Ref id="def:root" useTitle textTransform="lowercase"/> passes through $v$, and the edges between them. It is itself a rooted tree with root $v$.
+</Definition>
+
+The tree we get from splitting into subproblems has a name.
+
+<Definition id="def:enumerationTree" title="Enumeration Tree">
+A <Ref id="def:rootedTree" useTitle textTransform="lowercase"/> whose nodes are subproblems, obtained by repeatedly splitting a feasible region $X$. The <Ref id="def:root" useTitle textTransform="lowercase"/> stands for all of $X$, and the <Ref id="def:child" altLabel="children"/> of a node are pieces whose union is the node's feasible region.
+</Definition>
+
+<Ref id="fig:enumerationTree"/> shows the enumeration tree we get by splitting on binary variables. Splitting a node gives it two children, one for each value of the variable, and a node that hasn't been split is a <Ref id="def:leaf" textTransform="lowercase"/>. The subproblem at a node is the original problem with the variables on the path from the root fixed to their values.
+
+<Figure id="fig:enumerationTree" caption={<>The enumeration tree for three binary variables. Hover over or tap a node to see which variables are fixed there and what its subproblem covers. Each leaf fixes all of them, so it corresponds to a single candidate solution. If we can show that the node with $x_1 = 1$ isn't worth exploring, we never have to create the six nodes below it.</>}>
+  <PrintExtra interactiveNote/>
+  <EnumerationTreeFigure client:visible />
+</Figure>
+
+If we split until every variable is fixed, each leaf is a single assignment of values. Checking all of them is the naive approach from the start of the chapter drawn as a tree.
+
+<Definition id="def:completeEnumeration" title="Complete Enumeration">
+Solving a problem by **complete enumeration** means checking every candidate solution for feasibility, evaluating each feasible one, and keeping the best.
+</Definition>
+
+The trouble is that $n$ binary variables give $2^n$ leaves. The eight vertices of <Ref id="fig:indSetEx" /> give 256, which is no problem for a computer. A hundred vertices give about $10^{30}$, and checking a billion of them every second would take about 40 trillion years. This is <Ref id="sec:ipFormulationSizes"/>'s "combinatorial explosion" all over again.
+
+### Pruning {/* sec:pruning */}
+
+The way out is to not build most of the tree. If we can determine everything we need to know about a node without splitting it, then there is no reason to create the rest of its <Ref id="def:subtree" useTitle textTransform="lowercase"/>.
+
+<Definition id="def:pruning" title="Pruning">
+To **prune** a node of an <Ref id="def:enumerationTree" useTitle textTransform="lowercase"/> is to discard it without splitting it, because we already know everything we need to about its subproblem. None of the nodes that would lie below it are created.
+</Definition>
+
+<Definition id="def:implicitEnumeration" title="Implicit Enumeration">
+Solving a problem by **implicit enumeration** means accounting for every candidate solution without examining each one individually, by <Ref id="def:pruning" useTitle textTransform="lowercase"/> nodes of the <Ref id="def:enumerationTree" useTitle textTransform="lowercase"/>.
+</Definition>
+
+To decide whether a node can be pruned, we compare it against the best we've done so far.
+
+<Definition id="def:incumbent" title="Incumbent">
+The **incumbent** is the best feasible solution found so far. Its objective value $\underline{z}$ is a primal bound, taken to be $-\infty$ while no feasible solution is known.
+</Definition>
+
+At each node we solve a relaxation of that node's subproblem. <Ref id="prop:relaxationBounds"/> named three outcomes that let us stop looking, and each one gives a way to prune.
+
+<Proposition id="prop:pruning" title="Pruning Rules">
+Consider a node with feasible region $X_k$ in a maximization problem, a relaxation of its subproblem, and an incumbent with value $\underline{z}$. The node can be pruned in any of the following cases.
+
+1. **By infeasibility:** the relaxation is infeasible.
+2. **By bound:** the relaxation has optimal value $\overline{z}_k \leq \underline{z}$.
+3. **By optimality:** an optimal solution of the relaxation is in $X_k$ and has the same value in both problems. It replaces the incumbent if it is better.
+</Proposition>
+
+<Proof>
+In the first case $X_k$ is empty, so there is nothing to find. In the second, every solution in $X_k$ has value at most $\overline{z}_k \leq \underline{z}$, so none of them improves on the incumbent. In the third, the solution is optimal for the node's subproblem. Once we've compared it with the incumbent, nothing else in $X_k$ can do better.
+</Proof>
+
+Pruning by bound may throw away solutions that tie the incumbent. That's fine, since we only need one optimal solution.
+
+A node that survives all three tests has to be split further. Our argument about vertex $e$ was an instance of pruning by bound: the node with $x_e = 1$ had a dual bound of 14, and the incumbent $\{a,c,f\}$ had value 15. The node with $x_e = 0$ is still open.
+
+Notice how much each rule depends on the quality of our bounds. A good incumbent and a tight relaxation let us prune near the root, where each pruned node takes a large part of the tree with it. With weak bounds, we may end up close to complete enumeration after all.
+
+What we have so far is the bones of an algorithm for solving difficult problems prone to combinatorial explosion. We don't yet have a full recipe though. Which relaxations should we solve? How do we split surviving nodes? Which node should we look at next?
+
+As we saw in <Ref id="sec:ipForms" />, <Ref id="prob:ip" /> is a framework that nicely accomodates all the problems we've studied in this class, and admits a convenient relaxation. In the following section, we explore using the <Ref id="def:lpRelaxation" /> as the relaxation at each node, and see where that might lead us.
 
 ## LP-based branch and bound {/* sec:lpBranchAndBound */}
 
-- Solve the LP relaxation, pick a fractional variable $x_j = \bar{x}_j$, and branch on $x_j \leq \lfloor \bar{x}_j \rfloor$ or $x_j \geq \lceil \bar{x}_j \rceil$.
-- Incumbent, node list, global dual bound.
-- The algorithm, stated in full, with a correctness and termination argument (bounded feasible region).
-- Reoptimizing child nodes with the dual simplex method.
+<Revisit reason="Drafted section, needs review">
+
+We left <Ref id="sec:divideAndConquer"/> with the bones of an algorithm and a list of open questions. Now we'll answer enough of them to end up with a functional algorithm. We'll work with an <Ref id="prob:ip"/>, and at every node of the <Ref id="def:enumerationTree" textTransform="lowercase"/> the relaxation we solve will be the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> of that node's subproblem. The overall strategy, which goes back to <Cite id="landDoig1960"/>, shares a name with our current chapter.
+
+<Definition id="def:branchAndBound" title="Branch and Bound">
+**Branch and bound** is a method of <Ref id="def:implicitEnumeration" textTransform="lowercase"/> that repeatedly splits a feasible region into pieces, and uses a <Ref id="def:dualBound" textTransform="lowercase"/> on each piece to decide whether it needs to be explored any further.
+</Definition>
+
+### Branching on a fractional variable {/* sec:fractionalBranching */}
+
+Let's return to the <Ref id="prob:lp"/> instance <Ref id="eq:lpExample2d"/>, but now insist that the variables be integers, which turns it into an <Ref id="prob:ip"/>. Its <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> is the <Ref id="prob:lp"/> we started with, whose optimal solution is $\bar{x} = (5/2, 5/2)$ with value 55. So 55 is a dual bound for the <Ref id="prob:ip"/>, but $\bar{x}$ isn't a solution to it. Neither variable is an integer.
+
+<Definition id="def:fractionalVariable" title="Fractional Variable">
+Given a solution $\bar{x}$ to the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> of an <Ref id="prob:ip"/> instance, a variable $x_j$ is **fractional** if its value $\bar{x}_j$ is not an integer.
+</Definition>
+
+We'd like to split the feasible region in a way that gets rid of $\bar{x}$ without losing any integer solutions. Take $x_1$, which has the value $5/2$. There are no integers strictly between 2 and 3, so every integer solution has either $x_1 \leq 2$ or $x_1 \geq 3$. Adding one of these constraints to each piece does exactly what we want.
+
+<Definition id="def:branching" title="Branching">
+To **branch** on a node of an <Ref id="def:enumerationTree" textTransform="lowercase"/> is to split its subproblem into smaller subproblems, one for each new <Ref id="def:child" textTransform="lowercase"/> of the node, so that every feasible solution of the node belongs to at least one of them.
+</Definition>
+
+<Definition id="def:branchingVariable" title="Branching Variable">
+A **branching variable** is a <Ref id="def:fractionalVariable" textTransform="lowercase"/> $x_j$ chosen to <Ref id="def:branching" altLabel="branch"/> on, giving one child the constraint $x_j \leq \floor{\bar{x}_j}$ and the other the constraint $x_j \geq \ceil{\bar{x}_j}$.
+</Definition>
+
+For a <Ref id="prob:bip"/>, this is the split we saw before: one child fixes $x_j = 0$ and the other fixes $x_j = 1$. Splitting on a fractional value this way is the usual scheme, and it dates back to <Cite id="dakin1965"/>.
+
+In our example, the child with $x_1 \leq 2$ has an <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> with optimal solution $(2, 11/4)$ and value 53. The child with $x_1 \geq 3$ has optimal solution $(3, 2)$ with value 54. That second solution is all integers! By <Ref id="prop:pruning"/> we can <Ref id="def:pruning" altLabel="prune"/> its node by optimality, and $(3, 2)$ becomes our <Ref id="def:incumbent" textTransform="lowercase"/> with $\underline{z} = 54$. Then the first child can be pruned by bound, since nothing in it is worth more than 53. There's nothing left to explore, so $(3, 2)$ is optimal. <Ref id="fig:bnbSmallTree"/> shows the whole tree.
+
+<Figure id="fig:bnbSmallTree" caption={<>The <Ref id="def:enumerationTree" textTransform="lowercase"/> for the integer version of <Ref id="eq:lpExample2d"/>. Next to each node are the optimal solution and value of its <Ref id="def:lpRelaxation" altLabel="LP relaxation"/>. Each edge shows the constraint added to the child.</>}>
+  <Graph
+    width={420} height={240}
+    nodes={[
+      { id: "0", x: 210, y: 60, note: "(5/2, 5/2): 55" },
+      { id: "1", x: 100, y: 180, note: "(2, 11/4): 53", notePosition: "below" },
+      { id: "2", x: 320, y: 180, note: "(3, 2): 54", notePosition: "below" },
+    ]}
+    edges={[
+      { from: "0", to: "1", label: "x₁ ≤ 2" },
+      { from: "0", to: "2", label: "x₁ ≥ 3" },
+    ]}
+    nodeStyles={{
+      "2": { stroke: "#2563eb", strokeWidth: 3 },
+    }}
+  />
+</Figure>
+
+{/* TODO figure: the polytope of fig:polytopeExample2d with its integer points, the strip 2 < x1 < 3 removed, and the LP optimum of each of the two pieces marked. */}
+
+### Keeping track {/* sec:bnbBookkeeping */}
+
+We got lucky with a tiny tree. In a bigger one, we'll have nodes all over the place waiting for our attention, so we need to keep track of them.
+
+<Definition id="def:openNode" title="Open Node">
+An **open node** is a node of an <Ref id="def:enumerationTree" textTransform="lowercase"/> that has been created but not yet dealt with: we haven't pruned it or <Ref id="def:branching" altLabel="branched"/> on it.
+</Definition>
+
+<Definition id="def:nodeList" title="Node List">
+The **node list** is the collection of all <Ref id="def:openNode" altLabel="open nodes"/>.
+</Definition>
+
+The other thing to keep track of is the <Ref id="def:incumbent" textTransform="lowercase"/>, which gives us our <Ref id="def:primalBound" textTransform="lowercase"/>. What about a <Ref id="def:dualBound" textTransform="lowercase"/> for the problem as a whole? We don't need to have solved an open node to say something about it. Its feasible region is contained in its parent's, so the optimal value of the parent's relaxation is a dual bound for the child too. Every open node therefore comes with a bound $\overline{z}_k$ the moment it's created.
+
+<Definition id="def:globalDualBound" title="Global Dual Bound">
+In a <Ref id="def:branchAndBound" textTransform="lowercase"/> search for a maximization problem, with <Ref id="def:incumbent" textTransform="lowercase"/> value $\underline{z}$, <Ref id="def:nodeList" textTransform="lowercase"/> $L$, and a <Ref id="def:dualBound" textTransform="lowercase"/> $\overline{z}_k$ for each node $k \in L$, the **global dual bound** is
+
+$$
+\overline{z} = \max \left\{ \underline{z},\ \max_{k \in L} \overline{z}_k \right\}.
+$$
+</Definition>
+
+This really is a dual bound for the whole problem. A feasible solution is either in some open node, where it's worth at most $\overline{z}_k$, or it's in a part of the tree we've pruned, where nothing beats the incumbent. So we have an <Ref id="def:optimalityGap" textTransform="lowercase"/> $\overline{z} - \underline{z}$ at all times, and we can watch it shrink as the search goes on. In our example, the gap before solving either child was $55 - (-\infty)$, which isn't much to brag about. Once both were dealt with, the node list was empty and $\overline{z} = \underline{z} = 54$.
+
+### The algorithm {/* sec:bnbAlgorithm */}
+
+Now we can put it all together in <Ref id="algo:branchAndBound"/>.
+
+<Algorithm id="algo:branchAndBound" caption="Branch and Bound" label="Branch and Bound">
+  <AlgoInput>An <Ref id="prob:ip"/> instance $\max\{cx : Ax \leq b,\ x \in \Z^n_{\geq 0}\}$ whose <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> has a bounded feasible region</AlgoInput>
+  <AlgoOutput>An optimal solution, or a report that the instance is infeasible</AlgoOutput>
+  <AlgoStep>Set $\underline{z} \leftarrow -\infty$, with no incumbent $x^*$</AlgoStep>
+  <AlgoStep>Set $L$ to contain only the root node, with $\overline{z}_{\text{root}} \leftarrow \infty$</AlgoStep>
+  <AlgoWhile cond="$L$ is not empty">
+    <AlgoStep>Remove a node $k$ from $L$</AlgoStep>
+    <AlgoStep>Solve the LP relaxation of node $k$</AlgoStep>
+    <AlgoIf cond="it is infeasible">
+      <AlgoStep>Prune node $k$ by infeasibility</AlgoStep>
+    </AlgoIf>
+    <AlgoElse>
+      <AlgoStep>Let $x^k$ be an optimal solution and $z_k$ its value</AlgoStep>
+      <AlgoIf cond="$z_k \leq \underline{z}$">
+        <AlgoStep>Prune node $k$ by bound</AlgoStep>
+      </AlgoIf>
+      <AlgoElseIf cond="$x^k$ is integer">
+        <AlgoStep>Set $x^* \leftarrow x^k$ and $\underline{z} \leftarrow z_k$, pruning node $k$ by optimality</AlgoStep>
+      </AlgoElseIf>
+      <AlgoElse>
+        <AlgoStep>Choose a fractional variable $x_j$</AlgoStep>
+        <AlgoStep>Add to $L$ a child of $k$ with $x_j \leq \floor{x^k_j}$, with bound $z_k$</AlgoStep>
+        <AlgoStep>Add to $L$ a child of $k$ with $x_j \geq \ceil{x^k_j}$, with bound $z_k$</AlgoStep>
+      </AlgoElse>
+    </AlgoElse>
+  </AlgoWhile>
+  <AlgoIf cond="$\underline{z} = -\infty$">
+    <AlgoReturn>Infeasible</AlgoReturn>
+  </AlgoIf>
+  <AlgoElse>
+    <AlgoReturn>$x^*$</AlgoReturn>
+  </AlgoElse>
+</Algorithm>
+
+Two choices are left open: which node to remove from $L$, and which variable to branch on. Any choice gives a correct algorithm, but not an equally fast one. In the example above, if we had solved the $x_1 \leq 2$ child first, we wouldn't have had an incumbent to prune it with, and we'd have ended up with five nodes instead of three. We'll come back to this in <Ref id="sec:bnbChoices"/>.
+
+One more detail: an open node whose bound $\overline{z}_k$ is no better than $\underline{z}$ can be thrown out without solving anything.
+
+Does this always stop, and is the answer right when it does?
+
+<Theorem id="thm:branchAndBound" title="Correctness of Branch and Bound">
+If the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> of an <Ref id="prob:ip"/> instance has a bounded feasible region, then <Ref id="algo:branchAndBound"/> terminates after finitely many iterations. It returns an optimal solution if the instance is feasible, and reports that it is infeasible otherwise.
+</Theorem>
+
+<Proof>
+**Termination.** Since the root's feasible region is bounded, there are integers $u_j$ with $0 \leq x_j \leq u_j$ everywhere in it. So at every node, each variable is confined to a range $l_j \leq x_j \leq u_j$ with integer endpoints, which the branching constraints tighten. Suppose we branch on $x_j$, so that $x^k_j$ is fractional and lies in this range. Since $l_j$ and $u_j$ are integers,
+
+$$
+l_j \leq \floor{x^k_j} < \ceil{x^k_j} \leq u_j.
+$$
+
+So in both children the range of $x_j$ is at least 1 narrower than in the parent. That can only happen $u_j$ times for each variable along a path from the root, so no node is more than $\sum_j u_j$ branchings deep. Each node has at most two children, so the tree is finite. Every iteration removes a different node, so there are finitely many iterations.
+
+Each relaxation along the way has a bounded feasible region, so it is either infeasible or has an optimal solution.
+
+**Correctness.** We claim that at the start of every iteration, each feasible solution of the <Ref id="prob:ip"/> either belongs to a node in $L$ or has value at most $\underline{z}$. This is true at the start, when the root is in $L$. A node that is pruned contains no solution better than the (possibly new) incumbent by <Ref id="prop:pruning"/>, and $\underline{z}$ never decreases. When we branch, no integer value of $x_j$ is lost, so every integer solution of the node is in one of its children.
+
+When the algorithm stops, $L$ is empty, so every feasible solution has value at most $\underline{z}$. If there is an incumbent, it is feasible with value $\underline{z}$, so it is optimal. If there is none, $\underline{z} = -\infty$, so there are no feasible solutions at all.
+</Proof>
+
+The boundedness assumption matters. Without it, the search can go on forever, chasing fractional solutions off into the distance<Footnote/>. And while "finitely many" is reassuring, it can still be astronomically many.
+
+<FootnoteBody>
+For example, maximize $0$ subject to $2x_1 - 2x_2 = 1$ with $x_1, x_2 \geq 0$ integers. There are no solutions, since the left side is even. But the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> has the vertex $(1/2, 0)$, and after branching to $x_1 \geq 1$ it has the vertex $(1, 1/2)$, then $(3/2, 1)$, and so on.
+</FootnoteBody>
+
+### Reoptimizing the children {/* sec:bnbReoptimize */}
+
+Every iteration solves an <Ref id="prob:lp"/>, so we'd better do it quickly. We could solve each one from scratch, but that would be wasteful. A child differs from its parent by just one constraint, and we've already solved the parent.
+
+Suppose we solved the parent with <Ref id="sec:simplex" altLabel="Simplex"/>. In our example, adding slack variables $s_1$ and $s_2$ to the two constraints, the final tableau of the root says that
+
+$$
+\begin{align*}
+x_1 &= \tfrac52 - 2s_1 + \tfrac12 s_2 \\
+x_2 &= \tfrac52 + s_1 - \tfrac12 s_2 \\
+z &= 55 - 8s_1 - s_2.
+\end{align*}
+$$
+
+Now add the child's constraint $x_1 \leq 2$ as $x_1 + s_3 = 2$. Substituting for $x_1$ gives
+
+$$
+s_3 = -\tfrac12 + 2s_1 - \tfrac12 s_2.
+$$
+
+Setting the nonbasic variables $s_1$ and $s_2$ to zero makes $s_3$ negative, so our old basis is no longer primal feasible. No surprise there, since the whole point of the new constraint was to cut off the old solution. But the objective row hasn't changed: increasing $s_1$ or $s_2$ still can't help. In other words, we still have a feasible solution to the <Ref id="def:lpDual" altLabel="dual"/>. There's a version of Simplex made for exactly this situation.
+
+<Definition id="def:dualSimplex" title="Dual Simplex Method">
+The **dual simplex method** is a variant of the Simplex method that starts from a basis giving a feasible <Ref id="def:lpDual" altLabel="dual"/> solution, and pivots while keeping dual feasibility until the basis is also feasible for the <Ref id="def:lpPrimal" altLabel="primal"/>, at which point it is optimal.
+</Definition>
+
+Here the negative variable $s_3$ leaves the basis. The only variable that can raise it is $s_1$, so $s_1$ enters (with more than one candidate, a ratio test would pick the one that keeps the objective row dual feasible). One pivot later,
+
+$$
+\begin{align*}
+x_1 &= 2 - s_3 \\
+x_2 &= \tfrac{11}{4} - \tfrac14 s_2 + \tfrac12 s_3 \\
+s_1 &= \tfrac14 + \tfrac14 s_2 + \tfrac12 s_3 \\
+z &= 53 - 3s_2 - 4s_3.
+\end{align*}
+$$
+
+Every basic variable is nonnegative, so we're done: the child's optimal solution is $(2, 11/4)$ with value 53, just as we said. One pivot! It won't always be that quick, but it's typically far less work than starting over.
+
+There are two bonuses. First, by <Ref id="thm:weakDuality"/>, every basis along the way gives a valid dual bound, so we can quit on a node as soon as that bound drops to $\underline{z}$ or below. Second, if the dual turns out to be unbounded, then the child is infeasible (<Ref id="cor:unboundedInfeasible"/>) and we can prune it.
+
+That's a complete algorithm. Let's take it for a spin on a problem where the tree has a bit more to say.
+
+</Revisit>
 
 ## Worked example: independent set {/* sec:bnbIndependentSet */}
 

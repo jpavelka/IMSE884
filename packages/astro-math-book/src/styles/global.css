@@ -1357,12 +1357,11 @@ html.ref-sheet-open {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 6px;
   border: none;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--bg) 55%, transparent);
-  backdrop-filter: blur(0.5px);
+  background: transparent; /* keep the figure visible: its controls can change it */
   cursor: pointer;
   font-family: system-ui, sans-serif;
 }

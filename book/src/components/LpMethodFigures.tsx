@@ -13,6 +13,9 @@ const MU_HIGH = 30;
 const MU_LOW = 1e-3;
 const COUNT = 60;
 
+// Nearly side on, with the x_1 x_3 plane at the back, so that the bends of the path show
+const START = { azimuth: (75 * Math.PI) / 180, elevation: (15 * Math.PI) / 180 };
+
 const NAMES = ['x₁ ≥ 0', 'x₂ ≥ 0', 'x₃ ≥ 0', 'x₁ + x₃ ≤ 5', '2x₂ + x₃ ≤ 8', 'x₁ + 3x₃ ≤ 9', 'x₁ + 2x₂ + 2x₃ ≤ 10'];
 
 const fixed = (x: number) => (Math.abs(x) < 5e-4 ? '0' : x.toFixed(3));
@@ -36,8 +39,10 @@ export function InteriorPath3d() {
   return (
     <div>
       <Orbit
-        centre={EXTENT.map(e => e / 2) as Vec3}
-        zoom={46}
+        // Aimed above the middle, which moves the drawing down, clear of the touch overlay's pill
+        centre={[EXTENT[0] / 2, EXTENT[1] / 2, EXTENT[2] / 2 + 0.7]}
+        zoom={44}
+        start={START}
         label="The 3D polytope with the central path of the log barrier, running through its interior from the middle to the optimal vertex. Drag to rotate."
       >
         {({ toViewer, project }) => {

@@ -39,6 +39,15 @@ const toggleScript = `(function(){
     var body=document.querySelector('[data-fn-body="'+n+'"]');
     if(!panel||!body) return;
     panel.innerHTML=body.innerHTML;
+    if(body.querySelector('.revisit,.revisit-inline')){
+      btn.classList.add('has-revisit');
+      // Real text rather than CSS content, so that find-in-page matches it.
+      var flag=document.createElement('span');
+      flag.className='revisit-flag';
+      flag.setAttribute('data-pagefind-ignore','');
+      flag.textContent=' Revisit';
+      btn.querySelector('sup').appendChild(flag);
+    }
     var pinned=false,hovered=false;
     function update(){
       var open=pinned||hovered;

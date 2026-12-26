@@ -174,20 +174,39 @@ const SECTION: Vec3[] = (() => {
   return points.sort((p, q) => angle(p) - angle(q));
 })();
 
+/**
+ * A drawing with the "tap to interact" overlay of useTouchActivation on top. Only the
+ * drawing goes inside, so that the controls below it work without activating it first.
+ */
+export function Gated({ blocked, activate, children }: { blocked: boolean; activate: () => void; children: ReactNode }) {
+  return (
+    <div style={{ position: 'relative' }}>
+      {children}
+      {blocked && (
+        <button type="button" className="polytope-viz-touch-overlay" onClick={activate} aria-label="Activate figure interaction">
+          <span>Tap to interact</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 interface OrbitProps {
   /** The point in the middle of the picture, which the view rotates about */
   centre: Vec3;
   /** Pixels per unit */
   zoom: number;
   label: string;
+  /** The view shown at first and after a reset, in radians */
+  start?: View;
   children: (view: ReturnType<typeof camera>) => ReactNode;
 }
 
 /** An SVG whose 3D contents can be dragged to rotate them. */
-export function Orbit({ centre, zoom, label, children }: OrbitProps) {
+export function Orbit({ centre, zoom, label, start = START, children }: OrbitProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const lastPointer = useRef<Vec2 | null>(null);
-  const [view, setView] = useState(START);
+  const [view, setView] = useState(start);
   const { gestureBlocked, activate } = useTouchActivation(containerRef);
 
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
@@ -209,6 +228,7 @@ export function Orbit({ centre, zoom, label, children }: OrbitProps) {
 
   return (
     <div ref={containerRef} style={{ position: 'relative' }}>
+      <Gated blocked={gestureBlocked} activate={activate}>
       <svg
         width={440}
         height={400}
@@ -223,14 +243,10 @@ export function Orbit({ centre, zoom, label, children }: OrbitProps) {
       >
         {children(camera(view, centre, zoom))}
       </svg>
-      {gestureBlocked && (
-        <button type="button" className="polytope-viz-touch-overlay" onClick={activate} aria-label="Activate figure interaction">
-          <span>Tap to interact</span>
-        </button>
-      )}
+      </Gated>
       <div className="polytope-viz-controls" style={{ justifyContent: 'center' }}>
         <span>Drag to rotate</span>
-        <button type="button" className="polytope-viz-reset" onClick={() => setView(START)}>Reset view</button>
+        <button type="button" className="polytope-viz-reset" onClick={() => setView(start)}>Reset view</button>
       </div>
     </div>
   );

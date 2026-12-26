@@ -319,9 +319,11 @@ The next group if definitions concern graph structures that are "circular" in so
 
 <Definition id="def:tour" title="Tour">
   A <Ref id="def:walk" useTitle={true} textTransform="lowercase"/> that starts and ends at the same vertex and also visits every vertex at least once.
+
+  Note: In the context of <Ref id="prob:tsp" />, the word "tour" is often used to refer to a <Ref id="def:hamCycle" /> even though the definitions do not match exactly.
 </Definition>
 
-Note that the circuit is defined based on a _trail_, so edges cannot be repeated in a circuit, though vertices _can_ repeat. The _cycle_ is based on a path, so vertices _cannot_ repeat. Every Hamiltonian cycle is also a tour, though not every tour is a Hamiltonian cycle (since tours can repeat vertices).
+Note that the circuit is defined based on a _trail_, so edges cannot be repeated in a circuit, though vertices _can_ repeat. The _cycle_ is based on a path, so vertices _cannot_ repeat. Every Hamiltonian cycle is also a tour, though not every tour is a Hamiltonian cycle (since tours can repeat vertices). Be aware that the <Ref id="prob:tsp"/> uses the word more narrowly: there, a "tour" means a Hamiltonian cycle.
 
 <Figure id="fig:exampleHamCycle" caption="Visualization of a Hamiltonian cycle.">
   <Graph
@@ -521,7 +523,6 @@ Thus a path exists between any two vertices in $T'$.
 
 **Needed by later chapters**
 
-- Rooted trees (root, child, leaf, subtree), for enumeration trees in <Ref id="sec:divideAndConquer"/>.
 - $s$-$t$ cut and cut capacity, for <Ref id="thm:maxFlowMinCut"/> (or define them in chapter 7).
 - Induced subgraphs, odd cycles and the edge cut $\delta(S)$, for <Ref id="sec:strongInequalities"/> and <Ref id="sec:polCombo"/>.
 - A graph is bipartite if and only if it has no odd cycle. This ties odd-cycle inequalities back to <Ref id="cor:bipartiteTU"/>.

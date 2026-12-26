@@ -5,7 +5,7 @@
  */
 
 import { Fragment, useRef, useState, type ReactNode, type SVGProps } from 'react';
-import { ACCENT, NORMAL, Arrow, Orbit, V, dot, svgStyle, type Vec2, type Vec3 } from './HalfspaceFigures';
+import { ACCENT, NORMAL, Arrow, Gated, Orbit, V, dot, svgStyle, type Vec2, type Vec3 } from './HalfspaceFigures';
 import { useTouchActivation } from './useTouchActivation';
 
 // ─── 2D: x_1 + x_2 <= 5, 2x_1 + 4x_2 <= 15, x >= 0 ───────────────────────────
@@ -122,10 +122,8 @@ const START_C: Vec2 = [2, 1];
 const [MIN_COEFFICIENT, MAX_COEFFICIENT] = [-4, 8];
 
 export function ObjectiveSweep() {
-  const containerRef = useRef<HTMLDivElement>(null);
   const [c, setC] = useState(START_C);
   const [level, setLevel] = useState(0); // the value v
-  const { gestureBlocked, activate } = useTouchActivation(containerRef);
   const { p, toPoints, text } = STATIC_FRAME;
 
   const values = VERTICES.map(x => value(c, x));
@@ -166,22 +164,17 @@ export function ObjectiveSweep() {
   };
 
   return (
-    <div ref={containerRef} style={{ position: 'relative' }}>
+    <div>
       <Plot
         view={STATIC_FRAME}
         role="group"
         aria-label={`${PLOT_LABEL} A level line of the objective sweeps across it.`}
-        style={{ userSelect: 'none', touchAction: gestureBlocked ? 'auto' : 'none' }}
+        style={{ userSelect: 'none' }}
       >
         {zero ? (
           <polygon points={toPoints(VERTICES)} fill={NORMAL} fillOpacity={0.55} stroke={NORMAL} strokeWidth={6} strokeLinejoin="round" />
         ) : levelLine()}
       </Plot>
-      {gestureBlocked && (
-        <button type="button" className="polytope-viz-touch-overlay" onClick={activate} aria-label="Activate figure interaction">
-          <span>Tap to interact</span>
-        </button>
-      )}
       <div className="polytope-viz-objective">
         {/* The level line c·x = v, with up and down arrows on each coefficient */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: NORMAL, fontFamily: 'KaTeX_Main, serif', fontSize: '1.2rem' }}>
@@ -325,58 +318,55 @@ export function PolyhedronRay() {
 
   return (
     <div ref={containerRef} style={{ position: 'relative' }}>
-      <svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        style={{ ...svgStyle, userSelect: 'none', touchAction: gestureBlocked ? 'auto' : 'none', cursor: 'crosshair' }}
-        role="group"
-        aria-label="An unbounded polyhedron P. The ray from a point x of P in the direction r never leaves P."
-        onPointerDown={e => {
-          dragging.current = true;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          dragTo(e);
-        }}
-        onPointerMove={e => { if (dragging.current) dragTo(e); }}
-        onPointerUp={stop}
-        onPointerCancel={stop}
-      >
-        <RayBackground />
-
-        {/* Shorter than its head, the arrow is left out */}
-        {t > 0.05 && <Arrow from={from} to={tip} color={NORMAL} width={2.5} />}
-        <circle
-          cx={from[0]}
-          cy={from[1]}
-          r={7}
-          fill={NORMAL}
-          style={{ cursor: 'grab' }}
-          tabIndex={0}
-          role="button"
-          aria-label="The point x. Use the arrow keys to move it."
-          onKeyDown={e => {
-            const step = KEY_STEPS[e.key];
-            if (!step) return;
-            e.preventDefault();
-            setX(closestIn(DRAG_REGION, [x[0] + step[0], x[1] + step[1]]));
+      <Gated blocked={gestureBlocked} activate={activate}>
+        <svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          style={{ ...svgStyle, userSelect: 'none', touchAction: gestureBlocked ? 'auto' : 'none', cursor: 'crosshair' }}
+          role="group"
+          aria-label="An unbounded polyhedron P. The ray from a point x of P in the direction r never leaves P."
+          onPointerDown={e => {
+            dragging.current = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            dragTo(e);
           }}
-        />
-        {/* Flipped to the left of the point at the right edge, where it would be cut off */}
-        <text x={from[0] + (x[0] > 7.8 ? -8 : 8)} y={from[1] + 18} textAnchor={x[0] > 7.8 ? 'end' : 'start'} fill="currentColor"><V name="x" /></text>
-        {/* Too close to x, the label would sit on top of it */}
-        {t > 0.2 && (
-          <text x={tip[0] - 8} y={tip[1] - 8} textAnchor="end" fill="currentColor"><V name="x" /> + <V name="t" /><V name="r" /></text>
-        )}
+          onPointerMove={e => { if (dragging.current) dragTo(e); }}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+        >
+          <RayBackground />
 
-        {/* The direction itself, drawn off to the side */}
-        <Arrow from={p(5.8, 0.4)} to={p(5.8 + DIRECTION[0] / 3, 0.4 + DIRECTION[1] / 3)} color={NORMAL} width={2.5} />
-        <text {...text(6.55, 0.6)} fill={NORMAL}><V name="r" /> = (3, 2)</text>
-      </svg>
-      {gestureBlocked && (
-        <button type="button" className="polytope-viz-touch-overlay" onClick={activate} aria-label="Activate figure interaction">
-          <span>Tap to interact</span>
-        </button>
-      )}
+          {/* Shorter than its head, the arrow is left out */}
+          {t > 0.05 && <Arrow from={from} to={tip} color={NORMAL} width={2.5} />}
+          <circle
+            cx={from[0]}
+            cy={from[1]}
+            r={7}
+            fill={NORMAL}
+            style={{ cursor: 'grab' }}
+            tabIndex={0}
+            role="button"
+            aria-label="The point x. Use the arrow keys to move it."
+            onKeyDown={e => {
+              const step = KEY_STEPS[e.key];
+              if (!step) return;
+              e.preventDefault();
+              setX(closestIn(DRAG_REGION, [x[0] + step[0], x[1] + step[1]]));
+            }}
+          />
+          {/* Flipped to the left of the point at the right edge, where it would be cut off */}
+          <text x={from[0] + (x[0] > 7.8 ? -8 : 8)} y={from[1] + 18} textAnchor={x[0] > 7.8 ? 'end' : 'start'} fill="currentColor"><V name="x" /></text>
+          {/* Too close to x, the label would sit on top of it */}
+          {t > 0.2 && (
+            <text x={tip[0] - 8} y={tip[1] - 8} textAnchor="end" fill="currentColor"><V name="x" /> + <V name="t" /><V name="r" /></text>
+          )}
+
+          {/* The direction itself, drawn off to the side */}
+          <Arrow from={p(5.8, 0.4)} to={p(5.8 + DIRECTION[0] / 3, 0.4 + DIRECTION[1] / 3)} color={NORMAL} width={2.5} />
+          <text {...text(6.55, 0.6)} fill={NORMAL}><V name="r" /> = (3, 2)</text>
+        </svg>
+      </Gated>
       <div className="polytope-viz-objective">
         {/* A fixed width keeps the row still while the slider moves */}
         <div style={{ fontFamily: 'KaTeX_Main, serif', fontSize: '1.2rem', minWidth: 90 }}>
@@ -521,23 +511,14 @@ function Combination({ x, terms }: { x: Vec2; terms: Term[] }) {
   );
 }
 
-function PickerFooter({ gestureBlocked, activate, reset, x, terms }: {
-  gestureBlocked: boolean; activate: () => void; reset: () => void; x: Vec2; terms: Term[];
-}) {
+function PickerFooter({ reset, x, terms }: { reset: () => void; x: Vec2; terms: Term[] }) {
   return (
-    <>
-      {gestureBlocked && (
-        <button type="button" className="polytope-viz-touch-overlay" onClick={activate} aria-label="Activate figure interaction">
-          <span>Tap to interact</span>
-        </button>
-      )}
-      <div className="polytope-viz-objective">
-        <Combination x={x} terms={terms} />
-        <div className="polytope-viz-controls" style={{ justifyContent: 'center' }}>
-          <button type="button" className="polytope-viz-reset" onClick={reset}>Reset</button>
-        </div>
+    <div className="polytope-viz-objective">
+      <Combination x={x} terms={terms} />
+      <div className="polytope-viz-controls" style={{ justifyContent: 'center' }}>
+        <button type="button" className="polytope-viz-reset" onClick={reset}>Reset</button>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -573,22 +554,24 @@ export function ConvexCombination() {
 
   return (
     <div ref={picked.containerRef} style={{ position: 'relative' }}>
-      <Plot view={STATIC_FRAME} aria-label={`${PLOT_LABEL} Pick a point to write it as a convex combination of the vertices.`} {...picked.svgProps} style={picked.svgProps.style}>
-        {VERTICES.map((v, i) => {
-          const [cx, cy] = p(...v);
-          const { at, anchor } = VERTEX_LABELS[i];
-          const weight = weightOf(i);
-          return (
-            <g key={i}>
-              {weight > 1e-9 && <line x1={cx} y1={cy} x2={p(...x)[0]} y2={p(...x)[1]} stroke={NORMAL} />}
-              {/* The bigger the weight, the bigger the dot */}
-              <circle cx={cx} cy={cy} r={4 + 8 * Math.sqrt(weight)} fill={weight > 1e-9 ? NORMAL : ACCENT} />
-              <text {...text(...at)} textAnchor={anchor}><V name="v" /><tspan fontSize="70%" dy="-6">{i + 1}</tspan></text>
-            </g>
-          );
-        })}
-        {picked.dot}
-      </Plot>
+      <Gated blocked={picked.gestureBlocked} activate={picked.activate}>
+        <Plot view={STATIC_FRAME} aria-label={`${PLOT_LABEL} Pick a point to write it as a convex combination of the vertices.`} {...picked.svgProps} style={picked.svgProps.style}>
+          {VERTICES.map((v, i) => {
+            const [cx, cy] = p(...v);
+            const { at, anchor } = VERTEX_LABELS[i];
+            const weight = weightOf(i);
+            return (
+              <g key={i}>
+                {weight > 1e-9 && <line x1={cx} y1={cy} x2={p(...x)[0]} y2={p(...x)[1]} stroke={NORMAL} />}
+                {/* The bigger the weight, the bigger the dot */}
+                <circle cx={cx} cy={cy} r={4 + 8 * Math.sqrt(weight)} fill={weight > 1e-9 ? NORMAL : ACCENT} />
+                <text {...text(...at)} textAnchor={anchor}><V name="v" /><tspan fontSize="70%" dy="-6">{i + 1}</tspan></text>
+              </g>
+            );
+          })}
+          {picked.dot}
+        </Plot>
+      </Gated>
       <PickerFooter {...picked} terms={terms} />
     </div>
   );
@@ -631,36 +614,38 @@ export function VerticesAndRays() {
 
   return (
     <div ref={picked.containerRef} style={{ position: 'relative' }}>
-      <svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        aria-label="An unbounded polyhedron P. Pick a point to write it in terms of the two vertices and two rays."
-        {...picked.svgProps}
-        style={{ ...svgStyle, ...picked.svgProps.style }}
-      >
-        <RayBackground />
-        <line x1={p(...V1)[0]} y1={p(...V1)[1]} x2={p(...V2)[0]} y2={p(...V2)[1]} stroke={ACCENT} strokeDasharray="4 4" />
+      <Gated blocked={picked.gestureBlocked} activate={picked.activate}>
+        <svg
+          width={width}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          aria-label="An unbounded polyhedron P. Pick a point to write it in terms of the two vertices and two rays."
+          {...picked.svgProps}
+          style={{ ...svgStyle, ...picked.svgProps.style }}
+        >
+          <RayBackground />
+          <line x1={p(...V1)[0]} y1={p(...V1)[1]} x2={p(...V2)[0]} y2={p(...V2)[1]} stroke={ACCENT} strokeDasharray="4 4" />
 
-        {/* The two rays, drawn along the unbounded edges */}
-        <Arrow from={p(...V1)} to={p(V1[0] + R1[0], V1[1] + R1[1])} color={NORMAL} width={2.5} />
-        <Arrow from={p(...V2)} to={p(V2[0] + R2[0], V2[1] + R2[1])} color={NORMAL} width={2.5} />
-        <text {...text(0.4, 3.05)} textAnchor="end" fill={NORMAL}>{name('r', 1)}</text>
-        <text {...text(3.4, 0.4)} fill={NORMAL}>{name('r', 2)}</text>
+          {/* The two rays, drawn along the unbounded edges */}
+          <Arrow from={p(...V1)} to={p(V1[0] + R1[0], V1[1] + R1[1])} color={NORMAL} width={2.5} />
+          <Arrow from={p(...V2)} to={p(V2[0] + R2[0], V2[1] + R2[1])} color={NORMAL} width={2.5} />
+          <text {...text(0.4, 3.05)} textAnchor="end" fill={NORMAL}>{name('r', 1)}</text>
+          <text {...text(3.4, 0.4)} fill={NORMAL}>{name('r', 2)}</text>
 
-        {[V1, V2].map((v, i) => {
-          const weight = terms[i].weight;
-          return <circle key={i} cx={p(...v)[0]} cy={p(...v)[1]} r={4 + 8 * Math.sqrt(weight)} fill={weight > 1e-9 ? NORMAL : ACCENT} />;
-        })}
-        <text {...text(0.3, 1.9)}>{name('v', 1)}</text>
-        <text {...text(2.0, 0.5)}>{name('v', 2)}</text>
+          {[V1, V2].map((v, i) => {
+            const weight = terms[i].weight;
+            return <circle key={i} cx={p(...v)[0]} cy={p(...v)[1]} r={4 + 8 * Math.sqrt(weight)} fill={weight > 1e-9 ? NORMAL : ACCENT} />;
+          })}
+          <text {...text(0.3, 1.9)}>{name('v', 1)}</text>
+          <text {...text(2.0, 0.5)}>{name('v', 2)}</text>
 
-        {mu1 > 1e-9 && <Arrow from={p(...start)} to={p(...corner)} color={NORMAL} width={2.5} />}
-        {mu2 > 1e-9 && <Arrow from={p(...corner)} to={p(...picked.x)} color={NORMAL} width={2.5} />}
-        {/* The convex combination of the vertices, where the path starts */}
-        <circle cx={p(...start)[0]} cy={p(...start)[1]} r={4} fill={NORMAL} />
-        {picked.dot}
-      </svg>
+          {mu1 > 1e-9 && <Arrow from={p(...start)} to={p(...corner)} color={NORMAL} width={2.5} />}
+          {mu2 > 1e-9 && <Arrow from={p(...corner)} to={p(...picked.x)} color={NORMAL} width={2.5} />}
+          {/* The convex combination of the vertices, where the path starts */}
+          <circle cx={p(...start)[0]} cy={p(...start)[1]} r={4} fill={NORMAL} />
+          {picked.dot}
+        </svg>
+      </Gated>
       <PickerFooter {...picked} terms={terms} />
     </div>
   );

@@ -245,6 +245,7 @@ function buildBibliography(root) {
 
 export function bibliographyIntegration() {
   let projectRoot;
+  let server;
   return {
     name: 'astro-bibliography',
     hooks: {
@@ -258,6 +259,7 @@ export function bibliographyIntegration() {
           vite: {
             plugins: [{
               name: 'astro-bibliography-build',
+              configureServer(s) { server = s; },
               buildStart() {
                 if (!projectRoot) return;
                 this.addWatchFile(join(projectRoot, 'references.bib'));
@@ -266,6 +268,11 @@ export function bibliographyIntegration() {
               watchChange(id) {
                 if (projectRoot && id === join(projectRoot, 'references.bib')) {
                   buildBibliography(projectRoot);
+                  // Vite caches the virtual bibliography module, so reload it to pick up the new file
+                  for (const env of Object.values(server?.environments ?? {})) {
+                    const mod = env.moduleGraph.getModuleById('\0virtual:astro-math-book/bibliography');
+                    if (mod) env.reloadModule(mod);
+                  }
                 }
               },
             }],

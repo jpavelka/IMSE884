@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { ACCENT, NORMAL, Arrow, V, type Vec2 } from './HalfspaceFigures';
+import { ACCENT, NORMAL, Arrow, V, type Vec2, Gated } from './HalfspaceFigures';
 import { PLOT_LABEL, Plot, STATIC_FRAME, VERTICES, value } from './PolytopeFigures';
 import { useTouchActivation } from './useTouchActivation';
 
@@ -110,76 +110,73 @@ export function OptimalVertexProof() {
 
   return (
     <div ref={containerRef} style={{ position: 'relative' }}>
-      <Plot
-        view={STATIC_FRAME}
-        role="group"
-        aria-label={`${PLOT_LABEL} An animation of the proof that some optimal solution is a vertex.`}
-        style={{ userSelect: 'none', touchAction: gestureBlocked ? 'auto' : 'none', cursor: optimal.length === 2 ? 'ew-resize' : 'default' }}
-        onPointerDown={e => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); dragTo(e); }}
-        onPointerMove={e => { if (dragging.current) dragTo(e); }}
-        onPointerUp={() => { dragging.current = false; }}
-        onPointerCancel={() => { dragging.current = false; }}
-      >
-        {/* Every optimal solution */}
-        {optimal.length === 2 && line(a, b, NORMAL, 7, { strokeOpacity: 0.35 })}
+      <Gated blocked={gestureBlocked} activate={activate}>
+        <Plot
+          view={STATIC_FRAME}
+          role="group"
+          aria-label={`${PLOT_LABEL} An animation of the proof that some optimal solution is a vertex.`}
+          style={{ userSelect: 'none', touchAction: gestureBlocked ? 'auto' : 'none', cursor: optimal.length === 2 ? 'ew-resize' : 'default' }}
+          onPointerDown={e => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); dragTo(e); }}
+          onPointerMove={e => { if (dragging.current) dragTo(e); }}
+          onPointerUp={() => { dragging.current = false; }}
+          onPointerCancel={() => { dragging.current = false; }}
+        >
+          {/* Every optimal solution */}
+          {optimal.length === 2 && line(a, b, NORMAL, 7, { strokeOpacity: 0.35 })}
 
-        {/* The tight constraints at x*, in bold */}
-        {shown >= 1 && (shown === 5 && !isVertex ? tightAt(xNew) : tight).map(i => {
-          const [r, rhs] = ROWS[i];
-          const far: Vec2[] = r[0] === 0 || r[1] === 0
-            ? (r[0] === 0 ? [[-1, rhs / r[1]], [9, rhs / r[1]]] : [[rhs / r[0], -1], [rhs / r[0], 7]])
-            : [[-1, (rhs + r[0]) / r[1]], [9, (rhs - 9 * r[0]) / r[1]]];
-          return <g key={i}>{line(far[0], far[1], ACCENT, 4.5)}</g>;
-        })}
+          {/* The tight constraints at x*, in bold */}
+          {shown >= 1 && (shown === 5 && !isVertex ? tightAt(xNew) : tight).map(i => {
+            const [r, rhs] = ROWS[i];
+            const far: Vec2[] = r[0] === 0 || r[1] === 0
+              ? (r[0] === 0 ? [[-1, rhs / r[1]], [9, rhs / r[1]]] : [[rhs / r[0], -1], [rhs / r[0], 7]])
+              : [[-1, (rhs + r[0]) / r[1]], [9, (rhs - 9 * r[0]) / r[1]]];
+            return <g key={i}>{line(far[0], far[1], ACCENT, 4.5)}</g>;
+          })}
 
-        {/* The direction d, and the two nearby points x* ± εd */}
-        {shown >= 2 && shown <= 3 && (
-          <>
-            <Arrow from={star} to={p(...levelEnds(1.2))} color={NORMAL} width={2.5} />
-            <Arrow from={star} to={p(...levelEnds(-1.2))} color={NORMAL} width={2.5} />
-            {/* Labels sit beside the arrows (the arrows lie along a tight line), on the upper side */}
-            {(() => {
-              const nrm: Vec2 = unitD[0] > 0 ? [unitD[1], -unitD[0]] : [-unitD[1], unitD[0]];
-              const at = (t: number, off: number): Vec2 => [xStar[0] + t * unitD[0] + off * nrm[0], xStar[1] + t * unitD[1] + off * nrm[1] - 0.12];
-              const [pd, md] = [at(0.85, 0.32), at(-0.85, 0.32)];
-              return (
-                <>
-                  <text {...text(pd[0], pd[1])} fill={NORMAL} textAnchor="middle"><V name="d" /></text>
-                  <text {...text(md[0], md[1])} fill={NORMAL} textAnchor="middle">−<V name="d" /></text>
-                </>
-              );
-            })()}
-          </>
-        )}
-        {shown === 3 && [plus, minus].map((q, i) => (
-          <circle key={i} cx={p(...q)[0]} cy={p(...q)[1]} r={5} fill="#fff" stroke={NORMAL} strokeWidth={2} />
-        ))}
+          {/* The direction d, and the two nearby points x* ± εd */}
+          {shown >= 2 && shown <= 3 && (
+            <>
+              <Arrow from={star} to={p(...levelEnds(1.2))} color={NORMAL} width={2.5} />
+              <Arrow from={star} to={p(...levelEnds(-1.2))} color={NORMAL} width={2.5} />
+              {/* Labels sit beside the arrows (the arrows lie along a tight line), on the upper side */}
+              {(() => {
+                const nrm: Vec2 = unitD[0] > 0 ? [unitD[1], -unitD[0]] : [-unitD[1], unitD[0]];
+                const at = (t: number, off: number): Vec2 => [xStar[0] + t * unitD[0] + off * nrm[0], xStar[1] + t * unitD[1] + off * nrm[1] - 0.12];
+                const [pd, md] = [at(0.85, 0.32), at(-0.85, 0.32)];
+                return (
+                  <>
+                    <text {...text(pd[0], pd[1])} fill={NORMAL} textAnchor="middle"><V name="d" /></text>
+                    <text {...text(md[0], md[1])} fill={NORMAL} textAnchor="middle">−<V name="d" /></text>
+                  </>
+                );
+              })()}
+            </>
+          )}
+          {shown === 3 && [plus, minus].map((q, i) => (
+            <circle key={i} cx={p(...q)[0]} cy={p(...q)[1]} r={5} fill="#fff" stroke={NORMAL} strokeWidth={2} />
+          ))}
 
-        {/* The walk */}
-        {shown >= 4 && !isVertex && (
-          <>
-            {line(xStar, xNew, NORMAL, 3, { strokeDasharray: '2 6' })}
-            <circle cx={star[0]} cy={star[1]} r={5} fill="none" stroke="currentColor" strokeOpacity={0.6} strokeWidth={1.5} />
-          </>
-        )}
+          {/* The walk */}
+          {shown >= 4 && !isVertex && (
+            <>
+              {line(xStar, xNew, NORMAL, 3, { strokeDasharray: '2 6' })}
+              <circle cx={star[0]} cy={star[1]} r={5} fill="none" stroke="currentColor" strokeOpacity={0.6} strokeWidth={1.5} />
+            </>
+          )}
 
-        <circle
-          cx={shown >= 4 && !isVertex ? p(...xNew)[0] : star[0]}
-          cy={shown >= 4 && !isVertex ? p(...xNew)[1] : star[1]}
-          r={7}
-          fill={NORMAL}
-        />
-        {shown < 4 || isVertex ? (
-          <text {...text(xStar[0] + 0.15, xStar[1] + 0.4)}><V name="x" />*</text>
-        ) : (
-          shown === 5 && <text {...text(xNew[0] + 0.15, xNew[1] + 0.4)}><V name="x" />′</text>
-        )}
-      </Plot>
-      {gestureBlocked && (
-        <button type="button" className="polytope-viz-touch-overlay" onClick={activate} aria-label="Activate figure interaction">
-          <span>Tap to interact</span>
-        </button>
-      )}
+          <circle
+            cx={shown >= 4 && !isVertex ? p(...xNew)[0] : star[0]}
+            cy={shown >= 4 && !isVertex ? p(...xNew)[1] : star[1]}
+            r={7}
+            fill={NORMAL}
+          />
+          {shown < 4 || isVertex ? (
+            <text {...text(xStar[0] + 0.15, xStar[1] + 0.4)}><V name="x" />*</text>
+          ) : (
+            shown === 5 && <text {...text(xNew[0] + 0.15, xNew[1] + 0.4)}><V name="x" />′</text>
+          )}
+        </Plot>
+      </Gated>
       <div className="polytope-viz-objective">
         <p style={{ minHeight: '3.2em', margin: '0.5em 0', textAlign: 'center' }} aria-live="polite">
           <strong>Step {shown + 1} of {last + 1}.</strong>{' '}

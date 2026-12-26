@@ -328,7 +328,7 @@ We'll wrap up this section with perhaps the most famous <Ref id="prob:combOpt"/>
 A complete graph $G=(V,E)$, non-negative integer costs $c_{ij}$ for each edge $(i,j)\in E$.
 </ProblemInstance>
 <ProblemQuestion>
-Find a minimum-distance <Ref id='def:tour' useTitle textTransform="lowercase"/> in $G$.
+Find a minimum-cost <Ref id="def:hamCycle" altLabel="Hamiltonian cycle"/> in $G$. In the context of TSP, we often call a Hamiltonian cycle a _tour_.
 </ProblemQuestion>
 <ProblemVariants>
 Metric TSP: Edge costs satisfy the _triangle inequality_, i.e. we have
@@ -1028,7 +1028,7 @@ Let's go ahead and do that for our tree found in <Ref id="fig:tsp2ApproxExMST"/>
   <TraversalAlgo client:only="react" />
 </Figure>
 
-So we build a traversal, which in this case looks like $1\rightarrow2\rightarrow5\rightarrow3\rightarrow5\rightarrow2\rightarrow4\rightarrow2\rightarrow1$<Footnote/>. This is technically a tour, though a seemingly wasteful one since it visits several vertices multiple times. Nevertheless, we can say something about the length of this tour, which we'll call $R$, in relation to the optimal solution for our <Ref id="prob:tsp"/> instance. In particular, we already knew that $\sum_{e\in T} c_e\leq z^*$ where $z^*$ was the cost of the optimal tour, and $T$ was a minimum spanning tree on the graph. Well, by construction, $R$ contains all the edges from $T$ exactly twice, so that means
+So we build a traversal, which in this case looks like $1\rightarrow2\rightarrow5\rightarrow3\rightarrow5\rightarrow2\rightarrow4\rightarrow2\rightarrow1$<Footnote/>. This isn't a tour in our <Ref id="prob:tsp"/> sense, since it visits several vertices more than once. It is a closed <Ref id="def:walk" altLabel="walk"/> (one that ends where it started), though, and we can say something about its length, which we'll call $R$, in relation to the optimal solution for our <Ref id="prob:tsp"/> instance. In particular, we already knew that $\sum_{e\in T} c_e\leq z^*$ where $z^*$ was the cost of the optimal tour, and $T$ was a minimum spanning tree on the graph. Well, by construction, $R$ contains all the edges from $T$ exactly twice, so that means
 
 <FootnoteBody>
 Alternatively, after vertex 2 we could have chosen to visit vertex 4 before vertex 5. This would have made the traversal $1\rightarrow2\rightarrow4\rightarrow2\rightarrow5\rightarrow3\rightarrow5\rightarrow2\rightarrow1$.
@@ -1038,7 +1038,7 @@ $$
 \sum_{e\in R} c_e\leq 2z^*
 $$
 
-i.e. we have a tour whose cost is at most twice the optimal cost.
+i.e. we have a closed walk whose cost is at most twice the optimal cost.
 
 But we can do better! Recall the wastefulness of our traversal. For instance, the traversal ends with $2\rightarrow4\rightarrow2\rightarrow1$. We visit vertex $2$ twice in this sequence. Wouldn't it be better to just go directly from $4$ back to $1$ without visiting $2$ again? Yes, it would! Since we said we'll be dealing with the metric variant of <Ref id="prob:tsp"/>, we know in particular that
 

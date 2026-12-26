@@ -226,6 +226,7 @@ function makeSerializer(katexMacros) {
             return `\x00REF:${JSON.stringify(props)}\x00`;
           }
         }
+        if (node.name === 'Revisit') return nodesToHtml(node.children, svg);
         // Problem sub-components
         if (node.name === 'ProblemInstance') return `<p><strong>Instance:</strong> ${nodesToHtml(node.children)}</p>`;
         if (node.name === 'ProblemQuestion') return `<p><strong>Problem:</strong> ${nodesToHtml(node.children)}</p>`;
@@ -757,6 +758,17 @@ function buildSubEqContentHTML(rawMath, idNumbers, katexMacros) {
 
 const processor = unified().use(remarkParse).use(remarkMdx).use(remarkMath).use(remarkGfm);
 
+// An environment whose tags share a line with its text parses as an inline element,
+// which the numbering passes skip: it renders, but gets no registry entry.
+function warnInlineEnvs(tree, environments, file, lineOffset) {
+  const names = new Set([...NUMBERED_ENVS, ...environments.map(e => e.name)]);
+  visit(tree, 'mdxJsxTextElement', (node) => {
+    if (!names.has(node.name)) return;
+    const line = node.position.start.line + lineOffset;
+    console.warn(`[registry] ${file}:${line}: <${node.name}> is inline, so it is not numbered and <Ref> cannot find it. Put its opening and closing tags on their own lines.`);
+  });
+}
+
 function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], symbolsSlug = 'b-notation', bookSlug = 'chapters', contentDir, chapterBase, showDrafts = false) {
   const resolvedContentDir = contentDir ?? `src/content/${bookSlug}`;
   const base = chapterBase !== undefined ? chapterBase : `/${bookSlug}`;
@@ -786,6 +798,7 @@ function buildRegistry(root, katexMacros = {}, environments = [], symbols = [], 
       console.warn(`[registry] parse error in ${file}: ${e.message}`);
       continue;
     }
+    warnInlineEnvs(tree, environments, file, raw.split('\n').length - body.split('\n').length);
     let items;
     let draftFrom = hiddenChapter ? 0 : Infinity; // index of first hidden item
     if (!showDrafts && !hiddenChapter) {
@@ -1146,11 +1159,13 @@ export function registryIntegration(options = {}) {
       },
       'astro:config:setup': ({ addWatchFile, updateConfig }) => {
         const fingerprints = new Map(); // absPath → fnv1a hash of structural content
+        let server;
 
         updateConfig({
           vite: {
             plugins: [{
               name: 'astro-registry-build',
+              configureServer(s) { server = s; },
               buildStart() {
                 if (!projectRoot) return;
                 const absContentDir = join(projectRoot, resolvedContentDir);
@@ -1176,6 +1191,11 @@ export function registryIntegration(options = {}) {
                 }
                 fingerprints.set(id, fp);
                 buildRegistry(projectRoot, katexMacros, environments, symbols, symbolsSlug, bookSlug, resolvedContentDir, chapterBase, showDrafts);
+                // Vite caches the virtual registry module, so reload it to pick up the new file
+                for (const env of Object.values(server?.environments ?? {})) {
+                  const mod = env.moduleGraph.getModuleById('\0virtual:astro-math-book/registry');
+                  if (mod) env.reloadModule(mod);
+                }
               },
             }],
           },

@@ -1,7 +1,7 @@
 ---
 title: "Cutting Planes"
 chapter: 7
-chapterId: cuttingPlanes
+chapterId: sec:cuttingPlanes
 draft: true
 ---
 
@@ -22,6 +22,7 @@ polyhedral combinatorics (cutting planes to fully define convex hull of comb opt
 - Many formulations can have the same integer points but very different LP relaxations.
 - Formulation $P_1$ is better than $P_2$ if $P_1 \subset P_2$.
 - The ideal formulation is the convex hull of the feasible integer points. Connect to integral polyhedra from chapter 5.
+  - Callback: <Ref id="fig:cliqueFormulation"/>, where the single clique constraint gives the convex hull and the edge constraints do not.
 - Example: uncapacitated facility location, with aggregated versus disaggregated linking constraints.
 - Link to branch and bound: tighter bounds give smaller trees.
 
@@ -30,6 +31,7 @@ polyhedral combinatorics (cutting planes to fully define convex hull of comb opt
 - Definitions: valid inequality, cutting plane, separation problem.
 - Opening example on the chapter 1 independent set instance (edge formulation bound: 17):
   - adding the triangle inequality $x_d + x_f + x_g \leq 1$ lowers the bound to 15.5;
+    - This is the clique inequality from <Ref id="fig:cliqueFormulation"/>, on the triangle $d$, $f$, $g$.
   - adding instead the 5-cycle inequality $x_b + x_c + x_d + x_e + x_f \leq 2$ lowers it to 16;
   - adding both gives the integer optimum $\{a,c,f\}$, value 15, with no branching.
   - Call back to <Ref id="sec:totalUnimodularity"/>, where the all-halves point (value 17) showed that this LP relaxation isn't integral on a non-bipartite graph. These inequalities cut that point off.
@@ -59,6 +61,7 @@ polyhedral combinatorics (cutting planes to fully define convex hull of comb opt
 - Knapsack: cover inequalities and lifting (lifting as a way to push an inequality toward a facet).
   - Running instance (<Ref id="tab:knapsackExampleTable"/>, $b=7$): minimal covers are $\{1,3\}$, $\{3,4\}$ and $\{1,2,4\}$. The LP bound is 36.2; adding $x_1+x_2+x_4\leq 2$ lowers it to 35.17, and adding all three cover inequalities gives 34.67 (optimum 34).
 - Independent set: clique and odd-cycle inequalities.
+  - The triangle in <Ref id="fig:cliqueFormulation"/> is the smallest interesting case, and $x_1 + x_2 + x_3 \leq 1$ defines a facet there (the slanted face of the tetrahedron).
 <Revisit reason="New: subtour separation and max-flow min-cut, moved from chapter 5">
 
 - TSP: subtour elimination as cuts generated on demand, with min cut as the separation routine.
@@ -83,6 +86,7 @@ The maximum amount of flow that can be sent from $s$ to $t$ equals the minimum c
 - Successes: matroid polytope, matching polytope (blossom inequalities).
   - Matroid polytope: callback to <Ref id="def:matroid"/> and <Ref id="thm:matroidGreedy"/>.
   - Matching polytope: for bipartite graphs, the constraints of <Ref id="eq:maxMatchingIp"/> with $x \geq 0$ already suffice (<Ref id="sec:konig"/>). The triangle shows why general graphs need more.
+    - <Ref id="fig:cliqueFormulation"/> has the same picture for matchings on a triangle: relabel the variables as edges, and the clique inequality becomes the blossom inequality.
 - Separation and optimization are polynomially equivalent (ellipsoid method, from chapter 5).
 - Why we should not expect a tractable full description for $\NP$-hard problems.
 

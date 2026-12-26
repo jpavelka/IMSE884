@@ -12,6 +12,7 @@ import { remarkEquations } from './plugins/remark-equations.mjs';
 import { remarkNumberEnvs } from './plugins/remark-number-envs.mjs';
 import { remarkDrafts, shouldShowDrafts } from './plugins/drafts.mjs';
 import { remarkInteractiveNotes } from './plugins/remark-interactive-notes.mjs';
+import { remarkRevisit } from './plugins/remark-revisit.mjs';
 import { registryIntegration } from './plugins/astro-registry.mjs';
 import { bibliographyIntegration } from './plugins/bibliography.mjs';
 import { revisitWarningsIntegration } from './plugins/revisit-warnings.mjs';
@@ -137,6 +138,7 @@ export function mathBook(options = {}) {
                   ...(isDev ? [pipelineStart] : []),
                   [wrap('drafts', remarkDrafts), { showDrafts }],
                   wrap('section-refs',  remarkSectionRefs),
+                  wrap('revisit',       remarkRevisit),
                   [wrap('heading-texts', remarkHeadingTexts), { getRegistryPath }],
                   wrap('remark-math',   remarkMath),
                   [wrap('equations',    remarkEquations),    { getRegistryPath }],
