@@ -23,6 +23,8 @@ The aim of this section is to formalize what problems are "easy" vs. "hard", or 
 Though, if I do my job here, you may be inspired to take one!
 </FootnoteBody>
 
+My main inspiration for most of this chapter is <Cite id="sipser2012introduction"/>. If you want a more rigorous version of what we're building here, that's the first place I'd send you.
+
 ## Running times {/* sec:runningTimes */}
 
 What we'd really like to nail down first is how to describe the running time of certain algorithms. More specifically, we'd like to know how the running time changes as the size of the problem increases. This "size" we're discussing has something to do with the number of items under consideration, for example the number of vertices and edges in the underlying graph in the case of <Ref id="prob:tsp"/> or <Ref id="prob:mst"/>.
@@ -147,7 +149,7 @@ Colloquially, we like to think of $\P$ as the set of "easy" problems. You can ta
 I will give two reasons. The first reason is more technical in nature, revolving around the way computer scientists do these analyses. Generally, you must specify a model of computation before doing your analysis. Classically, this would be a [Turing machine](https://en.wikipedia.org/wiki/Turing_machine)<Footnote/>, but there are other ones you can choose, not all of which are precisely equivalent. But generally computation time in different models will differ only by a polynomial overhead, making the class $\P$ robust against the choice of computational model. This is a nice theoretical advantage.<Footnote/>
 
 <FootnoteBody>
-It's worth mentioning that a Turing machine is not an actual physical machine or computer, but rather an abstract mathematical model of one.
+It's worth mentioning that a Turing machine is not an actual physical machine or computer, but rather an abstract mathematical model of one. It was introduced in <Cite id="turing1936"/>.
 </FootnoteBody>
 
 <FootnoteBody>
@@ -179,7 +181,7 @@ a^{\log_a(C)} = C
 $$
 
 i.e. $C$ grows exponentially faster than $\log C$. Since the algorithm requires $b$ iterations in that inner loop, we can't bound the runtime by a polynomial in the input, thus <Ref id="algo:knapsackDP"/> is _not_ a polynomial algorithm for <Ref id="prob:knapsack"/>. 
-In this situation, where an algorithm is polynomial in the _magnitude_ of some input numbers instead of the encoding length, we say the algorithm is _pseudo-polynomial_.
+In this situation, where an algorithm is polynomial in the _magnitude_ of some input numbers instead of the encoding length, we say the algorithm is _pseudo-polynomial_<Footnote>For much more on this, and on $\NP$-completeness in general, the standard reference is <Cite id="gareyJohnson1979"/>.</Footnote>.
 
 Of course that doesn't mean that (the decision version of) <Ref id="prob:knapsack"/> isn't a member of $\P$; the fact that one particular algorithm isn't polynomial doesn't mean that no polynomial algorithms exist. As it stands, nobody has found a polynomial algorithm for <Ref id="prob:knapsack"/>, but also nobody has proven that no such algorithm can exist.
 
@@ -385,27 +387,23 @@ If a problem is in some complexity class and has the property that any problem i
 A problem in the class $\NP$ for which there exists a polynomial reduction from any problem in $\NP$ to it. Informally, these problems are the "hardest" problems in $\NP$.
 </Definition>
 
-So the headline result we've been alluding to is this:
+The headline result, originally proven independently by <Cite id="cook1971"/> and <Cite id="levin1973"/>, is this:
 
 <Theorem id="thm:cookLevin" title="Cook-Levin" label="Cook-Levin">
 <Ref id="prob:sat" /> is <Ref id="def:npComplete"/>.
 </Theorem>
 
-Unfortunately, [the original proof](https://en.wikipedia.org/wiki/Cook%E2%80%93Levin_theorem) of <Ref id="thm:cookLevin" /> is a bit outside the scope of this course. We would need to build up a more rigorous version of complexity theory, and even then the proof itself can get pretty lengthy. It takes up 6(!) pages in the excellent text <Cite id="sipser2012introduction"/><Footnote/>.
+Unfortunately, a full proof of <Ref id="thm:cookLevin" /> is a bit outside the scope of this course. We would need to build up a more rigorous version of complexity theory, and even then the proof itself can get pretty lengthy. It takes up 6(!) pages in <Cite id="sipser2012introduction"/>.
 
-<FootnoteBody>
-That text has also been my main inspiration for most of this section.
-</FootnoteBody>
-
-Even though the full proof is out of scope, the _idea_ fits in a paragraph. Take any problem $A$ in $\NP$. By definition, we must be able to verify YES instances in polynomial time with a polynomial certificate. We could, in principle, write down how that verifier runs. The key steps involve recognizing that <Ref id="prob:sat" /> gives us the language to specify the logic of this algorithm, and that the specification is compact enough to stay polynomial with respect to the input size.
+Even though the proof is out of scope, the _idea_ fits in a paragraph. Take any problem $A$ in $\NP$. By definition, we must be able to verify YES instances in polynomial time with a polynomial certificate. We could, in principle, write down how that verifier runs. The key steps involve recognizing that <Ref id="prob:sat" /> gives us the language to specify the logic of this algorithm, and that the specification is compact enough to stay polynomial with respect to the input size.
 
 Luckily, once you have one complete problem for a class, it becomes much easier to add more. Why? The original complete problem needs a reduction scheme for _any_ problem in the class. But once you already have <Ref id="prob:sat"/> as an $\NP$-complete problem, for subsequent problems in $\NP$ it suffices to only show a reduction from <Ref id="prob:sat"/> to the new problem. This works because any given problem in $\NP$ can be converted to <Ref id="prob:sat"/> in polynomial time, and then your new reduction will take it from <Ref id="prob:sat"/> to the problem of interest.
 
-And there is no limit to the length of the chain of reductions, since the composition of a finite number of polynomials is still polynomial. So that is how $\NP$-completeness proofs go these days: pick some problem in $\NP$ and create a reduction from some known $\NP$-complete problem to your new problem. This is common practice today, and there is now a fairly large [collection of problems](https://en.wikipedia.org/wiki/List_of_NP-complete_problems) known to be <Ref id="def:npComplete" />.
+And there is no limit to the length of the chain of reductions, since the composition of a finite number of polynomials is still polynomial. So that is how $\NP$-completeness proofs go these days: pick some problem in $\NP$ and create a reduction from some known $\NP$-complete problem to your new problem. This practice took off with <Cite id="karp1972"/>, and there is now a fairly large [collection of problems](https://en.wikipedia.org/wiki/List_of_NP-complete_problems) known to be <Ref id="def:npComplete" />.
 
 ### Example Reductions {/* sec:exampleReductions */}
 
-We will now sketch out concrete reductions to show $\NP$-completeness of some problems we've been studying. Let's start by returning to <Ref id="prob:3sat" />. Naturally, our reduction will be from <Ref id="prob:sat"/>. So we need a way to go from a general <Ref id="prob:sat" /> instance to one in <Ref id="def:cnf" textTransform='lowercase'/> with at most 3 literals per clause. Let's show how this can be done in a few steps.
+We will now sketch out concrete reductions to show $\NP$-completeness of some problems we've been studying. Let's start by returning to <Ref id="prob:3sat" />. Naturally, our reduction will be from <Ref id="prob:sat"/>. So we need a way to go from a general <Ref id="prob:sat" /> instance to one in <Ref id="def:cnf" textTransform='lowercase'/> with at most 3 literals per clause. Let's show how this can be done in a few steps<Footnote>The trick we'll use first, giving every connective its own new variable, is known as the _Tseitin transformation_, after <Cite id="tseitin1968"/>.</Footnote>.
 
 <Proposition id="thm:sat2cnf">
   A <Ref id="prob:sat" /> instance $\phi$ with $m$ connectives can be converted to a <Ref id="prob:sat"/> instance $\psi$ in <Ref id="def:cnf" textTransform='lowercase'/> satisfying:
@@ -588,7 +586,7 @@ Is there a $k$-clique in $G$?
 </ProblemQuestion>
 </Problem>
 
-What I'd like to do now is show you a reduction from <Ref id="prob:3sat"/> to <Ref id="prob:clique"/>. It's probably easiest to start with an example. How about this sample <Ref id="prob:3sat"/> instance:
+What I'd like to do now is show you a reduction from <Ref id="prob:3sat"/> to <Ref id="prob:clique"/>. It's probably easiest to start with an example<Footnote>This is the construction found in <Cite id="sipser2012introduction" page="302"/>.</Footnote>. How about this sample <Ref id="prob:3sat"/> instance:
 
 $$ {#eq:3satInstanceToClique}
 \phi = (x_1\lor x_2\lor x_3)\land(\neg x_1\lor \neg x_2\lor x_3)\land(\neg x_1\lor x_2\lor \neg x_3)
