@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Report broken <Ref>/<Cite> targets and duplicate labels in book/content.
+"""Report broken <Ref>/<Cite> targets, duplicate labels, and chapters or
+headings without a referenceable id in book/content.
 
 Usage (from the repo root): check_refs.py [chapter.mdx ...]
 Labels are always collected from every chapter; arguments only limit which
@@ -28,6 +29,26 @@ def blank_comments(text):
         return re.sub(r'[^\n]', ' ', m[0])
     return re.sub(r'\{/\*.*?\*/\}', repl, text, flags=re.S)
 
+# A heading with its {/* id */}, matching what remark-section-refs accepts
+HEADING_ID = re.compile(r'\{/\*\s*#?[\w:.-]+\s*\*/\}')
+
+
+def missing_ids(text):
+    """Yield (line, message) for a chapter or heading that has no id."""
+    front = re.match(r'---\n(.*?)\n---', text, flags=re.S)
+    if not front or not re.search(r'^chapterId:\s*["\']?[\w:.-]+', front[1], flags=re.M):
+        yield 1, 'chapter has no chapterId in its frontmatter'
+    fence = None
+    for line, content in enumerate(text.split('\n'), 1):
+        marker = re.match(r'\s*(`{3,}|~{3,})', content)
+        if fence:
+            if marker and marker[1].startswith(fence):
+                fence = None
+        elif marker:
+            fence = marker[1]
+        elif re.match(r'\s*#{1,6}\s', content) and not HEADING_ID.search(content):
+            yield line, f'heading has no id: {content.strip()}'
+
 
 root = Path('book/content')
 if not root.is_dir():
@@ -35,10 +56,12 @@ if not root.is_dir():
 
 bib = set(re.findall(r'@\w+\{\s*([^,\s]+)\s*,', Path('book/references.bib').read_text()))
 wanted = {Path(a).name for a in sys.argv[1:]}
-labels, uses = defaultdict(list), []
+labels, uses, problems = defaultdict(list), [], []
 
 for path in sorted(root.glob('*.mdx')):
     text = blank_comments(path.read_text())
+    if not wanted or path.name in wanted:
+        problems += [f'{path.name}:{n}: {msg}' for n, msg in missing_ids(text)]
     used_spans = []
     for m in USE.finditer(text):
         line = text.count('\n', 0, m.start()) + 1
@@ -51,7 +74,6 @@ for path in sorted(root.glob('*.mdx')):
             line = text.count('\n', 0, m.start()) + 1
             labels[m[1]].append((path.name, line))
 
-problems = []
 for name, line, tag, target in uses:
     known = bib if tag == 'Cite' else labels
     if target not in known and (not wanted or name in wanted):
@@ -62,4 +84,4 @@ for label, places in labels.items():
         where = ', '.join(f'{n}:{l}' for n, l in places)
         problems.append(f'duplicate label "{label}": {where}')
 
-print('\n'.join(problems) or 'No broken references or duplicate labels.')
+print('\n'.join(problems) or 'No broken references, duplicate labels or missing ids.')

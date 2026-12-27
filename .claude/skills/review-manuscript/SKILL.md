@@ -25,6 +25,11 @@ Run the reference check first:
 
     python3 .claude/skills/review-manuscript/scripts/check_refs.py <files>
 
+Besides broken and duplicate targets, it reports every chapter without a
+`chapterId` and every heading, at any depth, without a `{/* sec:... */}` id.
+All of them need one so they can be `<Ref>`'d. Report each as an A item tagged
+`[ref]`, proposing an unused `sec:camelCaseName` id that follows its neighbors.
+
 Then read the text in full, in order, as a sharp student meeting it for the
 first time. Look for:
 

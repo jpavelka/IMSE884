@@ -67,7 +67,8 @@ function addPanel() {
     marked?.classList.remove('revisit-current');
     marked = targetOf(items[current]);
     marked.classList.add('revisit-current');
-    marked.scrollIntoView({ block: 'center' });
+    // Blocks can be tall, so show where they start; center the small targets
+    marked.scrollIntoView({ block: marked.matches('.revisit') ? 'start' : 'center' });
   }
 
   function arrow(text, label, step) {

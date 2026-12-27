@@ -27,10 +27,14 @@ function frame(unit: number, xMin: number, xMax: number, yMin: number, yMax: num
 
 export const STATIC_FRAME = frame(62, -0.8, 8.3, -0.8, 5.8);
 
-type PlotProps = SVGProps<SVGSVGElement> & { view: ReturnType<typeof frame> };
+type PlotProps = SVGProps<SVGSVGElement> & {
+  view: ReturnType<typeof frame>;
+  /** The polygons to shade and outline, if not the whole polytope */
+  regions?: Vec2[][];
+};
 
 /** The axes, constraint lines and polytope, with anything extra drawn on top. */
-export function Plot({ view, children, style, ...rest }: PlotProps) {
+export function Plot({ view, regions = [VERTICES], children, style, ...rest }: PlotProps) {
   const { p, toPoints, text, width, height, xMin, xMax, yMin, yMax } = view;
   // The two constraint lines, run out to the edges of the picture
   const lines = [
@@ -40,7 +44,7 @@ export function Plot({ view, children, style, ...rest }: PlotProps) {
 
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ ...svgStyle, ...style }} {...rest}>
-      <polygon points={toPoints(VERTICES)} fill={ACCENT} fillOpacity={0.22} />
+      {regions.map((region, i) => <polygon key={i} points={toPoints(region)} fill={ACCENT} fillOpacity={0.22} />)}
 
       <Arrow from={p(xMin, 0)} to={p(xMax, 0)} color="currentColor" width={1} />
       <Arrow from={p(0, yMin)} to={p(0, yMax)} color="currentColor" width={1} />
@@ -63,7 +67,9 @@ export function Plot({ view, children, style, ...rest }: PlotProps) {
       {lines.map(([from, to], i) => (
         <line key={i} x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} stroke={ACCENT} strokeWidth={1} strokeOpacity={0.6} />
       ))}
-      <polygon points={toPoints(VERTICES)} fill="none" stroke={ACCENT} strokeWidth={2.5} strokeLinejoin="round" />
+      {regions.map((region, i) => (
+        <polygon key={i} points={toPoints(region)} fill="none" stroke={ACCENT} strokeWidth={2.5} strokeLinejoin="round" />
+      ))}
       <text {...text(0.45, 4.95)} fill={ACCENT}><V name="x" sub={1} /> + <V name="x" sub={2} /> = 5</text>
       <text {...text(5.3, 1.35)} fill={ACCENT}>2<V name="x" sub={1} /> + 4<V name="x" sub={2} /> = 15</text>
 
@@ -76,6 +82,46 @@ export const PLOT_LABEL = 'The polytope bounded by the lines x1 + x2 = 5 and 2 x
 
 export function Polytope2d() {
   return <Plot view={STATIC_FRAME} role="img" aria-label={PLOT_LABEL} />;
+}
+
+// ─── 2D after branching on x_1 ────────────────────────────────────────────────
+
+const LEFT_PIECE: Vec2[] = [[0, 0], [2, 0], [2, 11 / 4], [0, 15 / 4]];
+const RIGHT_PIECE: Vec2[] = [[3, 0], [5, 0], [3, 2]];
+/** The part of the polytope with 2 < x_1 < 3 */
+const STRIP: Vec2[] = [[2, 0], [3, 0], [3, 2], [5 / 2, 5 / 2], [2, 11 / 4]];
+const INTEGER_POINTS: Vec2[] = [0, 1, 2, 3, 4, 5].flatMap(x =>
+  [0, 1, 2, 3].filter(y => x + y <= 5 && 2 * x + 4 * y <= 15).map((y): Vec2 => [x, y]));
+
+export function BranchedPolytope2d() {
+  const { p, toPoints, text } = STATIC_FRAME;
+  const root = p(5 / 2, 5 / 2);
+  return (
+    <Plot
+      view={STATIC_FRAME}
+      regions={[LEFT_PIECE, RIGHT_PIECE]}
+      role="img"
+      aria-label="The polytope with the strip between x1 = 2 and x1 = 3 removed, leaving two pieces. The left piece has LP optimum (2, 11/4) with value 53, and the right piece has LP optimum (3, 2) with value 54."
+    >
+      <polygon points={toPoints(STRIP)} fill="currentColor" fillOpacity={0.07} />
+      {[2, 3].map(x => (
+        <line key={x} x1={p(x, 0)[0]} y1={p(x, 0)[1]} x2={p(x, 4.4)[0]} y2={p(x, 4.4)[1]} stroke="currentColor" strokeOpacity={0.6} strokeDasharray="5 5" />
+      ))}
+      <text {...text(1.9, 4.5)} textAnchor="end"><V name="x" sub={1} /> ≤ 2</text>
+      <text {...text(3.1, 4.5)}><V name="x" sub={1} /> ≥ 3</text>
+
+      {INTEGER_POINTS.map(([x, y]) => <circle key={`${x},${y}`} cx={p(x, y)[0]} cy={p(x, y)[1]} r={3.5} fill="currentColor" />)}
+
+      {/* The optimum of the original relaxation, now cut off */}
+      <circle cx={root[0]} cy={root[1]} r={5} fill="none" stroke="currentColor" strokeWidth={1.5} />
+
+      {([[2, 11 / 4], [3, 2]] as Vec2[]).map(([x, y]) => (
+        <circle key={x} cx={p(x, y)[0]} cy={p(x, y)[1]} r={6} fill={NORMAL} />
+      ))}
+      <text {...text(1.9, 2.3)} fill={NORMAL} textAnchor="end">(2, 11/4): 53</text>
+      <text {...text(3.15, 2.35)} fill={NORMAL}>(3, 2): 54</text>
+    </Plot>
+  );
 }
 
 // ─── 2D with an objective ─────────────────────────────────────────────────────

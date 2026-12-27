@@ -9,7 +9,9 @@ import { Definition, Ref, Revisit, Proof, Proposition, Theorem, Figure, Table, P
 import { CliqueFormulationFigure } from '@/components/CliqueFormulationFigure';
 import { AssignmentRelaxationFigure, OneTreeFigure } from '@/components/TourRelaxationFigures';
 import { EnumerationTreeFigure } from '@/components/EnumerationTreeFigure';
+import { IndSetBnBGame } from '@/components/IndSetBnBGame';
 import { Graph } from '@/components/Graph';
+import { BranchedPolytope2d } from '@/components/PolytopeFigures';
 
 <Ref id="sec:easyOpt"/> was about the good life: problems with enough structure that we can solve them efficiently and prove that we've done so. Unfortunately, many of the problems we've seen so far do not fit that narrative. <Ref id="prob:knapsack"/>, <Ref id="prob:maxWeightIndSet"/> and <Ref id="prob:tsp"/> are difficult, but someone still wants them solved. We're not going to give up just because a problem is <Ref id="def:npHard"/>! But we'll need to be smart about it.
 
@@ -284,7 +286,7 @@ Solving a problem by **implicit enumeration** means accounting for every candida
 To decide whether a node can be pruned, we compare it against the best we've done so far.
 
 <Definition id="def:incumbent" title="Incumbent">
-The **incumbent** is the best feasible solution found so far. Its objective value $\underline{z}$ is a primal bound, taken to be $-\infty$ while no feasible solution is known.
+The best feasible solution found so far. Its objective value $\underline{z}$ is a primal bound, taken to be $-\infty$ while no feasible solution is known.
 </Definition>
 
 At each node we solve a relaxation of that node's subproblem. <Ref id="prop:relaxationBounds"/> named three outcomes that let us stop looking, and each one gives a way to prune.
@@ -303,7 +305,7 @@ In the first case $X_k$ is empty, so there is nothing to find. In the second, ev
 
 Pruning by bound may throw away solutions that tie the incumbent. That's fine, since we only need one optimal solution.
 
-A node that survives all three tests has to be split further. Our argument about vertex $e$ was an instance of pruning by bound: the node with $x_e = 1$ had a dual bound of 14, and the incumbent $\{a,c,f\}$ had value 15. The node with $x_e = 0$ is still open.
+A node that survives all three tests has to be split further. Our argument about vertex $e$ was an instance of pruning by bound: the node with $x_e = 1$ had a dual bound of 14, and the incumbent $\{a,c,f\}$ had value 15. The node with $x_e = 0$ is still active.
 
 Notice how much each rule depends on the quality of our bounds. A good incumbent and a tight relaxation let us prune near the root, where each pruned node takes a large part of the tree with it. With weak bounds, we may end up close to complete enumeration after all.
 
@@ -313,37 +315,50 @@ As we saw in <Ref id="sec:ipForms" />, <Ref id="prob:ip" /> is a framework that 
 
 ## LP-based branch and bound {/* sec:lpBranchAndBound */}
 
-<Revisit reason="Drafted section, needs review">
-
 We left <Ref id="sec:divideAndConquer"/> with the bones of an algorithm and a list of open questions. Now we'll answer enough of them to end up with a functional algorithm. We'll work with an <Ref id="prob:ip"/>, and at every node of the <Ref id="def:enumerationTree" textTransform="lowercase"/> the relaxation we solve will be the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> of that node's subproblem. The overall strategy, which goes back to <Cite id="landDoig1960"/>, shares a name with our current chapter.
 
 <Definition id="def:branchAndBound" title="Branch and Bound">
-**Branch and bound** is a method of <Ref id="def:implicitEnumeration" textTransform="lowercase"/> that repeatedly splits a feasible region into pieces, and uses a <Ref id="def:dualBound" textTransform="lowercase"/> on each piece to decide whether it needs to be explored any further.
+A method of <Ref id="def:implicitEnumeration" textTransform="lowercase"/> that repeatedly splits a feasible region into pieces, and uses a <Ref id="def:dualBound" textTransform="lowercase"/> on each piece to decide whether it needs to be explored any further.
 </Definition>
 
 ### Branching on a fractional variable {/* sec:fractionalBranching */}
 
-Let's return to the <Ref id="prob:lp"/> instance <Ref id="eq:lpExample2d"/>, but now insist that the variables be integers, which turns it into an <Ref id="prob:ip"/>. Its <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> is the <Ref id="prob:lp"/> we started with, whose optimal solution is $\bar{x} = (5/2, 5/2)$ with value 55. So 55 is a dual bound for the <Ref id="prob:ip"/>, but $\bar{x}$ isn't a solution to it. Neither variable is an integer.
+Let's return to the <Ref id="prob:lp"/> instance we first defined in <Ref id="eq:lpExample2d"/> (whose feasible region is depicted in <Ref id="fig:polytopeExample2d" />). But now we'll insist that the variables be integers, which turns it into an <Ref id="prob:ip"/>. For concreteness, we'll write that formulation out again but using integer variables:
+
+$${#eq:ipExample2d}
+\begin{align*}
+    \max && 10x_1 + 12x_2 \\
+    \st  && x_1 + x_2 & \leq 5 \\
+         && 2x_1 + 4x_2 & \leq 15 \\
+         && x_1, x_2 & \in \Z_{\geq0}
+\end{align*}
+$$
+
+Its <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> is the <Ref id="prob:lp"/> we started with, <Ref id="eq:lpExample2d"/>, whose optimal solution is $\bar{x} = (5/2, 5/2)$ with value 55. But $\bar{x}$ isn't a solution to the <Ref id="prob:ip" /> <Ref id="eq:ipExample2d" /> (neither variable is an integer), thus 55 is just a <Ref id="def:dualBound" textTransform='lowercase' /> for the <Ref id="prob:ip"/>. We need to fix those noninteger variables.
 
 <Definition id="def:fractionalVariable" title="Fractional Variable">
 Given a solution $\bar{x}$ to the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> of an <Ref id="prob:ip"/> instance, a variable $x_j$ is **fractional** if its value $\bar{x}_j$ is not an integer.
 </Definition>
 
-We'd like to split the feasible region in a way that gets rid of $\bar{x}$ without losing any integer solutions. Take $x_1$, which has the value $5/2$. There are no integers strictly between 2 and 3, so every integer solution has either $x_1 \leq 2$ or $x_1 \geq 3$. Adding one of these constraints to each piece does exactly what we want.
+We'd like to split the feasible region in a way that gets rid of $\bar{x}$ without losing any integer solutions. Take $x_1$, which has the value $2.5$ in $\bar{x}$. There are no integers strictly between 2 and 3, so every integer solution has either $x_1 \leq 2$ or $x_1 \geq 3$. Adding one of these constraints to each piece does exactly what we want. This process is known as _branching_ on $x_1$.
 
 <Definition id="def:branching" title="Branching">
 To **branch** on a node of an <Ref id="def:enumerationTree" textTransform="lowercase"/> is to split its subproblem into smaller subproblems, one for each new <Ref id="def:child" textTransform="lowercase"/> of the node, so that every feasible solution of the node belongs to at least one of them.
 </Definition>
 
 <Definition id="def:branchingVariable" title="Branching Variable">
-A **branching variable** is a <Ref id="def:fractionalVariable" textTransform="lowercase"/> $x_j$ chosen to <Ref id="def:branching" altLabel="branch"/> on, giving one child the constraint $x_j \leq \floor{\bar{x}_j}$ and the other the constraint $x_j \geq \ceil{\bar{x}_j}$.
+A <Ref id="def:fractionalVariable" textTransform="lowercase"/> $x_j$ chosen to <Ref id="def:branching" altLabel="branch"/> on, giving one child the constraint $x_j \leq \floor{\bar{x}_j}$ and the other the constraint $x_j \geq \ceil{\bar{x}_j}$.
 </Definition>
 
-For a <Ref id="prob:bip"/>, this is the split we saw before: one child fixes $x_j = 0$ and the other fixes $x_j = 1$. Splitting on a fractional value this way is the usual scheme, and it dates back to <Cite id="dakin1965"/>.
+For a <Ref id="prob:bip"/>, this is the split we saw before: one child fixes $x_j = 0$ and the other fixes $x_j = 1$. Splitting on a fractional value this way is the usual scheme, and it dates back to <Cite id="dakin1965"/>. The branch on $x_1$ that we proposed above is illustrated in <Ref id="fig:branchedPolytope2d" />.
+
+<Figure id="fig:branchedPolytope2d" caption={<>The polytope of <Ref id="fig:polytopeExample2d"/> after branching on $x_1$. The strip $2 \lt x_1 \lt 3$ is removed, cutting off the old optimum $(5/2, 5/2)$ (hollow circle) but no integer points. The LP optimum of each piece is marked in orange, with its value.</>}>
+  <BranchedPolytope2d />
+</Figure>
 
 In our example, the child with $x_1 \leq 2$ has an <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> with optimal solution $(2, 11/4)$ and value 53. The child with $x_1 \geq 3$ has optimal solution $(3, 2)$ with value 54. That second solution is all integers! By <Ref id="prop:pruning"/> we can <Ref id="def:pruning" altLabel="prune"/> its node by optimality, and $(3, 2)$ becomes our <Ref id="def:incumbent" textTransform="lowercase"/> with $\underline{z} = 54$. Then the first child can be pruned by bound, since nothing in it is worth more than 53. There's nothing left to explore, so $(3, 2)$ is optimal. <Ref id="fig:bnbSmallTree"/> shows the whole tree.
 
-<Figure id="fig:bnbSmallTree" caption={<>The <Ref id="def:enumerationTree" textTransform="lowercase"/> for the integer version of <Ref id="eq:lpExample2d"/>. Next to each node are the optimal solution and value of its <Ref id="def:lpRelaxation" altLabel="LP relaxation"/>. Each edge shows the constraint added to the child.</>}>
+<Figure id="fig:bnbSmallTree" caption={<>An <Ref id="def:enumerationTree" textTransform="lowercase"/> for <Ref id="algo:branchAndBound" /> applied to <Ref id="eq:ipExample2d"/>. Next to each node are the optimal solution and value of its <Ref id="def:lpRelaxation" altLabel="LP relaxation"/>. Each edge shows the constraint added to the child.</>}>
   <Graph
     width={420} height={240}
     nodes={[
@@ -355,27 +370,26 @@ In our example, the child with $x_1 \leq 2$ has an <Ref id="def:lpRelaxation" al
       { from: "0", to: "1", label: "x₁ ≤ 2" },
       { from: "0", to: "2", label: "x₁ ≥ 3" },
     ]}
+    edgeWeightOnTop
     nodeStyles={{
       "2": { stroke: "#2563eb", strokeWidth: 3 },
     }}
   />
 </Figure>
 
-{/* TODO figure: the polytope of fig:polytopeExample2d with its integer points, the strip 2 < x1 < 3 removed, and the LP optimum of each of the two pieces marked. */}
-
 ### Keeping track {/* sec:bnbBookkeeping */}
 
-We got lucky with a tiny tree. In a bigger one, we'll have nodes all over the place waiting for our attention, so we need to keep track of them.
+Now, <Ref id="eq:ipExample2d"/> is a pretty small problem, so it's now surprise the tree in <Ref id="fig:bnbSmallTree" /> is also small. In a bigger problem, we'll have nodes all over the place waiting for our attention, so we need to keep track of them.
 
-<Definition id="def:openNode" title="Open Node">
-An **open node** is a node of an <Ref id="def:enumerationTree" textTransform="lowercase"/> that has been created but not yet dealt with: we haven't pruned it or <Ref id="def:branching" altLabel="branched"/> on it.
+<Definition id="def:activeNode" title="Active Node" alt="Unexplored Node">
+A node of an <Ref id="def:enumerationTree" textTransform="lowercase"/> that has been created but not yet dealt with: we haven't pruned it or <Ref id="def:branching" altLabel="branched"/> on it.
 </Definition>
 
 <Definition id="def:nodeList" title="Node List">
-The **node list** is the collection of all <Ref id="def:openNode" altLabel="open nodes"/>.
+The collection of all <Ref id="def:activeNode" altLabel="active nodes"/>.
 </Definition>
 
-The other thing to keep track of is the <Ref id="def:incumbent" textTransform="lowercase"/>, which gives us our <Ref id="def:primalBound" textTransform="lowercase"/>. What about a <Ref id="def:dualBound" textTransform="lowercase"/> for the problem as a whole? We don't need to have solved an open node to say something about it. Its feasible region is contained in its parent's, so the optimal value of the parent's relaxation is a dual bound for the child too. Every open node therefore comes with a bound $\overline{z}_k$ the moment it's created.
+We also need to keep track of the <Ref id="def:incumbent" textTransform="lowercase"/>, which gives us our <Ref id="def:primalBound" textTransform="lowercase"/>. What about a <Ref id="def:dualBound" textTransform="lowercase"/> for the problem as a whole? We don't need to have solved an active node to say something about it. Its feasible region is contained in its parent's, so the optimal value of the parent's relaxation is a dual bound for the child too. Every active node therefore comes with a bound $\overline{z}_k$ the moment it's created.
 
 <Definition id="def:globalDualBound" title="Global Dual Bound">
 In a <Ref id="def:branchAndBound" textTransform="lowercase"/> search for a maximization problem, with <Ref id="def:incumbent" textTransform="lowercase"/> value $\underline{z}$, <Ref id="def:nodeList" textTransform="lowercase"/> $L$, and a <Ref id="def:dualBound" textTransform="lowercase"/> $\overline{z}_k$ for each node $k \in L$, the **global dual bound** is
@@ -385,13 +399,13 @@ $$
 $$
 </Definition>
 
-This really is a dual bound for the whole problem. A feasible solution is either in some open node, where it's worth at most $\overline{z}_k$, or it's in a part of the tree we've pruned, where nothing beats the incumbent. So we have an <Ref id="def:optimalityGap" textTransform="lowercase"/> $\overline{z} - \underline{z}$ at all times, and we can watch it shrink as the search goes on. In our example, the gap before solving either child was $55 - (-\infty)$, which isn't much to brag about. Once both were dealt with, the node list was empty and $\overline{z} = \underline{z} = 54$.
+This really is a dual bound for the whole problem. A feasible solution is either in some active node, where it's worth at most $\overline{z}_k$, or it's in a part of the tree we've pruned, where nothing beats the incumbent. So we have an <Ref id="def:optimalityGap" textTransform="lowercase"/> $\overline{z} - \underline{z}$ at all times, and we can watch it shrink as the search goes on. In our example, the gap before solving either child was $55 - (-\infty)$, which isn't much to brag about. Once both were dealt with, the node list was empty and $\overline{z} = \underline{z} = 54$.
 
 ### The algorithm {/* sec:bnbAlgorithm */}
 
-Now we can put it all together in <Ref id="algo:branchAndBound"/>.
+Now we can put it all together.
 
-<Algorithm id="algo:branchAndBound" caption="Branch and Bound" label="Branch and Bound">
+<Algorithm id="algo:branchAndBound" caption="LP-based Branch and Bound" label="LP-based Branch and Bound">
   <AlgoInput>An <Ref id="prob:ip"/> instance $\max\{cx : Ax \leq b,\ x \in \Z^n_{\geq 0}\}$ whose <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> has a bounded feasible region</AlgoInput>
   <AlgoOutput>An optimal solution, or a report that the instance is infeasible</AlgoOutput>
   <AlgoStep>Set $\underline{z} \leftarrow -\infty$, with no incumbent $x^*$</AlgoStep>
@@ -421,17 +435,17 @@ Now we can put it all together in <Ref id="algo:branchAndBound"/>.
     <AlgoReturn>Infeasible</AlgoReturn>
   </AlgoIf>
   <AlgoElse>
-    <AlgoReturn>$x^*$</AlgoReturn>
+    <AlgoReturn>$x^*$, an optimal solution with value $\underline{z}$.</AlgoReturn>
   </AlgoElse>
 </Algorithm>
 
-Two choices are left open: which node to remove from $L$, and which variable to branch on. Any choice gives a correct algorithm, but not an equally fast one. In the example above, if we had solved the $x_1 \leq 2$ child first, we wouldn't have had an incumbent to prune it with, and we'd have ended up with five nodes instead of three. We'll come back to this in <Ref id="sec:bnbChoices"/>.
+Two choices are left open: which node to remove from $L$, and which variable to branch on. Any choice gives a correct algorithm, but not an equally fast one. In the example above, if we had solved the $x_1 \leq 2$ child first, we wouldn't have had an incumbent to prune it with, and we'd have ended up with five nodes instead of three. We'll discuss ways to make these choices, along with some other considerations, in <Ref id="sec:bnbChoices"/>.
 
-One more detail: an open node whose bound $\overline{z}_k$ is no better than $\underline{z}$ can be thrown out without solving anything.
+One more detail: contrary to the way the algorithm is written, an active node whose bound $\overline{z}_k$ is no better than $\underline{z}$ can be thrown out without solving the <Ref id="def:lpRelaxation" /> first.
 
-Does this always stop, and is the answer right when it does?
+So, how do we know this is a valid algorithm? Does this always stop, and is the answer right when it does? Let's settle those questions.
 
-<Theorem id="thm:branchAndBound" title="Correctness of Branch and Bound">
+<Theorem id="thm:branchAndBound" title="Correctness of LP-based Branch and Bound">
 If the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> of an <Ref id="prob:ip"/> instance has a bounded feasible region, then <Ref id="algo:branchAndBound"/> terminates after finitely many iterations. It returns an optimal solution if the instance is feasible, and reports that it is infeasible otherwise.
 </Theorem>
 
@@ -451,17 +465,126 @@ Each relaxation along the way has a bounded feasible region, so it is either inf
 When the algorithm stops, $L$ is empty, so every feasible solution has value at most $\underline{z}$. If there is an incumbent, it is feasible with value $\underline{z}$, so it is optimal. If there is none, $\underline{z} = -\infty$, so there are no feasible solutions at all.
 </Proof>
 
-The boundedness assumption matters. Without it, the search can go on forever, chasing fractional solutions off into the distance<Footnote/>. And while "finitely many" is reassuring, it can still be astronomically many.
+The boundedness assumption matters. Without it, the search can go on forever, chasing fractional solutions off into the distance<Footnote/>.
+
+Finally, it's worth noting that "finitely many" doesn't mean "a small number." We're still talking about <Ref id="def:npHard" /> problems. The number of required nodes can grow ridiculously fast.
 
 <FootnoteBody>
 For example, maximize $0$ subject to $2x_1 - 2x_2 = 1$ with $x_1, x_2 \geq 0$ integers. There are no solutions, since the left side is even. But the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> has the vertex $(1/2, 0)$, and after branching to $x_1 \geq 1$ it has the vertex $(1, 1/2)$, then $(3/2, 1)$, and so on.
 </FootnoteBody>
 
+Now that that's out of the way, let's take the algorithm for a spin on problems where the tree has a bit more to say.
+
+## Worked examples {/* sec:bnbExamples */}
+
+<Revisit reason="Drafted section, needs review">
+
+The two-variable example was nice for drawing pictures, but it was over almost before it began. Let's try two problems we know well from earlier, where we have some choices to make and get to see all of the <Ref id="prop:pruning" altLabel="pruning rules"/> in action.
+
+### An independent set instance {/* sec:bnbIndependentSet */}
+
+We'll start with the <Ref id="prob:maxWeightIndSet"/> instance of <Ref id="fig:indSetEx"/>, formulated as in <Ref id="eq:indSetIp"/> with one constraint $x_u + x_v \leq 1$ per edge. We've already met the root of the tree: the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> sets every variable to $1/2$, for a value of 17. We also know how the story ends, since the best <Ref id="def:independentSet" textTransform="lowercase"/> is $\{a,c,f\}$ with weight 15, and nothing else reaches that weight. The algorithm doesn't know that, though.
+
+It helps to show up with an <Ref id="def:incumbent" textTransform="lowercase"/> in hand. <Ref id="algo:branchAndBound"/> starts with none, but nothing stops us from handing it any feasible solution we like. A cheap way to get one is to keep taking the heaviest vertex that's still available. That gives us $f$, then $b$, and then we're stuck, with $\{b,f\}$ and $\underline{z} = 14$. It's a perfectly good <Ref id="def:primalBound" textTransform="lowercase"/>, just not an optimal one. We shouldn't be surprised. This is a <Ref id="def:greedyAlgorithm" textTransform="lowercase"/>, and as we saw in <Ref id="sec:matroidGreedy"/>, independent sets of vertices don't form a <Ref id="def:matroid" textTransform="lowercase"/>, so greed comes with no guarantees.
+
+Now we have to branch, and the root solution gives us no hint about where: every variable is equally <Ref id="def:fractionalVariable" altLabel="fractional"/>. Let's go with $e$, since we have some history with it. In the child with $x_e = 1$, the LP relaxation has value 14, with an integer solution $\{a,c,e,g,h\}$. That's no better than what we have, so we <Ref id="def:pruning" altLabel="prune"/> it by bound. (It's the same 14 we found by hand at the start of the chapter.) The child with $x_e = 0$ has value 16, so it survives, and we branch again, this time on $f$. Setting $x_f = 1$ gives the integer solution $\{a,c,f\}$ with value 15, our new incumbent. Setting $x_f = 0$ gives a bound of 14, and it's gone. <Ref id="fig:bnbIndSetTree"/> shows the result: five nodes, which beats checking all 256 assignments.
+
+<Figure id="fig:bnbIndSetTree" caption={<>An <Ref id="def:enumerationTree" textTransform="lowercase"/> for the instance of <Ref id="fig:indSetEx"/>, branching first on $x_e$. Each edge says whether a vertex is forced in ($x_v = 1$) or out ($x_v = 0$), and each node shows the value of its <Ref id="def:lpRelaxation" altLabel="LP relaxation"/>. The blue node holds the optimal solution.</>}>
+  <Graph
+    width={460} height={280}
+    nodes={[
+      { id: "0", x: 210, y: 50,  note: "17" },
+      { id: "1", x: 100, y: 140, note: "14", notePosition: "below" },
+      { id: "2", x: 320, y: 140, note: "16" },
+      { id: "3", x: 250, y: 230, note: "15", notePosition: "below" },
+      { id: "4", x: 390, y: 230, note: "14", notePosition: "below" },
+    ]}
+    edges={[
+      { from: "0", to: "1", label: "e in" },
+      { from: "0", to: "2", label: "e out" },
+      { from: "2", to: "3", label: "f in" },
+      { from: "2", to: "4", label: "f out" },
+    ]}
+    edgeWeightOnTop
+    nodeStyles={{
+      "3": { stroke: "#2563eb", strokeWidth: 3 },
+    }}
+  />
+</Figure>
+
+Could we have done better? <Ref id="tab:indSetBranching"/> lists the LP values of the two children for each choice of <Ref id="def:branchingVariable" textTransform="lowercase"/> at the root.
+
+<Table id="tab:indSetBranching" caption="LP relaxation values of the two children of the root, for each choice of branching variable.">
+| Branch on | $a$ | $b$ | $c$ | $d$ | $e$ | $f$ | $g$ | $h$ |
+|---|---|---|---|---|---|---|---|---|
+| **$x_v = 0$** | 15.5 | 15.5 | 15.5 | 15 | 16 | 14 | 15.5 | 16 |
+| **$x_v = 1$** | 15.5 | 15.5 | 15 | 14 | 14 | 15 | 14 | 14 |
+</Table>
+
+Branching on $d$ would have been great. With $x_d = 1$ the bound is 14, so we prune, and with $x_d = 0$ the LP solution is $\{a,c,f\}$ itself. That's three nodes and we're done.
+
+There's also a freebie hiding in the table. All of our weights are integers, so every feasible solution has an integer value. A node with a bound of 15.5 therefore can't contain anything better than 15, and we can round its <Ref id="def:dualBound" textTransform="lowercase"/> down. So suppose we already had $\{a,c,f\}$ as our incumbent, with $\underline{z} = 15$. Branching on $a$, $b$, $c$, $d$, $f$ or $g$ then closes the tree immediately, since both children have rounded bounds of at most 15. Branching on $e$ or $h$ leaves a child with bound 16, and we have to keep going. Same algorithm, same answer, different amounts of work.
+
+Try it yourself in <Ref id="fig:bnbIndSetGame"/>, where you make the choices. You pick which node to solve next and which <Ref id="def:branchingVariable" textTransform="lowercase"/> to use. See how small a tree you can get away with, and how much your starting incumbent matters.
+
+<Figure id="fig:bnbIndSetGame" caption={<><Ref id="def:branchAndBound"/> by hand on the instance of <Ref id="fig:indSetEx"/>. The graph shows the LP solution at the selected node, with heavy outlines on the vertices fixed by branching. Click a dashed node of the tree to solve it. To split a node whose solution is fractional, select it and click a vertex with value ½. Nodes are numbered in the order they're solved, and bounds are rounded down when pruning.</>}>
+  <PrintExtra interactiveNote />
+  <IndSetBnBGame client:visible />
+</Figure>
+
+### A knapsack example {/* sec:bnbKnapsack */}
+
+Now for <Ref id="prob:knapsack"/>, where the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> lets us take any fraction $0 \leq x_j \leq 1$ of an item. Let's use our running instance from <Ref id="tab:knapsackExampleTable"/>, with $b = 7$. At the root, the LP solution is $x = (1, 1, 0, 4/5)$ with value 36.2.
+
+We branch on the only fractional variable, $x_4$. Setting $x_4 = 0$ gives a bound of about 33.67, and setting $x_4 = 1$ gives a bound of 36. Let's chase the more promising one. With $x_4 = 1$, the LP solution is $(1/2, 1, 0, 1)$, so we branch on $x_1$:
+
+- With $x_1 = 1$, the solution is $(1, 0, 0, 1)$ with value 34. It's integer, so we prune by optimality, and we have our first incumbent.
+- With $x_1 = 0$, the solution is $(0, 1, 1/6, 1)$ with value about 35.17. Even rounded down to 35, this could still beat 34, so we branch on $x_3$.
+
+Setting $x_3 = 0$ gives $(0, 1, 0, 1)$ with value 31, which we prune by bound. Setting $x_3 = 1$ puts items 3 and 4 in the bag together, for a weight of 11, so that node is infeasible. All that's left is the $x_4 = 0$ node from way back, and its bound of 33.67 is below 34. We prune it, the node list is empty, and $\{1,4\}$ with value 34 is optimal. <Ref id="fig:bnbKnapsackTree"/> has the whole tree: seven nodes, using all three ways to prune.
+
+<Figure id="fig:bnbKnapsackTree" caption={<>An <Ref id="def:enumerationTree" textTransform="lowercase"/> for the instance of <Ref id="tab:knapsackExampleTable"/> with $b = 7$. Nodes are numbered in the order we dealt with them, and each shows the value of its <Ref id="def:lpRelaxation" altLabel="LP relaxation"/>. The blue node holds the optimal solution.</>}>
+  <Graph
+    width={500} height={370}
+    nodes={[
+      { id: "0", x: 300, y: 50,  note: "36.2" },
+      { id: "1", x: 200, y: 140, note: "36" },
+      { id: "6", x: 420, y: 140, note: "33.67", notePosition: "below" },
+      { id: "2", x: 100, y: 230, note: "34", notePosition: "below" },
+      { id: "3", x: 300, y: 230, note: "35.17" },
+      { id: "4", x: 220, y: 320, note: "31", notePosition: "below" },
+      { id: "5", x: 380, y: 320, note: "infeasible", notePosition: "below" },
+    ]}
+    edges={[
+      { from: "0", to: "1", label: "x₄ = 1" },
+      { from: "0", to: "6", label: "x₄ = 0" },
+      { from: "1", to: "2", label: "x₁ = 1" },
+      { from: "1", to: "3", label: "x₁ = 0" },
+      { from: "3", to: "4", label: "x₃ = 0" },
+      { from: "3", to: "5", label: "x₃ = 1" },
+    ]}
+    edgeWeightOnTop
+    nodeStyles={{
+      "2": { stroke: "#2563eb", strokeWidth: 3 },
+    }}
+  />
+</Figure>
+
+This is the same instance we solved with <Ref id="algo:knapsackDP"/>, and the two methods go about it very differently. The <Ref id="def:dynamicProgramming" textTransform="lowercase"/> approach fills in $f_r(s)$ for five values of $r$ and eight values of $s$, 40 entries in all, whatever the values happen to be. <Ref id="def:branchAndBound" altLabel="Branch and bound"/> solved seven tiny LPs. More telling, suppose we measured the weights and $b$ in units a thousand times smaller. The table would get about a thousand times wider, but the LP solutions, and so our tree, wouldn't change at all. The catch is that the dynamic program's running time is predictable, while the size of our tree depends on how helpful the bounds turn out to be, and in the worst case it's exponential in the number of items.
+
+In both examples the algorithm got to the right answer, but how quickly depended on choices we made along the way. Let's look at those choices.
+
+</Revisit>
+
+## Design choices {/* sec:bnbChoices */}
+
+<Revisit reason="Moved here from after the algorithm; now points back to the 2D example by name">
+
 ### Reoptimizing the children {/* sec:bnbReoptimize */}
 
 Every iteration solves an <Ref id="prob:lp"/>, so we'd better do it quickly. We could solve each one from scratch, but that would be wasteful. A child differs from its parent by just one constraint, and we've already solved the parent.
 
-Suppose we solved the parent with <Ref id="sec:simplex" altLabel="Simplex"/>. In our example, adding slack variables $s_1$ and $s_2$ to the two constraints, the final tableau of the root says that
+Suppose we solved the parent with <Ref id="sec:simplex" altLabel="Simplex"/>. Take <Ref id="eq:ipExample2d"/> again, whose tree is in <Ref id="fig:bnbSmallTree"/>. Adding slack variables $s_1$ and $s_2$ to the two constraints, the final tableau of the root says that
 
 $$
 \begin{align*}
@@ -480,7 +603,7 @@ $$
 Setting the nonbasic variables $s_1$ and $s_2$ to zero makes $s_3$ negative, so our old basis is no longer primal feasible. No surprise there, since the whole point of the new constraint was to cut off the old solution. But the objective row hasn't changed: increasing $s_1$ or $s_2$ still can't help. In other words, we still have a feasible solution to the <Ref id="def:lpDual" altLabel="dual"/>. There's a version of Simplex made for exactly this situation.
 
 <Definition id="def:dualSimplex" title="Dual Simplex Method">
-The **dual simplex method** is a variant of the Simplex method that starts from a basis giving a feasible <Ref id="def:lpDual" altLabel="dual"/> solution, and pivots while keeping dual feasibility until the basis is also feasible for the <Ref id="def:lpPrimal" altLabel="primal"/>, at which point it is optimal.
+A variant of the Simplex method that starts from a basis giving a feasible <Ref id="def:lpDual" altLabel="dual"/> solution, and pivots while keeping dual feasibility until the basis is also feasible for the <Ref id="def:lpPrimal" altLabel="primal"/>, at which point it is optimal.
 </Definition>
 
 Here the negative variable $s_3$ leaves the basis. The only variable that can raise it is $s_1$, so $s_1$ enters (with more than one candidate, a ratio test would pick the one that keeps the objective row dual feasible). One pivot later,
@@ -498,36 +621,172 @@ Every basic variable is nonnegative, so we're done: the child's optimal solution
 
 There are two bonuses. First, by <Ref id="thm:weakDuality"/>, every basis along the way gives a valid dual bound, so we can quit on a node as soon as that bound drops to $\underline{z}$ or below. Second, if the dual turns out to be unbounded, then the child is infeasible (<Ref id="cor:unboundedInfeasible"/>) and we can prune it.
 
-That's a complete algorithm. Let's take it for a spin on a problem where the tree has a bit more to say.
+</Revisit>
+
+### Branching {/* sec:bnbBranchingChoices */}
+
+<Revisit reason="Drafted section, needs review">
+
+That takes care of solving each node quickly. The bigger savings come from having fewer nodes to solve, and that's up to the two choices <Ref id="algo:branchAndBound"/> leaves open: how to split a node, and which node to look at next. We'll take branching first.
+
+<Definition id="def:branchingRule" title="Branching Rule">
+In a <Ref id="def:branchAndBound" textTransform="lowercase"/> search, a rule that determines how to <Ref id="def:branching" altLabel="branch"/> on a node, for instance by picking the <Ref id="def:branchingVariable" textTransform="lowercase"/>.
+</Definition>
+
+The first rule most people think of is to go after the variable that is the furthest from being an integer.
+
+<Definition id="def:mostFractionalBranching" title="Most Fractional Branching" alt="Most Infeasible Branching">
+The <Ref id="def:branchingRule" textTransform="lowercase"/> that chooses the <Ref id="def:fractionalVariable" textTransform="lowercase"/> whose value has a fractional part closest to $1/2$.
+</Definition>
+
+It's easy and nearly free to compute, but it isn't very good. We saw it come up empty on the independent set instance, where every variable at the root was $1/2$. And this isn't just bad luck with one small example: the computational experiments in <Revisit reason="New source. Cited for most fractional branching generally doing no better than random selection. I read the relevant passage in the ZIB report version (ZR-04-13), not the journal version."><Cite id="achterberg2005"/></Revisit> found that it generally does no better than picking a fractional variable at random.
+
+What we'd really like to know is how much the bound will move if we branch on a given variable. One way to guess is to remember how much it moved the last time. In <Ref id="eq:ipExample2d"/>, the root had value 55 and $x_1 = 2.5$. Forcing $x_1$ down by $0.5$ cost us 2 units of objective (the child's value was 53), and forcing it up by $0.5$ cost us 1. That's a loss of 4 per unit going down and 2 per unit going up.
+
+<Definition id="def:pseudoCost" title="Pseudo-Cost">
+An estimate of how much the value of the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> gets worse, per unit change in a variable $x_j$, when we <Ref id="def:branching" altLabel="branch"/> on it. Each variable has two, one for rounding down and one for rounding up, typically averaged over the earlier branchings on $x_j$.
+</Definition>
+
+Suppose that somewhere else in the tree $x_j$ has a fractional part $f_j$, and its pseudo-costs are $P_j^-$ going down and $P_j^+$ going up. We'd predict that the two children lose about $f_j P_j^-$ and $(1 - f_j) P_j^+$, and we can prefer the variable for which both of those are large. The predictions cost almost nothing, but we don't have any until we've actually branched on a variable, which is a shame since the branchings near the root matter the most<Footnote/>.
+
+<FootnoteBody>
+<Ref id="def:pseudoCost" altLabel="Pseudo-costs"/> go back to <Revisit reason="New source. Cited as the origin of pseudo-costs. Existence and details confirmed through Crossref, but I haven't read it. The attribution rests on Achterberg, Koch and Martin, section 2.2, ref. [3]. Wolsey's ch. 7 Notes don't credit pseudo-costs."><Cite id="benichou1971"/></Revisit>.
+</FootnoteBody>
+
+The other option is to stop guessing and go find out.
+
+<Definition id="def:strongBranching" title="Strong Branching">
+A <Ref id="def:branchingRule" textTransform="lowercase"/> that tries out several candidate variables before choosing one, solving (at least approximately) the <Ref id="def:lpRelaxation" altLabel="LP relaxations"/> of the two children each candidate would create, and picking the candidate whose children have the best <Ref id="def:dualBound" altLabel="dual bounds"/>.
+</Definition>
+
+We've already done this! <Ref id="tab:indSetBranching"/> is strong branching on the root of the independent set instance, with every variable as a candidate. A natural way to score a variable is by the weaker (larger) of its two child bounds, and then choose the smallest score. Variables $d$ and $f$ win with a score of 15, and either one gives a three-node tree. The catch is the price: we solved 16 <Ref id="prob:lp"/>s to make that one decision, on a problem where even our clumsier tree only had five nodes. So in practice we test only a handful of candidates, and often only run a few <Ref id="def:dualSimplex" useTitle textTransform="lowercase"/> pivots on each<Footnote/>.
+
+<FootnoteBody>
+<Ref id="def:strongBranching" useTitle/> comes from work on solving large instances of <Ref id="prob:tsp"/> <Revisit reason="New source. Cited as the origin of strong branching, following Wolsey ch. 7, Notes (section 7.5), ref. [13], p. 134. Existence confirmed on the DIMACS site, but I haven't read it."><Cite id="applegate1995"/></Revisit>.
+</FootnoteBody>
 
 </Revisit>
 
-## Worked example: independent set {/* sec:bnbIndependentSet */}
+### Node selection {/* sec:bnbNodeSelection */}
 
-- Use the chapter 1 instance with the edge formulation $x_u + x_v \leq 1$.
-- The root LP sets every variable to $1/2$ (value 17). The IP optimum is 15, attained only by $\{a,c,f\}$.
-- Picking the heaviest available vertex each time gives $\{b,f\}$, with value 14: a primal bound, but not optimal. Callback: this is greedy failing because independent sets of vertices are not a matroid (<Ref id="sec:matroidGreedy"/>).
-- Because the weights are integers, a node bound of 15.5 rounds down to 15.
-- Branching choice matters: with an incumbent of 15, branching on $a$, $b$, $c$, $d$, $f$ or $g$ closes the tree immediately, while branching on $e$ or $h$ leaves a child with bound 16.
-- Interactive idea: students choose the branching variable and try to finish with the fewest nodes.
+<Revisit reason="Drafted section, needs review">
 
-## Second example: knapsack {/* sec:bnbKnapsack */}
+Now for the other choice. However we split the nodes, we still have to decide which one to work on, and that affects both how soon we find good solutions and how many LPs we solve along the way.
 
-- The LP relaxation can be solved by hand: fill in order of value per unit weight, with at most one fractional item.
-- Compare with the dynamic program from chapter 2.
-- Use the running instance (<Ref id="tab:knapsackExampleTable"/>, $b=7$). Root LP: $x=(1,1,0,4/5)$, value 36.2. Optimum 34 with items $\{1,4\}$.
-  - Branch on $x_4$: bound 33.67 when $x_4=0$, bound 36 when $x_4=1$.
-  - Under $x_4=1$, branch on $x_1$: $x_1=1$ is integral (34); $x_1=0$ has bound 35.17.
-  - Under $x_1=0$, branch on $x_3$: $x_3=0$ is integral (31); $x_3=1$ is infeasible.
-  - Seven nodes, using all three pruning rules. The $x_4=0$ node is pruned once the incumbent is 34.
+<Definition id="def:nodeSelectionRule" title="Node Selection Rule">
+In a <Ref id="def:branchAndBound" textTransform="lowercase"/> search, a rule for choosing which <Ref id="def:activeNode" textTransform="lowercase"/> to take from the <Ref id="def:nodeList" textTransform="lowercase"/> next.
+</Definition>
 
-## Design choices {/* sec:bnbChoices */}
+<Definition id="def:depthFirstSelection" title="Depth-First Node Selection" alt="Depth-First Search">
+The <Ref id="def:nodeSelectionRule" textTransform="lowercase"/> that always takes one of the most recently created <Ref id="def:activeNode" altLabel="active nodes"/>, so that the search follows one path down the <Ref id="def:enumerationTree" textTransform="lowercase"/> before backing up.
+</Definition>
 
-- Branching variable: most fractional, pseudo-costs, strong branching.
-- Node selection: depth-first versus best-bound.
-- Better branching than single variables, e.g. branching on constraints or sets of variables.
-- Worst case is still exponential. Connect back to complexity.
+Diving straight down like this has a lot going for it. Each step fixes something more, so we tend to run into integer solutions early and get an <Ref id="def:incumbent" textTransform="lowercase"/> to prune with. The node we solve next is usually a child of the one we just solved, which is ideal for reoptimizing. And the node list stays short, since we only leave one sibling waiting at each level of a binary tree. The risk is that we spend ages exploring a part of the tree that a better incumbent would have let us skip entirely.
+
+<Definition id="def:bestBoundSelection" title="Best-Bound Node Selection" alt="Best-First Search">
+In a <Ref id="def:branchAndBound" textTransform="lowercase"/> search for a maximization problem, the <Ref id="def:nodeSelectionRule" textTransform="lowercase"/> that takes the <Ref id="def:activeNode" textTransform="lowercase"/> with the largest <Ref id="def:dualBound" textTransform="lowercase"/> $\overline{z}_k$.
+</Definition>
+
+This one always works on whichever node is holding up the <Ref id="def:globalDualBound" textTransform="lowercase"/>. It turns out to be very economical. Remember that an active node's bound $\overline{z}_k$ is inherited from its parent's relaxation, and that we can throw a node out without solving it once $\overline{z}_k \leq \underline{z}$.
+
+<Proposition id="prop:bestBound" title="Efficiency of Best-Bound Node Selection">
+Consider <Ref id="algo:branchAndBound"/> on an instance with optimal value $z^*$, where nodes are thrown out without being solved once $\overline{z}_k \leq \underline{z}$. Suppose the <Ref id="def:lpRelaxation" altLabel="LP"/> solution at a node, and the way the <Ref id="def:branchingRule" textTransform="lowercase"/> splits it, depend only on the node. Call the tree we get by branching on every node with a fractional solution the _full tree_.
+
+1. Under any <Ref id="def:nodeSelectionRule" textTransform="lowercase"/>, the algorithm solves every node of the full tree with $\overline{z}_k > z^*$.
+2. With <Ref id="def:bestBoundSelection" useTitle textTransform="lowercase"/>, it solves no node with $\overline{z}_k < z^*$.
+</Proposition>
+
+<Proof>
+For the first claim we use <Ref id="def:induction" textTransform="lowercase"/> on the depth of the node. The root is always solved. Now take a node $k$ of the full tree with $\overline{z}_k > z^*$, and let $p$ be its parent. The value of $p$'s relaxation is $z_p = \overline{z}_k > z^*$. Since $\overline{z}_p \geq z_p$, the algorithm solves $p$ by induction. Its solution must be fractional, because an integer solution would be feasible with a value above $z^*$. It also can't be pruned by bound, since $\underline{z} \leq z^* < z_p$. So the algorithm branches on $p$ and creates $k$. Node $k$ can never be thrown out, and the algorithm only stops when the node list is empty, so it gets solved.
+
+For the second, first suppose $\underline{z} < z^*$. An optimal solution is then in some active node (see the proof of <Ref id="thm:branchAndBound"/>), and that node's bound is at least $z^*$. So the node with the largest bound also has bound at least $z^*$. Once $\underline{z} = z^*$, any node with bound below $z^*$ is thrown out unsolved.
+</Proof>
+
+So apart from nodes whose bound exactly ties $z^*$, no node selection rule solves fewer LPs than best-bound. What it's not so good at is finding solutions. It hops all over the tree, the node list can grow huge (and every node on it takes up memory), and we may go a long time without any incumbent at all. On our knapsack instance, best-bound has to solve the $x_4 = 0$ node before it has found any solution, so it branches there and adds two nodes to the list, only to throw them out later.
+
+In practice it's common to mix the two, diving until we have a decent incumbent and then switching over to the best bound, perhaps with another dive now and then.
+
+</Revisit>
+
+### Branching on more than one variable {/* sec:bnbConstraintBranching */}
+
+<Revisit reason="Drafted section, needs review">
+
+Nothing in <Ref id="prop:divideAndConquer"/> says that we have to split on a single variable. Any way of cutting up the feasible region will do, as long as no feasible solution gets lost. Why would we want something else? Consider a set of binary variables with the constraint $\sum_{j=1}^k x_j = 1$, such as the ones that say a person gets exactly one job in <Ref id="prob:assignment"/>.
+
+<Definition id="def:gubConstraint" title="Generalized Upper Bound Constraint" alt="GUB Constraint">
+A constraint $\sum_{j=1}^k x_j = 1$ on binary variables $x_1, \ldots, x_k$, which says that exactly one of them is 1.
+</Definition>
+
+Branching on one of these variables is lopsided. With $k = 10$, the child with $x_1 = 1$ has settled everything, while the child with $x_1 = 0$ has only ruled out one of ten options. We can do better by splitting the options into two groups.
+
+<Definition id="def:gubBranching" title="GUB Branching">
+Given a <Ref id="def:gubConstraint" textTransform="lowercase"/> $\sum_{j=1}^k x_j = 1$, to <Ref id="def:branching" altLabel="branch"/> by splitting the indices into two groups $J_1$ and $J_2$, setting $x_j = 0$ for all $j \in J_1$ in one child and $x_j = 0$ for all $j \in J_2$ in the other.
+</Definition>
+
+Every solution has its single 1 in one group or the other, so nothing is lost. If we choose the groups so that each gets some of the positive values in the current LP solution, ideally about half of the total each, then that solution is cut off from both children, and the two sides are much more balanced.
+
+More generally, we can branch on a constraint.
+
+<Definition id="def:constraintBranching" title="Constraint Branching">
+To <Ref id="def:branching" altLabel="branch"/> on an integer vector $\pi$ and integer $\pi_0$, adding the constraint $\pi x \leq \pi_0$ to one child and $\pi x \geq \pi_0 + 1$ to the other.
+</Definition>
+
+When $x$ is integer, $\pi x$ is an integer too, so again every integer solution lands in one child or the other. Branching on a variable is the special case where $\pi$ has a single 1 and zeros elsewhere. The extra freedom can be worth a great deal, as we're about to see.
+
+</Revisit>
+
+### The worst case {/* sec:bnbWorstCase */}
+
+<Revisit reason="Drafted section, needs review">
+
+With good rules, branch and bound often looks at only a tiny fraction of the tree. Can a clever enough rule guarantee that? Here's a humbling example. Let $n$ be odd, and consider the <Ref id="prob:ip"/>
+
+$${#eq:ipParity}
+\begin{align*}
+    \max && -y \\
+    \st  && 2 \sum_{j=1}^n x_j + y &= n \\
+         && x_j &\in \{0,1\} \\
+         && y &\in \Z_{\geq0}.
+\end{align*}
+$$
+
+You can solve this one in your head. The sum is even and $n$ is odd, so $y$ must be at least 1, and it's easy to get exactly 1. But <Ref id="algo:branchAndBound"/> has a terrible time with it.
+
+<Proposition id="prop:bnbExponential" title="An Exponential Branch and Bound Tree">
+For odd $n$, any enumeration tree that <Ref id="algo:branchAndBound"/> builds for <Ref id="eq:ipParity"/> has at least $2^{(n+1)/2}$ <Ref id="def:leaf" altLabel="leaves"/>, no matter how the nodes and branching variables are chosen.
+</Proposition>
+
+<Proof>
+Take a node where $k_0$ variables are fixed to 0 and $k_1$ are fixed to 1, with both at most $(n-1)/2$. The fixed ones contribute $k_1$ to the sum, and the free ones can contribute anything from 0 to $n - k_0 - k_1$. Since $k_1 \leq n/2 \leq n - k_0$, the relaxation can make $\sum_j x_j = n/2$ exactly, with $y = 0$. So the node's LP value is 0. The optimal value of the integer program is $-1$, so $\underline{z} \leq -1$ and the node can't be pruned by bound. It's also feasible, and since $n/2$ is not an integer, some $x_j$ is fractional. So the node is branched on.
+
+That means every node is branched on until it has at least $(n+1)/2$ variables fixed to the same value. In particular, the first $(n+1)/2$ levels of the tree are completely filled, giving $2^{(n+1)/2}$ nodes at that depth, each with at least one leaf below it.
+</Proof>
+
+With $n = 101$, that's more than $2 \times 10^{15}$ leaves, for a problem a child could solve<Footnote/>.
+
+<FootnoteBody>
+This example is from <Revisit reason="New source. Cited for this parity instance. Existence confirmed through Crossref, and a later paper (arXiv 2103.09807) says Jeroslow gives instances with exponential trees for simple branch and bound. I haven't read it, so the exact form of the instance is from memory. The proof here is ours."><Cite id="jeroslow1974"/></Revisit>.
+</FootnoteBody>
+
+Now try <Ref id="def:constraintBranching" useTitle textTransform="lowercase"/> on $\sum_j x_j$, splitting into $\sum_j x_j \leq (n-1)/2$ and $\sum_j x_j \geq (n+1)/2$. The second child would need $y \leq -1$, so it's infeasible. In the first, $y \geq 1$, and a vertex of its feasible region with $y = 1$ is integer. Three nodes, and we're done.
+
+So should we expect that some sufficiently brilliant rule will tame every instance? Sadly, no. <Ref id="prob:ip"/> is <Ref id="def:npHard"/>. Each node takes polynomial time, so a rule that could be computed quickly and always kept the tree polynomially small would prove that $\P = \NP$. Branch and bound doesn't get us around <Ref id="sec:complexityIntro"/>. It gives us a way to fight the exponential, and the choices above determine how often we win<Footnote/>.
+
+<FootnoteBody>
+There is one notable exception. If the number of variables is held fixed, then branching on carefully chosen constraints gives a polynomial-time algorithm for <Ref id="prob:ip"/> <Revisit reason="New source. Cited for polynomial-time IP in fixed dimension. Existence and details confirmed through Crossref, but I haven't read it. Wolsey ch. 7, Notes (section 7.5), ref. [206], p. 134, ties it to constraint branching."><Cite id="lenstra1983"/></Revisit>.
+</FootnoteBody>
+
+</Revisit>
 
 ## Looking ahead {/* sec:bnbAhead */}
 
-- Tree size depends heavily on bound quality. That motivates cutting planes and, combined, branch-and-cut.
+<Revisit reason="Drafted section, needs review">
+
+Look back over this chapter and one theme keeps showing up: the size of the tree depends on how good our bounds are. Clever branching and node selection help, but a node only gets pruned by bound when its relaxation is tight enough to show there's nothing there worth finding.
+
+And we can make relaxations tighter. Take <Ref id="eq:ipParity"/> once more. Since $2\sum_j x_j \leq n$ and the sum is an integer, every integer solution satisfies $\sum_j x_j \leq (n-1)/2$. Adding that single inequality to the formulation loses no integer solutions, but it lowers the root's bound from 0 to $-1$, which is the optimal value. The exponential tree collapses without any branching at all.
+
+Inequalities like this are called _cutting planes_, and they're the subject of <Ref id="sec:cuttingPlanes"/>. We can add them before branching, or keep adding them at the nodes of the tree. That combination, known as <Ref id="sec:branchAndCut" altLabel="branch and cut"/>, is the engine inside modern <Ref id="prob:ip"/> solvers.
+
+</Revisit>

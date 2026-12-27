@@ -16,12 +16,12 @@ But we're not ready to talk about solving them yet. Our first step is to define 
 
 What is integer programming? Clearly it has something to do with the integers, i.e. the numbers $0, 1, -1, 2, -2, 3, -3,\dots$
 
-Now to the "programming" part. In most modern contexts, when we talk about programming we're talking about writing computer code. That is _not_ what we mean here. We're using an older sense of the term, from a time when the word _program_ was often used as a synonym for the word _plan_<Footnote/>. Thus the broad term _mathematical programming_ is essentially just "using math to help make a plan." This makes sense, as the goal of solving an optimization problem is to ultimately use the solution and do something with it in the real world.
+Now to the "programming" part. In most modern contexts, when we talk about programming we're talking about writing computer code. That is _not_ what we mean here. We're using an older sense of the term, from a time when the word _program_ was often used as a synonym for the word _plan_<Footnote/>. The name really did come from planning: the military called its plans and schedules "programs", and the term stuck when people started solving them with math, as recounted in <Cite id="dantzig2002"/>. Thus the broad term _mathematical programming_ is essentially just "using math to help make a plan." This makes sense, as the goal of solving an optimization problem is to ultimately use the solution and do something with it in the real world.
 <FootnoteBody>
 A time when there were no computers to program anyway.
 </FootnoteBody>
 
-From mathematical programming we get to _linear programming_, so named because (as we'll see shortly) all the constraints and objectives are _linear_ functions of the variables. Then we get to _integer linear programming_, so-named because it looks just like a linear program except that now the variables are required to take integer values. This term is often shortened to simply _integer programming_<Footnote/>.
+From mathematical programming we get to _linear programming_, so named because (as we'll see shortly) all the constraints and objectives are _linear_ functions of the variables. It grew out of work in the 1930s and 1940s on planning problems, both in the Soviet Union and in the US military <Cite id="dantzig2002"/>. Then we get to _integer linear programming_, so-named because it looks just like a linear program except that now the variables are required to take integer values. This term is often shortened to simply _integer programming_<Footnote/>.
 
 <FootnoteBody>
 This is a little confusing, since you can certainly formulate a mathematical programming problem with nonlinear functions that also requires integer variables. Nonetheless, when you see the term "integer program" in the wild, it's generally only using linear functions. Nonlinear integer programming is its own thing.
@@ -167,7 +167,7 @@ i.e. find nonnegative integer vector $x\in\Z^n_{\geq0}$ satisfying the constrain
 </ProblemQuestion>
 </Problem>
 
-It's worth pausing for a moment to note the difference between <Ref id="prob:lp"/> and <Ref id="prob:ip"/>, since it is an example of a relationship that pops up often in the study of optimization problems. The notion we are interested in is that of a _relaxation_:
+It's worth pausing for a moment to note the difference between <Ref id="prob:lp"/> and <Ref id="prob:ip"/>, since it is an example of a relationship that pops up often in the study of optimization problems. The notion we are interested in is that of a _relaxation_, an idea formalized in <Cite id="geoffrionMarsten1972"/>:
 
 <Definition id="def:relaxation" title="Relaxation">
 Let $P_1, P_2$ be optimization problems with <Ref id="def:feasibleRegion" altLabel="feasible regions"/> $X_1,X_2$ and <Ref id="def:objectiveFunction" altLabel="objective functions"/> $f_1,f_2$, respectively. $P_2$ is a **relaxation** of $P_1$ if any feasible solution to $P_1$ is also feasible for $P_2$ and has an objective value at least as good. More formally:
@@ -218,7 +218,7 @@ Sometimes a regular <Ref id="prob:ip"/> is referred to as a _pure_ integer progr
 
 ## Formulations {/* sec:ipFormulations */}
 
-It might not be immediately obvious when looking at the definition, but all kinds of problems can be modeled as <Ref id="prob:ip"/>s. At the start of your textbook <Cite id="wolsey2020"/>, in section 1.1, the author describes applications such as train scheduling, airline crew scheduling, production planning, electricity generation, telecommunications, radiation therapy, and kidney exchanges.
+It might not be immediately obvious when looking at the definition, but all kinds of problems can be modeled as <Ref id="prob:ip"/>s. At the start of <Cite id="wolsey2020"/> the author describes applications such as train scheduling, airline crew scheduling, production planning, electricity generation, telecommunications, radiation therapy, and kidney exchanges.
 
 How does one model a problem as an <Ref id="prob:ip"/>? Let's start with a very simple production planning example:
 
@@ -699,7 +699,7 @@ Indeed, there are exactly two incident edges for each vertex in the graph, meani
 
 This is illustrative of a common pitfall of <Ref id="prob:ip"/> modeling — not fully capturing the essence of the modeled problem. In this case, the formulation guaranteed that all valid tours will satisfy the constraints of the formulation. But we neglected the other direction, guaranteeing that any solution to the <Ref id="prob:ip"/> constraints will correspond to a valid solution of the <Ref id="prob:tsp"/> instance.
 
-How can we fix the formulation? Even though every vertex is part of _some_ cycle, our constraints do not guarantee that every vertex is part of the _same_ cycle. The solution is to add a group of so-called _subtour elimination constraints_, which will guarantee that the resultant graph is connected and thus only contains the one cycle consisting of all vertices.
+How can we fix the formulation? Even though every vertex is part of _some_ cycle, our constraints do not guarantee that every vertex is part of the _same_ cycle. The solution, which dates back to <Cite id="dantzigFulkersonJohnson1954"/>, is to add a group of so-called _subtour elimination constraints_, which will guarantee that the resultant graph is connected and thus only contains the one cycle consisting of all vertices.
 
 So what are those constraints? Let's look back at <Ref id="fig:tspIpFailureGraphSubtour"/> for inspiration. One way to disallow that particular solution is to enforce that there is at least one edge between the two subtours, i.e.
 

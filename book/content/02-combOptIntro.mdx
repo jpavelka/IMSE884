@@ -48,7 +48,7 @@ Time to bring it all together (with some help from [Wikipedia](https://en.wikipe
 A subfield of mathematical optimization that consists of finding an optimal object from a finite set of objects, where the set of feasible solutions is discrete or can be reduced to a discrete set.
 </Definition>
 
-For this class, we will adopt the formalism of <Cite id="wolsey2020"/> and define a combinatorial optimization problem as<Footnote/>:
+For this class, we will adopt the formalism of <Cite id="wolsey2020" page="3"/> and define a combinatorial optimization problem as<Footnote/>:
 
 <FootnoteBody>
 Notation alert! We'll be using lots of mathematical notation like this in the course. Most of it is standard, and you might already be familiar with it if you've taken some higher-level math courses. I'll try to point out new notation in class as we go along, but you can always check <Ref id="sec:symbols"/> in the appendix for information on the symbols used.
@@ -321,7 +321,7 @@ This one stretches our definition of a <Ref id="prob:combOpt"/> a bit: a solutio
   />
 </Figure>
 
-We'll wrap up this section with perhaps the most famous <Ref id="prob:combOpt"/> of all. The description here is lifted verbatim from <Cite id="wolsey2020"/>.
+We'll wrap up this section with perhaps the most famous <Ref id="prob:combOpt"/> of all.
 
 <Problem id="prob:tsp" title="Traveling Salesman Problem" label="TSP">
 <ProblemInstance>
@@ -348,7 +348,11 @@ A salesman must visit each of $n$ cities exactly once and then return to his sta
 This is a pretty natural condition that holds for many TSP applications. If you take the nodes of the graph to be cities on a map, then it just says that the quickest way from city $i$ to city $k$ is to go directly between them. Maybe some other city $j$ is on the route between them, so that $c_{ij} + c_{jk} = c_{ik}$, but it wouldn't make sense for it to be _quicker_ to travel through $j$ first.
 </FootnoteBody>
 
-This intuitive problem, with obvious applications to e.g. routing delivery drivers, has a long and storied history in the world of optimization. We'll revisit it (as well as all the problems we've discussed so far) several times in this course.
+This intuitive problem, with obvious applications to e.g. routing delivery drivers, has a long and storied history in the world of optimization. One early milestone is <Cite id="dantzigFulkersonJohnson1954"/>, which solved a 49-city instance (without computers, mind you) using techniques we'll be covering soon<Footnote/>. We'll revisit <Ref id="prob:tsp" /> (as well as all the problems we've discussed so far) several times in this course.
+
+<FootnoteBody>
+Check (here)[https://www.math.uwaterloo.ca/tsp/methods/dfj/] for a longer accounting of the techniques used in that paper.
+</FootnoteBody>
 
 ## COPT algorithms {/* sec:combOptAlgos */}
 
@@ -382,7 +386,7 @@ In what follows, we will present both algorithms and approximation algorithms fo
 
 ### Dijkstra's shortest path algorithm {/* sec:dijkstraShortestPath */}
 
-Let's start with an algorithm for <Ref id="prob:shortestPath"/> known as <Ref id="algo:dijkstra"/>. Let's use the graph in <Ref id="fig:shortestPathFirstExample"/> as we illustrate the mechanics.
+Let's start with an algorithm for <Ref id="prob:shortestPath"/> known as <Ref id="algo:dijkstra"/>, which comes from <Cite id="dijkstra1959"/>. Let's use the graph in <Ref id="fig:shortestPathFirstExample"/> as we illustrate the mechanics.
 
 The goal of <Ref id="prob:shortestPath"/> is to find the shortest possible path between vertices $s$ and $t$. During the iterations of the algorithm, we will find shortest paths between $s$ and other vertices $v\in V$. In fact, before we even start, we already know the shortest path from $s$ to one other vertex. Namely, the shortest path from $s$ to itself starts at $s$ and goes... well, nowhere! You're already at your destination!<Footnote/>
 
@@ -626,7 +630,7 @@ Otherwise, there would be a shorter $s$-$u$ path that incorporates the shorter $
 
 ### Prim's MST algorithm {/* sec:primAlgo */}
 
-We now turn our attention to <Ref id="prob:mst"/>, which can be solved by a fairly simple algorithm. The algorithm begins with an empty set $T$, which we will iteratively fill with edges from $E$ until the minimum spanning tree is found. Here's the algorithm:
+We now turn our attention to <Ref id="prob:mst"/>, which can be solved by a fairly simple algorithm<Footnote>Despite the name, <Ref id="algo:prim"/> goes back to <Cite id="jarnik1930"/> and was rediscovered in <Cite id="prim1957"/>.</Footnote>. The algorithm begins with an empty set $T$, which we will iteratively fill with edges from $E$ until the minimum spanning tree is found. Here's the algorithm:
 
 <Algorithm id="algo:prim" caption="Prim's Algorithm" label="Prim's Algorithm">
   <AlgoComment>Initialize</AlgoComment>
@@ -743,7 +747,7 @@ You might want to try something slightly more clever, like calculating each item
 
 Neither approach finds the optimal solution, which is $\{1,4\}$ with a total value of 34. It uses the weight limit exactly, but it contains neither the most valuable item nor the item with the best ratio.
 
-What does work? The algorithm we present uses a common algorithmic technique known as dynamic programming<Footnote/>:
+What does work? The algorithm we present uses a common algorithmic technique known as dynamic programming<Footnote/>, developed at length in <Cite id="bellman1957"/>:
 
 <FootnoteBody>
 If you're familiar with operations research already, you may find the name _dynamic programming_ a little confusing. Other similarly-named concepts in the field (linear programming, integer programming) are classes of _problems_ to be solved, in contrast to dynamic programming which is a class of _algorithms_ for solving problems.
@@ -789,7 +793,7 @@ So we can find values of $f_r(s)$ for larger $r$ and $s$ by checking the solutio
 Since the weight limit is 0, but our definition of <Ref id="prob:knapsack"/> specifies that all item weights are greater than 0.
 </FootnoteBody>
 
-The above is the basis of our dynamic programming algorithm. For a simple implementation, we need to keep track of $f_r(s)$ for all feasible values of $r$ and $s$, i.e. $r\in\{0,1,\cdots,n\}$ and $s\in\{0,1,\cdots,b\}$. As well, we need to know the set of items selected for each setting of $r,s$, which we'll denote by $S_r(s)$. The first several $r,s$ values are easy, and subsequent ones are calculated from earlier solutions using the recursion of <Ref id="eq:knapsackRecursion"/>.
+The above is the basis of our dynamic programming algorithm<Footnote>Solving <Ref id="prob:knapsack"/> with this kind of recursion goes back at least to <Cite id="dantzig1957"/>.</Footnote>. For a simple implementation, we need to keep track of $f_r(s)$ for all feasible values of $r$ and $s$, i.e. $r\in\{0,1,\cdots,n\}$ and $s\in\{0,1,\cdots,b\}$. As well, we need to know the set of items selected for each setting of $r,s$, which we'll denote by $S_r(s)$. The first several $r,s$ values are easy, and subsequent ones are calculated from earlier solutions using the recursion of <Ref id="eq:knapsackRecursion"/>.
 
 The full algorithm looks like this:
 
@@ -1135,7 +1139,7 @@ You can test your knowledge of the algorithm by working out a few examples in <R
 A few notes before we wrap up:
 
 - When an approximation algorithm satisfies $z^{\text{approx}}\leq\alpha z^*$ for some $\alpha$, we often refer to the algorithm as an $\alpha$-approximation algorithm. Hence why we named this algorithm the TSP 2-approximation algorithm.
-- There is another famous approximation algorithm for the metric <Ref id="prob:tsp"/>, known as the [Christofides algorithm](https://en.wikipedia.org/wiki/Christofides_algorithm). It is similar to <Ref id="algo:tsp2Approx"/> in that it starts by finding a minimum spanning tree, but it gets slightly more complicated from there. What it gains from the minor complication is an improved approximation ratio, namely the final solution is guaranteed to be within a factor 1.5 of the optimal instead of 2.
+- There is another famous approximation algorithm for the metric <Ref id="prob:tsp"/>, known as the [Christofides algorithm](https://en.wikipedia.org/wiki/Christofides_algorithm), from <Cite id="christofides1976"/>. It is similar to <Ref id="algo:tsp2Approx"/> in that it starts by finding a minimum spanning tree, but it gets slightly more complicated from there. What it gains from the minor complication is an improved approximation ratio, namely the final solution is guaranteed to be within a factor 1.5 of the optimal instead of 2.
 
 ## Beyond the bespoke {/* sec:beyondBespoke */}
 

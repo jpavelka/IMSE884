@@ -37,7 +37,10 @@ Draft only what was asked for. Leave neighboring outlines alone.
   blocks, even if the sequencing is a bit awkward. If two terms depend on each
   other, each may `<Ref>` the other.
 - `id="def:camelCase"`, `title` in Title Case, synonyms in `alt="A|B"`.
-- Write a full sentence with the term in bold: "An **incumbent** is ...".
+- The term need not appear in the body, since the title already names it. If
+  the sentence would otherwise open with the term, drop it: "A method of ...",
+  not "**Branch and bound** is a method of ...". Where the term does appear in
+  the body, bold it: "Given a graph $G=(V,E)$, a **matching** is ...".
 - State the setting inside the box ("Given a graph $G=(V,E)$, ..."), so it
   makes sense on its own in a tooltip or the glossary.
 - Motivate it in the prose first, and follow with what it means or an example.
@@ -140,15 +143,27 @@ for what.
 
 Reuse an existing figure when one fits, and write simple tables and `<Graph>`
 figures inline. Don't build a new React component unless asked. Instead leave a
-`{/* TODO figure: what it should show */}` comment where it belongs, and don't
-write prose that depends on seeing it.
+TODO (below) where the figure belongs, and don't write prose that depends on
+seeing it.
+
+### TODOs
+
+Anything left for the author to do goes in a `<Revisit>` block where it belongs,
+so it shows on the site. Never use a `{/* ... */}` comment for this: the author
+won't see it.
+
+    <Revisit reason="TODO figure">
+
+    What it should show.
+
+    </Revisit>
 
 ## 4. Write
 
 Edit the chapter in place. The outline bullets become the prose. Follow their
 order and content; they are the author's decisions. A bullet you can't use, or
 that looks wrong, gets reported rather than silently dropped or changed, and
-stays in the file as a `{/* ... */}` comment.
+stays in the file in a `<Revisit>` block whose reason says why.
 
 Wrap the new text, below its heading, in
 

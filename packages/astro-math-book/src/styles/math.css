@@ -971,6 +971,7 @@ body.is-ref-dragging * { cursor: grabbing !important; }
 
 .revisit {
   margin: 1.5em 0;
+  scroll-margin-top: 3.5rem; /* clear of the revisit panel */
   border: 2px dashed var(--revisit-border);
   border-radius: 3px;
   background: var(--revisit-bg);
@@ -1079,6 +1080,7 @@ body.is-ref-dragging * { cursor: grabbing !important; }
 /* Below the mobile header */
 @media (max-width: 640px) {
   .revisit-panel { top: calc(var(--mobile-header-height, 49px) + 0.5rem); }
+  .revisit { scroll-margin-top: calc(var(--mobile-header-height, 49px) + 3.5rem); }
 }
 
 .revisit-panel button {
