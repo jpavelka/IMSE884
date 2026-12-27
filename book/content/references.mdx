@@ -5,4 +5,10 @@ order: 103
 
 import { Bibliography } from '@/components';
 
-<Bibliography />
+<p className="bib-group">Books</p>
+
+<Bibliography citedOnly types={['book', 'booklet']} />
+
+<p className="bib-group">Articles and chapters</p>
+
+<Bibliography citedOnly types={['article', 'incollection', 'inproceedings', 'conference', 'techreport', 'phdthesis', 'mastersthesis']} />

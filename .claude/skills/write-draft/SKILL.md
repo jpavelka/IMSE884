@@ -67,6 +67,11 @@ Draft only what was asked for. Leave neighboring outlines alone.
 
 - `<Cite>` goes in the surrounding prose, **never inside** a Definition,
   Theorem, Lemma, Proposition or Corollary.
+- If working a citation into a sentence feels forced, such as a sentence that
+  exists mostly to hold its sources, keep the prose plain and put the citation
+  in a footnote: `<Footnote/>` in the sentence, then a `<FootnoteBody>` like
+  "See <Cite .../> and <Cite .../>." The rules here (`<Revisit>`, no cites
+  inside theorem environments) apply in footnotes too.
 - Prefer keys already in `book/references.bib`. You may add a new source, on
   these conditions:
   - Look it up online. Never write an entry from memory. If you can't confirm
@@ -78,8 +83,10 @@ Draft only what was asked for. Leave neighboring outlines alone.
     itself or only confirmed that it exists:
     `<Revisit reason="New source. ..."><Cite id="key"/></Revisit>`
 - Never invent a page number or attribution.
-- `<Cite>` renders in parentheses, "(Land and Doig, 1960)", so never use it as
-  a word in the sentence. Write "due to Land and Doig <Cite .../>".
+- Let the citation itself be the noun, without naming the authors first. Write
+  "as shown in <Cite .../>", not "as shown by Land and Doig in <Cite .../>" or
+  "due to Land and Doig <Cite .../>". It renders in parentheses, "as shown in
+  (Land and Doig, 1960)", which is fine.
 
 ### Checking against textbooks
 

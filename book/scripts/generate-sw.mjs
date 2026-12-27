@@ -4,7 +4,7 @@ const { count, size } = await generateSW({
   swDest: 'dist/sw.js',
   globDirectory: 'dist',
   globPatterns: [
-    '**/*.{html,js,css,woff,woff2,ico,png,svg,webp,webmanifest}',
+    '**/*.{html,js,css,woff,woff2,ico,png,jpg,svg,webp,webmanifest}',
     'ref-tooltips.json',
     'pagefind/**',
   ],

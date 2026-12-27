@@ -140,6 +140,15 @@ function authorListFormatted(authors) {
   }).join(', ');
 }
 
+// The site's name, e.g. "doi.org", for use where the whole URL is too long.
+function siteName(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
 // ── Entry formatter → HTML ───────────────────────────────────────────────────
 
 function esc(s) {
@@ -200,7 +209,11 @@ function formatEntry(entry) {
     }
   }
 
-  const urlPart = f.url ? ` <a href="${esc(f.url)}">${esc(f.url)}</a>` : '';
+  // Both texts are in the markup: CSS shows the site name in popups and the full
+  // URL everywhere else.
+  const urlPart = f.url
+    ? ` <a class="bib-url" href="${esc(f.url)}"><span class="bib-url-short">${esc(siteName(f.url))}</span><span class="bib-url-full">${esc(f.url)}</span></a>`
+    : '';
 
   // Books italicise the title in the header; others show it plainly then detail
   const isBook = entry.type === 'book' || entry.type === 'booklet';
@@ -209,9 +222,15 @@ function formatEntry(entry) {
   return `${authorStr} (${yearStr}). ${titlePart}${detail}${urlPart}`;
 }
 
+// Root-relative paths (files in public/) need the site's base path in front.
+function withBase(url, base) {
+  if (!url.startsWith('/') || url.startsWith('//')) return url;
+  return base.replace(/\/$/, '') + url;
+}
+
 // ── Main builder ─────────────────────────────────────────────────────────────
 
-function buildBibliography(root) {
+function buildBibliography(root, base) {
   const bibPath = join(root, 'references.bib');
   if (!existsSync(bibPath)) {
     console.warn('[bibliography] references.bib not found — skipping');
@@ -231,7 +250,7 @@ function buildBibliography(root) {
       label: `${authorLabel(authors)}, ${year}`,
       sortKey: (authors[0]?.last ?? '').toLowerCase() + year,
       formatted: formatEntry(entry),
-      ...(entry.fields.image ? { image: entry.fields.image.trim() } : {}),
+      ...(entry.fields.image ? { image: withBase(entry.fields.image.trim(), base) } : {}),
     };
   }
 
@@ -245,11 +264,13 @@ function buildBibliography(root) {
 
 export function bibliographyIntegration() {
   let projectRoot;
+  let base = '/';
   let server;
   return {
     name: 'astro-bibliography',
     hooks: {
       'astro:config:done': ({ config }) => {
+        base = config.base;
         projectRoot = config.root instanceof URL
           ? fileURLToPath(config.root)
           : String(config.root);
@@ -263,11 +284,11 @@ export function bibliographyIntegration() {
               buildStart() {
                 if (!projectRoot) return;
                 this.addWatchFile(join(projectRoot, 'references.bib'));
-                buildBibliography(projectRoot);
+                buildBibliography(projectRoot, base);
               },
               watchChange(id) {
                 if (projectRoot && id === join(projectRoot, 'references.bib')) {
-                  buildBibliography(projectRoot);
+                  buildBibliography(projectRoot, base);
                   // Vite caches the virtual bibliography module, so reload it to pick up the new file
                   for (const env of Object.values(server?.environments ?? {})) {
                     const mod = env.moduleGraph.getModuleById('\0virtual:astro-math-book/bibliography');

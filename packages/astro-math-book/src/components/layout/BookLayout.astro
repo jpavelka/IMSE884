@@ -126,7 +126,13 @@ const nextChapter = currentIndex >= 0 ? chapterLink(currentIndex + 1) : undefine
             if (done) return;
             done = true;
             // On reload or back/forward the browser restores the position itself.
-            if (fresh) document.getElementById(id)?.scrollIntoView();
+            if (fresh) {
+              let target = document.getElementById(id);
+              // Text in a footnote is hidden: go to the footnote's marker instead.
+              const note = target?.closest('[data-fn-body], [data-fn-tooltip]');
+              if (note) target = document.getElementById('fn-ref-' + (note.dataset.fnBody ?? note.dataset.fnTooltip));
+              target?.scrollIntoView();
+            }
             // Two frames, so the scroll has happened before the page is uncovered.
             requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-seeking')));
           };

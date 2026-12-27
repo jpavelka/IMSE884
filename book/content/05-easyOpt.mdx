@@ -174,7 +174,7 @@ $$
 $$
 </Definition>
 
-The main result of this section is an extension of <Ref id="thm:minkowskiWeylBounded" /> to any (in particular, unbounded) polyhedron. We state it now without proof.
+The main result of this section is an extension of <Ref id="thm:minkowskiWeylBounded" /> to any (in particular, unbounded) polyhedron. We state it now without proof. One direction, that every polyhedron decomposes this way, goes back to <Cite id="minkowski1896"/>, and the converse to <Cite id="weyl1935"/>.
 
 <Theorem id="thm:minkowskiWeyl" title="Minkowski–Weyl Theorem">
 A set $P \subseteq \R^n$ is a polyhedron if and only if there are finitely many points $v^i$ and vectors $r^j$ with
@@ -244,7 +244,11 @@ The **primal** is the original <Ref id="prob:lp" /> instance $\max\{cx : Ax \leq
 
 The names describe a relationship between the two instances: <Ref id="eq:lpExample2d" /> is the primal, and <Ref id="eq:lpExample2dDual" /> is its dual. Note that $y$ is a row vector, like $c$, which is why we write $yb$ and $yA$.
 
-Some careful rearranging of the defining systems will yield this important result:
+The theory of this primal-dual relationship goes back to the earliest days of linear programming<Footnote/>. Some careful rearranging of the defining systems will yield this important result:
+
+<FootnoteBody>
+See <Cite id="vonNeumann1947"/> and <Cite id="galeKuhnTucker1951"/>.
+</FootnoteBody>
 
 <Theorem>
 The <Ref id="def:lpDual" altLabel='dual'/> of a <Ref id="def:lpDual" altLabel='dual'/> is equivalent to the <Ref id="def:lpPrimal" altLabel='primal'/>.
@@ -303,7 +307,7 @@ Suppose there were a dual feasible $y$. By <Ref id="thm:weakDuality"/>, $cx \leq
 If the <Ref id="def:lpPrimal" altLabel='primal'/> has an optimal solution, then so does the <Ref id="def:lpDual" altLabel='dual'/>, and the two optimal values are equal.
 </Theorem>
 
-We present this result without proof; see <Cite id="schrijver1998theory"/> for a thorough treatment.
+We present this result without proof; see <Cite id="galeKuhnTucker1951"/> for the first published statement and proof, or <Cite id="schrijver1998theory"/> for a modern treatment.
 
 Between them, weak and strong duality limit which combinations of outcomes a primal-dual pair can have, as summarized in <Ref id="tab:primalDualStatus"/>. An optimal solution on either side forces one on the other, and an unbounded problem forces its partner to be infeasible.
 
@@ -349,7 +353,7 @@ Since $x$ and $y$ are feasible, $y \geq 0$, $b - Ax \geq 0$, $yA - c \geq 0$, an
 
 What does this mean for us in words? Let's dissect the condition $y_i (b_i - a_i x) = 0$. The term $b_i - a_i x$ is the slack $s_i$ in the $i$th constraint. Saying $y_i s_i = 0$ is saying that one or the other must be zero. So we're saying that for any optimal primal-dual pair and any constraint, either the constraint is tight (no slack) or the associated dual variable is 0. The other condition, $(y A_j - c_j)\, x_j = 0$, says the same thing from the dual perspective. Then <Ref id="thm:compSlackness" /> gives us a nice characterization of what optimal solutions look like structurally.
 
-The discussions in this section should bring to mind our discussion of "certificates" in <Ref id="sec:complexityIntro" />, specifically our definition of <Ref id="def:classNP" />. If we think we've solved an instance of <Ref id="prob:lp" />, we can prove it with a pair of primal/dual solutions satisfying <Ref id="cor:dualityCertificate" /> or <Ref id="thm:compSlackness" />. The next result gives us a certificate for infeasibility too.
+The discussions in this section should bring to mind our discussion of "certificates" in <Ref id="sec:complexityIntro" />, specifically our definition of <Ref id="def:classNP" />. If we think we've solved an instance of <Ref id="prob:lp" />, we can prove it with a pair of primal/dual solutions satisfying <Ref id="cor:dualityCertificate" /> or <Ref id="thm:compSlackness" />. The next result gives us a certificate for infeasibility too. It dates back to the 1890s, well before linear programming existed<Footnote>See <Cite id="farkas1902"/>, or <Cite id="schrijver1998theory"/> for the history.</Footnote>.
 
 <Theorem id="thm:farkas" title="Farkas' Lemma" refByTitle>
 Exactly one of the following systems has a solution:
@@ -434,7 +438,7 @@ It is good news for us that there will always be a vertex solution. Nontrivial p
 
 #### Simplex algorithm {/* sec:simplex */}
 
-But we can be smarter about it. If you've studied <Ref id="prob:lp" /> before, you surely know the Simplex algorithm. Simplex takes steps between neighboring vertices in a way that successively increases objective values. Once you're done, you're at the optimal solution.
+But we can be smarter about it. If you've studied <Ref id="prob:lp" /> before, you surely know the Simplex algorithm, introduced by <Cite id="dantzig1951"/>. Simplex takes steps between neighboring vertices in a way that successively increases objective values. Once you're done, you're at the optimal solution.
 
 We won't redefine the algorithm here, but let's remind ourselves with an example. We'll use the polytope from <Ref id="fig:polytopeExample3d" /> and an objective function of $2x_1+x_2+3x_3$. Simplex wants equality constraints, so each inequality $a x \leq \beta$ gets a _slack variable_ $s \geq 0$ so we can write the constraint as $a x + s = \beta$. For the polytope of <Ref id="fig:polytopeExample3d" /> that gives
 
@@ -468,7 +472,7 @@ The most famous example: <Cite id="kleeMinty1972"/>. Furthermore, if [recent cla
 
 #### <Ref id="prob:lp" /> in polynomial time {/* sec:lpPolyTime */}
 
-But we know from <Ref id="sec:complexityIntro" /> that <Ref id="prob:lp" /> is polynomial-time solvable. This was first demonstrated by <Cite id="khachiyan1979"/> with an algorithm known as the _ellipsoid method_, though it never proved to be usable in practice. Nevertheless, that result allows us to state the following:
+But we know from <Ref id="sec:complexityIntro" /> that <Ref id="prob:lp" /> is polynomial-time solvable. This was first demonstrated in <Cite id="khachiyan1979"/> with an algorithm known as the _ellipsoid method_, though it never proved to be usable in practice. Nevertheless, that result allows us to state the following:
 
 <Theorem id="thm:lpPolyTime" title="LP is Solvable in Polynomial Time">
 There is a polynomial-time algorithm for <Ref id="prob:lp"/> with rational data.
@@ -492,8 +496,7 @@ What if the polyhedron is unbounded, such that the $\log$ term can become arbitr
 
 We've yet to discuss the $\mu$ term. This starts as a large positive number, making the slack penalty very strong. We then start decreasing it, letting the true objective function take over.
 
-The algorithm: start with a feasible point in the interior of the polyhedron<Footnote/> and a big $\mu$. Shrink $\mu$ a little, then update the point with one Newton step<Footnote/>, which is the solution of a linear system. Repeat. <Ref id="fig:interiorPath" /> illustrates how
-the iterates move from an interior point to an optimal solution.
+The algorithm: start with a feasible point in the interior of the polyhedron<Footnote/> and a big $\mu$. Shrink $\mu$ a little, then update the point with one Newton step<Footnote/>, which is the solution of a linear system. Repeat. <Ref id="fig:interiorPath" /> illustrates how the iterates move from an interior point to an optimal solution.
 
 <FootnoteBody>
 There are common ways of doing this, though we won't discuss them here.
@@ -585,7 +588,7 @@ Let $A$ be a matrix. The following are equivalent:
 **Appending a copy of a row.** Every square submatrix of $A$ is also a submatrix of the new matrix, so (7) implies (1). To show that (1) implies (7), let $C$ be a square submatrix of the new matrix. If $C$ uses both the row and its copy, it has two identical rows, so $\det C = 0$. Otherwise, $C$ is a submatrix of $A$, possibly with its rows in a different order. Reordering rows at most changes the sign of the determinant. In every case, $\det C \in \{0, 1, -1\}$.
 </Proof>
 
-The main result of this section is that having a <Ref id="def:tu" /> constraint matrix, in a sense, totally encapsulates what it means for a polyhedron to be integral.
+The main result of this section, from <Cite id="hoffmanKruskal1956"/>, is that having a <Ref id="def:tu" /> constraint matrix, in a sense, totally encapsulates what it means for a polyhedron to be integral.
 
 <Theorem id="thm:hoffmanKruskal" title="Hoffman–Kruskal">
 Let $A$ be an integer matrix. Then $A$ is <Ref id="def:tu"/> if and only if the polyhedron $\{x : Ax \leq b,\ x \geq 0\}$ is integral for every integer vector $b$ for which it is nonempty.
@@ -615,7 +618,11 @@ To turn this into a fractional vertex, let $I$ and $J$ index the rows and column
 
 Hopefully you're starting to see how the <Ref id="def:tu" /> concept can be useful: If we know the constraint matrix for a particular class of problems is <Ref id="def:tu" />, we know that it is enough to solve an <Ref id="prob:ip" /> formulation of the problem as an <Ref id="prob:lp" /> (via the <Ref id="def:lpRelaxation" />). Assuming creating the <Ref id="prob:lp" /> instance takes polynomial time (i.e. not too many variables/constraints or too big constants, as compared to the instance size), then the problem is solvable in polynomial time!
 
-However, you might be looking at the definition and thinking it's not terribly useful. Who wants to check the determinant of every square submatrix? This next result, due to Heller and Tompkins <Cite id="heller1956"/> (and which we'll state without proof), gives us an easier way to characterize <Ref id="def:tu" /> for a certain class of matrices.
+However, you might be looking at the definition and thinking it's not terribly useful. Who wants to check the determinant of every square submatrix? This next result<Footnote/>, which we'll state without proof, gives us an easier way to characterize <Ref id="def:tu" /> for a certain class of matrices.
+
+<FootnoteBody>
+Attribution for this result is a little confusing, I'm not sure I fully understand it actually. It comes from the paper <Cite id="heller1956"/>, explaining the common name of the theorem. But apparently the most general form of the result was due to Alan Hoffman and/or David Gale, who wrote it in an appendix to the original paper.
+</FootnoteBody>
 
 <Theorem id="thm:hellerTompkins" title="Heller–Tompkins">
 Let $A$ be a matrix with entries in $\{0, \pm 1\}$ and at most two nonzero entries in each column. Then $A$ is <Ref id="def:tu"/> if and only if its rows can be partitioned into two sets $M_1$ and $M_2$ such that, for every column with two nonzero entries:
@@ -733,7 +740,7 @@ $$
 \begin{bmatrix} M \\ -M \\ \identity \end{bmatrix} x \leq \begin{bmatrix} b \\ -b \\ u \end{bmatrix}.
 $$
 
-We can build this block matrix from $M$ by appending a copy of each row, multiplying the copies by $-1$, and then appending the rows of the identity. All of these preserve total unimodularity (<Ref id="thm:tuOperations"/>), so the block matrix is <Ref id="def:tu"/>. Since the supplies and capacities are integers, <Ref id="thm:hoffmanKruskal"/> then tells us that the feasible region of the <Ref id="def:lpRelaxation"/>, which also has $x \geq 0$, is integral. So if there is any feasible flow, we can find an optimal one by solving an <Ref id="prob:lp"/>. (In practice, specialized algorithms are faster still <Cite id="ahuja1993network"/>.)
+We can build this block matrix from $M$ by appending a copy of each row, multiplying the copies by $-1$, and then appending the rows of the identity. All of these preserve total unimodularity (<Ref id="thm:tuOperations"/>), so the block matrix is <Ref id="def:tu"/>. Since the supplies and capacities are integers, <Ref id="thm:hoffmanKruskal"/> then tells us that the feasible region of the <Ref id="def:lpRelaxation"/>, which also has $x \geq 0$, is integral. So if there is any feasible flow, we can find an optimal one by solving an <Ref id="prob:lp"/>. (In practice, specialized algorithms are faster still, see <Cite id="ahuja1993network"/>.)
 </Proof>
 
 It turns out that many problems are flows in disguise. For example, <Ref id="prob:shortestPath"/> amounts to sending a single unit from $s$ to $t$ as cheaply as possible: set $b_s = 1$, $b_t = -1$, every other $b_v = 0$ and every capacity to $1$. If you can formulate your problem as a network flow problem, you've got a polynomial-time solvable problem on your hands.
@@ -765,7 +772,7 @@ All nine edge constraints are tight there, and eight of them are linearly indepe
 
 ### König's Theorem {/* sec:konig */}
 
-We conclude this section with a classic result about bipartite graphs. It relates two <Ref id="prob:combOpt" />s we haven't encountered yet, one about edges and one about vertices. The first asks for as large a <Ref id="def:matching" useTitle textTransform="lowercase"/> as we can find.
+We conclude this section with a classic result about bipartite graphs, from <Cite id="konig1931"/>. It relates two <Ref id="prob:combOpt" />s we haven't encountered yet, one about edges and one about vertices. The first asks for as large a <Ref id="def:matching" useTitle textTransform="lowercase"/> as we can find.
 
 <Problem id="prob:maxMatching" title="Maximum Matching Problem" label="MaxMatch">
 <ProblemInstance>
@@ -869,7 +876,7 @@ Everything so far in this chapter has leaned on polyhedra. We're going to set th
 
 The answer starts somewhere that may seem unrelated: linear algebra. Take a matrix and look at its columns. Some collections of columns are <Ref id="def:linearIndependence" altLabel="linearly independent"/> and some are not, and the independent ones follow a couple of simple rules. First, if you remove vectors from an independent collection, what's left is still independent. Second, suppose $A$ and $B$ are both independent collections and $B$ has more vectors. Then some vector of $B$ is not in the span of $A$ (otherwise all of $B$ would fit inside a space of dimension $|A|$), so we can add it to $A$ and keep independence.
 
-Neither rule mentions vectors in any essential way. They are statements about which subsets of some finite set count as "independent." In 1935, Whitney proposed taking the rules themselves as the definition <Cite id="whitney1935"/>, and the resulting object is called a matroid, as in "something like a matrix."
+Neither rule mentions vectors in any essential way. They are statements about which subsets of some finite set count as "independent." Taking the rules themselves as the definition was proposed in <Cite id="whitney1935"/>, and the resulting object is called a matroid, as in "something like a matrix."
 
 ### Definitions {/* sec:matroidDefs */}
 
@@ -946,7 +953,7 @@ This is no accident. A piece with $k$ vertices can hold at most $k - 1$ edges of
   <ForestExchangeFigure client:only="react" />
 </Figure>
 
-When $G$ is connected, the bases of its graphic matroid are precisely the <Ref id="def:spanningTree" altLabel="spanning trees"/> of $G$. And the matrix was hiding there all along: a set of edges contains no cycle exactly when the corresponding columns of a <Ref id="def:directedIncidenceMatrix" textTransform="lowercase"/> (orient the edges however you like) are linearly independent. So every graphic matroid is a linear matroid. The reverse direction of the abstraction is not true: there are matroids that no matrix can represent <Cite id="oxley2011matroid"/>.
+When $G$ is connected, the bases of its graphic matroid are precisely the <Ref id="def:spanningTree" altLabel="spanning trees"/> of $G$. And the matrix was hiding there all along: a set of edges contains no cycle exactly when the corresponding columns of a <Ref id="def:directedIncidenceMatrix" textTransform="lowercase"/> (orient the edges however you like) are linearly independent. So every graphic matroid is a linear matroid. The reverse direction of the abstraction is not true: there are matroids that no matrix can represent<Footnote>Interested readers can see <Cite id="schrijver2003combOpt" page="655"/></Footnote>.
 
 Finally, here's a family that is _not_ a matroid: the independent sets of vertices in a graph. They are hereditary, but exchange can fail. Take a path $a - b - c$. Both $\{b\}$ and $\{a, c\}$ are independent, yet neither $a$ nor $c$ can be added to $\{b\}$.
 
@@ -967,7 +974,7 @@ Now suppose each element $e \in E$ has a weight $w_e$, and we want a basis with 
   <AlgoReturn>$S$</AlgoReturn>
 </Algorithm>
 
-Notice that we can run this on any hereditary family, matroid or not. The remarkable fact, highlighted by Edmonds <Cite id="edmonds1971matroids"/>, is that matroids are _exactly_ the families on which it can be trusted.
+Notice that we can run this on any hereditary family, matroid or not. The remarkable fact is that matroids are _exactly_ the families on which it can be trusted<Footnote>The ($\Leftarrow$) direction of <Ref id="thm:matroidGreedy"/>, goes back to <Cite id="rado1957"/>. The ($\Rightarrow$) direction came later <Cite id="gale1968"/>, <Cite id="edmonds1971matroids"/>.</Footnote>.
 
 <Theorem id="thm:matroidGreedy" title="Matroids and the Greedy Algorithm">
 Let $\mathcal{I}$ be a hereditary family of subsets of $E$ containing $\emptyset$. Then <Ref id="algo:matroidGreedy"/> returns a maximum-weight maximal independent set for every weight function $w$ if and only if $(E, \mathcal{I})$ is a matroid.

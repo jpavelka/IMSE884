@@ -363,6 +363,10 @@ The inline form is detected automatically, except in JSX passed as a prop (such 
 
 Each `astro build` logs one warning per `<Revisit>` found in the content directory, with its file, line number and reason. The build still succeeds. The dev server does not warn.
 
+In the dev server, each `<Revisit>` also has a "remove" button. After you confirm, it deletes the opening and closing tags from the MDX file, keeps what they wrapped, and reloads the page. Tags in JSX passed as a prop get no button.
+
+A floating panel in the dev server also shows how many `<Revisit>` items are on the page, with arrows to step through them.
+
 ## Drafts
 
 Unfinished content can live in the repo without being published. Drafts are visible in `npm run dev` and hidden from `astro build`, which covers the website, the search index, the PDFs, and all draft content from the registry except a bare label. A `<Ref>` from published content to something in a draft still renders its number or label (e.g. "§5.1") as plain text, with no link or tooltip, and draft entries are left out of search and the glossary.
@@ -1018,7 +1022,9 @@ Place `references.bib` in the root of your project:
 }
 ```
 
-The optional `image` field sets a cover image shown in citation tooltips.
+The optional `image` field sets a cover image shown in citation tooltips and in `<Bibliography />`. It can be a full URL or a path to a file in `public/` (such as `/covers/rudin.jpg`), in which case Astro's `base` path is added for you.
+
+An entry's `url` is shown in full (wrapping if needed) in `<Bibliography />`, and as just the site's name (such as `doi.org`) in citation popups.
 
 ### 2. Cite inline
 
@@ -1039,6 +1045,28 @@ For the original treatment, see <Cite id="euler1748" page="112" />.
 ```
 
 `<Bibliography />` renders all entries from `references.bib`, sorted alphabetically by author and year.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `citeIds` | `string[]` | all entries | Only list these citation keys |
+| `types` | `string[]` | all types | Only list these BibTeX entry types, in lowercase |
+| `citedOnly` | `boolean` | `false` | Only list entries cited with `<Cite>` somewhere in the content |
+
+Each cited entry gets a "See references (x)" toggle listing links to every place it is cited, labelled by section. The content directory's `.mdx` files are scanned for `<Cite id="...">`. The id must be a plain string. Cites inside `{/* */}` comments don't count, and neither do cites in drafts when drafts are hidden.
+
+Use `types` to split the list into sections:
+
+```mdx
+## Books
+
+<Bibliography types={['book']} />
+
+## Articles
+
+<Bibliography types={['article', 'incollection']} />
+```
+
+An entry whose type isn't named in any of the lists won't appear.
 
 ---
 
@@ -1375,6 +1403,9 @@ import registry from 'virtual:astro-math-book/registry';
 
 import bibliography from 'virtual:astro-math-book/bibliography';
 // Record<string, BibEntry>
+
+import citations from 'virtual:astro-math-book/citations';
+// Record<string, { href: string; label: string }[]>
 ```
 
 TypeScript types are provided automatically via `src/virtual.d.ts`.

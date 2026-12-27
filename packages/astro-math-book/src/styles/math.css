@@ -1042,6 +1042,71 @@ body.is-ref-dragging * { cursor: grabbing !important; }
 .revisit-marker:hover .revisit-reason,
 .revisit-marker:focus .revisit-reason { display: block; }
 
+/* Dev server only */
+.revisit-remove {
+  margin-left: 0.5em;
+  padding: 0 0.4em;
+  border: 1px solid var(--revisit-border);
+  border-radius: 3px;
+  background: none;
+  color: var(--revisit-border);
+  font-family: system-ui, sans-serif;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.revisit-panel {
+  position: fixed;
+  top: 0.5rem;
+  right: 0.5rem;
+  opacity: 0.6;
+  z-index: 15; /* under the mobile menu and search */
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.4em 0.75em;
+  border: 2px dashed var(--revisit-border);
+  border-radius: 3px;
+  background: var(--bg, #fff);
+  color: var(--text, inherit);
+  font-family: system-ui, sans-serif;
+  font-size: 0.8rem;
+}
+
+.revisit-panel:hover,
+.revisit-panel:focus-within { opacity: 1; }
+
+/* Below the mobile header */
+@media (max-width: 640px) {
+  .revisit-panel { top: calc(var(--mobile-header-height, 49px) + 0.5rem); }
+}
+
+.revisit-panel button {
+  padding: 0 0.5em;
+  border: 1px solid var(--revisit-border);
+  border-radius: 3px;
+  background: none;
+  color: var(--revisit-border);
+  cursor: pointer;
+}
+
+.revisit-panel-position {
+  min-width: 3.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.revisit-current {
+  outline: 3px solid var(--revisit-border);
+  outline-offset: 3px;
+}
+
+@media print {
+  .revisit-remove,
+  .revisit-panel { display: none; }
+  .revisit-current { outline: none; }
+}
+
 /* A revisit inside a footnote is out of sight until the footnote is opened, so
    box the footnote's number too. */
 .ref:has(> .footnote-tooltip :is(.revisit, .revisit-inline)) > .footnote-marker sup,
@@ -1103,6 +1168,13 @@ body.is-ref-dragging * { cursor: grabbing !important; }
   font-size: 0.85em;
 }
 
+/* Group label above a bibliography list; not a heading, so it stays out of the ToC */
+.content .bib-group {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 2.5rem 0 0.75rem;
+}
+
 .bibliography {
   margin: 1.5em 0;
 }
@@ -1135,6 +1207,48 @@ body.is-ref-dragging * { cursor: grabbing !important; }
 
 .bib-entry:last-child {
   border-bottom: 1px solid var(--border);
+}
+
+/* "See references (x)" under a bibliography entry */
+.bib-cites {
+  text-indent: 0;
+  font-size: 0.92em;
+  color: var(--text-muted);
+}
+
+.bib-cites summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.bib-cites ul {
+  margin: 0.25em 0 0;
+}
+
+/* The citation just jumped to from the bibliography */
+.cite:target {
+  background: color-mix(in srgb, #facc15 35%, transparent);
+}
+
+@media print {
+  .bib-cites { display: none; }
+}
+
+/* Links in formatted citations (bibliography and cite tooltips) */
+.bib-url {
+  overflow-wrap: anywhere;
+}
+
+.bib-url-short,
+.ref-tooltip .bib-url-full,
+#ref-sheet-body .bib-url-full {
+  display: none;
+}
+
+/* Popups (the hover tooltip, or the bottom sheet on phones) show the site name only */
+.ref-tooltip .bib-url-short,
+#ref-sheet-body .bib-url-short {
+  display: inline;
 }
 
 /* ── YouTube embeds ── */

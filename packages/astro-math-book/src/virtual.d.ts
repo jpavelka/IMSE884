@@ -14,6 +14,11 @@ declare module 'virtual:astro-math-book/bibliography' {
   export default bibliography;
 }
 
+declare module 'virtual:astro-math-book/citations' {
+  const citations: Record<string, { href: string; label: string }[]>;
+  export default citations;
+}
+
 declare module 'virtual:astro-math-book/bibliography-href' {
   const bibliographyHref: string;
   export default bibliographyHref;

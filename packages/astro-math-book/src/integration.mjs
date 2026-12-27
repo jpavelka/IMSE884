@@ -17,12 +17,15 @@ import { registryIntegration } from './plugins/astro-registry.mjs';
 import { bibliographyIntegration } from './plugins/bibliography.mjs';
 import { revisitWarningsIntegration } from './plugins/revisit-warnings.mjs';
 import { rehypeCodeCopy } from './plugins/rehype-code-copy.mjs';
+import { revisitRemoveIntegration } from './plugins/revisit-remove.mjs';
+import { findCitations, remarkCiteAnchors } from './plugins/citations.mjs';
 import './plugins/katex-cache.mjs';
 
 const VM_MACROS   = 'virtual:astro-math-book/katex-macros';
 const VM_REGISTRY = 'virtual:astro-math-book/registry';
 const VM_BIB      = 'virtual:astro-math-book/bibliography';
 const VM_BIB_HREF = 'virtual:astro-math-book/bibliography-href';
+const VM_CITES    = 'virtual:astro-math-book/citations';
 
 /**
  * @typedef {{
@@ -105,6 +108,7 @@ export function mathBook(options = {}) {
                 if (id === VM_REGISTRY)  return '\0' + VM_REGISTRY;
                 if (id === VM_BIB)       return '\0' + VM_BIB;
                 if (id === VM_BIB_HREF)  return '\0' + VM_BIB_HREF;
+                if (id === VM_CITES)     return '\0' + VM_CITES;
               },
               load(id) {
                 if (id === '\0' + VM_MACROS) {
@@ -121,6 +125,12 @@ export function mathBook(options = {}) {
                 if (id === '\0' + VM_BIB_HREF) {
                   return `export default ${JSON.stringify(bibliographyHref)};`;
                 }
+                if (id === '\0' + VM_CITES) {
+                  const { files, citations } = findCitations(getChaptersDir(), { showDrafts, chapterBase: urlBase ?? `/${bookSlug}` });
+                  // In dev, rebuild the list when a chapter changes
+                  for (const file of files) this.addWatchFile(file);
+                  return `export default ${JSON.stringify(citations)};`;
+                }
               },
             }],
           },
@@ -128,6 +138,7 @@ export function mathBook(options = {}) {
             registryIntegration({ katexMacros, environments, symbols, symbolsSlug, bookSlug, contentDir, chapterBase: urlBase, showDrafts }),
             bibliographyIntegration(),
             revisitWarningsIntegration({ contentDir: resolvedContentDir }),
+            revisitRemoveIntegration({ getContentDir: getChaptersDir }),
             // Astro 7's default Markdown processor (satteri) ignores remark/rehype
             // plugins, so the numbering pipeline must run on the unified processor.
             mdx({
@@ -138,7 +149,9 @@ export function mathBook(options = {}) {
                   ...(isDev ? [pipelineStart] : []),
                   [wrap('drafts', remarkDrafts), { showDrafts }],
                   wrap('section-refs',  remarkSectionRefs),
-                  wrap('revisit',       remarkRevisit),
+                  // Before equations, which moves inline footnote text
+                  wrap('cite-anchors',  remarkCiteAnchors),
+                  [wrap('revisit',      remarkRevisit),      { dev: isDev, getContentDir: getChaptersDir }],
                   [wrap('heading-texts', remarkHeadingTexts), { getRegistryPath }],
                   wrap('remark-math',   remarkMath),
                   [wrap('equations',    remarkEquations),    { getRegistryPath }],
