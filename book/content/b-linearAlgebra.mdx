@@ -348,7 +348,7 @@ Let $A$ be an $m \times n$ matrix.
 If the rank is less than $n$, the columns of $A$ are linearly dependent, so $\sum_j A_j d_j = \zeros$ for some $d \neq \zeros$. If the rank is $n$ and $Ax = Ax' = b$, then $A(x - x') = \zeros$. The columns are linearly independent, so $x - x' = \zeros$.
 </Proof>
 
-<Revisit reason="Draft of affine independence and dimension, needed for faces and facets in chapter 7.">
+<Revisit reason="Draft of affine independence and dimension, needed for faces and facets in chapter 8.">
 
 ### Affine independence and dimension {/* sec:affineIndependence */}
 
@@ -369,6 +369,23 @@ A set $S \subseteq \R^n$ is **full-dimensional** if $\dim S = n$, where $\dim S$
 </Definition>
 
 We will use the following fact without proof. Let $P = \{x : Ax \leq b\}$ be a nonempty polyhedron, and let $A^= x = b^=$ be the constraints of $P$ that hold with equality at _every_ point of $P$. Then $\dim P$ is $n$ minus the rank of $A^=$.
+
+</Revisit>
+
+<Revisit reason="New definition of projection, used in chapters 5 and 7">
+
+### Projection {/* sec:projection */}
+
+<Definition id="def:projection" title="Projection">
+The **projection** of a set $S \subseteq \R^{n+k}$ onto the variables $x \in \R^n$ is
+
+$$
+\{ x \in \R^n : (x, w) \in S \text{ for some } w \in \R^k \}.
+$$
+
+</Definition>
+
+In words, we keep the $x$ part of every point in $S$ and forget the rest. A point is in the projection as long as _some_ choice of $w$ completes it to a point of $S$.
 
 </Revisit>
 

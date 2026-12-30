@@ -5,7 +5,9 @@ chapterId: sec:cuttingPlanes
 draft: true
 ---
 
-import { AnnotatedAlign, Cite, Definition, Footnote, FootnoteBody, Problem, ProblemInstance, ProblemQuestion, Proof, Proposition, Ref, Remark, Theorem, Revisit } from '@/components';
+import { UflProjection } from '@/components/UflProjectionFigure';
+import { Graph } from '@/components/Graph';
+import { AnnotatedAlign, Cite, Definition, Footnote, PrintExtra, Figure, Table, Problem, ProblemInstance, ProblemQuestion, Proof, Proposition, Ref, Remark, Revisit } from '@/components';
 
 <Revisit reason="Drafted section, needs review">
 
@@ -13,13 +15,11 @@ import { AnnotatedAlign, Cite, Definition, Footnote, FootnoteBody, Problem, Prob
 
 But there's something else we can do. Back in <Ref id="fig:cliqueFormulation"/> we saw two ways to write down the same <Ref id="def:independentSet" altLabel="independent sets"/> on a triangle, one with an inequality for each edge and one with a single inequality for all three vertices. The integer solutions were identical, but the LP relaxations weren't, and only one of them gave a tight bound. That means the constraints we start with are a choice, and some choices are better than others. In fact, we need not be limited to what we started with. We may decide to add new inequalities that trim away fractional solutions, so long as we don't lose any integer ones.
 
-We'll start by making precise what it means for one set of constraints to be stronger than another. Then we'll see how to find inequalities worth adding (<Ref id="sec:validInequalities" />), how to generate them when we need them (<Ref id="sec:cuttingPlaneAlgo" />), and how to combine all this with <Ref id="def:branchAndBound" /> (<Ref id="sec:branchAndCut"/>). Along the way we'll ask when we can write down the perfect set of inequalities for a <Ref id="prob:combOpt"/> (<Ref id="sec:polCombo"/>).
+We'll start by making precise what it means for one set of constraints to be stronger than another. Then we'll see how to find inequalities worth adding (<Ref id="sec:validInequalities" />), how to generate them when we need them (<Ref id="sec:cuttingPlaneAlgo" />), and how to combine all this with <Ref id="def:branchAndBound" /> (<Ref id="sec:branchAndCut"/>). Everything here works for any <Ref id="prob:ip"/>. What we can do when we know the problem's structure is the subject of <Ref id="sec:polCombo"/>.
 
 </Revisit>
 
 ## Formulation strength {/* sec:formulationStrength */}
-
-<Revisit reason="Drafted section, needs review">
 
 Ever since <Ref id="sec:ipForms"/> we've been "formulating" problems, meaning we wrote down variables and constraints whose integer solutions are the solutions we want. Usually there's more than one way to do that, as the triangle showed. To compare the options we need to separate the set we're trying to describe from the inequalities we use to describe it. A _formulation_ is the second of these. The definitions in this section follow <Cite id="wolsey2020"/>.
 
@@ -84,7 +84,7 @@ Decide which depots to open, and which open depot serves each client, so that ev
 </ProblemQuestion>
 </Problem>
 
-"Uncapacitated" means an open depot can serve as many clients as we like. To model <Ref id="prob:ufl"/>, let $x_j \in \{0,1\}$ say whether depot $j$ is open, and let $y_{ij} \in \{0,1\}$ say whether client $i$ is served by depot $j$. Every client has to be served, and a closed depot can't serve anyone. That second requirement is a fixed charge, and since depot $j$ can serve at most all $m$ clients, we can write it just like we did for the juice lines in <Ref id="eq:juiceIPFixedCharge" />:
+"Uncapacitated" means an open depot can serve as many clients as we like. To model <Ref id="prob:ufl"/>, let $x_j \in \{0,1\}$ say whether depot $j$ is open, and let $y_{ij} \in \{0,1\}$ say whether client $i$ is served by depot $j$.<Footnote>Uncapacitated facility location is usually stated with $0 \leq y_{ij} \leq 1$, so that $y_{ij}$ is the fraction of client $i$'s demand served by depot $j$. That makes it a <Ref id="prob:mip" />.</Footnote> Every client has to be served, and a closed depot can't serve anyone. That second requirement is a fixed charge, and since depot $j$ can serve at most all $m$ clients, we can write it just like we did for the juice lines in <Ref id="eq:juiceIPFixedCharge" />:
 
 <AnnotatedAlign
   id="eq:uflAggregatedIp"
@@ -151,7 +151,7 @@ with a row for each client and a column for each depot. So clients 1 and 2 are c
 
 Now relax it. In $P_A$, depot $j$ only needs to be open enough to satisfy <Ref id="eq:uflAggregated"/>, so we set $x_j = \tfrac14 \sum_{i \in M} y_{ij}$. That means a client served by depot $j$ pays only a quarter of its opening cost, for a total of $c_{ij} + \tfrac64$. The best choice for each client is then its cheap depot, at a cost of $\tfrac52$ apiece. In other words, set
 
-$$
+$$ {#eq:uflExAggSol}
 y_{11} = y_{21} = y_{32} = y_{42} = 1, \qquad x_1 = x_2 = \tfrac12,
 $$
 
@@ -171,7 +171,14 @@ $$
 
 since neither $x_j$ can exceed $1$. So this relaxation has the same optimal value as the integer program.
 
-We're minimizing here, so these are lower bounds. Picture running <Ref id="algo:branchAndBound"/> with a solution of cost $16$ already in hand. With the disaggregated formulation, the root node is pruned immediately and we're done. With the aggregated one we're left with a gap of $6$ and have to branch.
+We can see the difference in <Ref id="fig:uflProjection" />. There are ten variables in this example problem, so we have to <Ref id="def:projection" altLabel="project" /> down to three of them if we want to visualize anything. The projection of $P_D$ onto $(x_1,x_2,y_{11})$ is a tetrahedron whose corners are integer points, so in this picture it's the best we could hope for. The projection of $P_A$ is bigger, and it has room for our cost $10$ solution.
+
+<Figure id="fig:uflProjection" caption={<>The relaxations $P_A$ and $P_D$ for two depots and four clients, projected onto {'$(x_1, x_2, y_{11})$'}. The cost 10 solution of <Ref id="eq:uflExAggSol" /> projects to the point $(\tfrac12, \tfrac12, 1)$. The point $(\tfrac14, \tfrac34, 1)$ comes from the one used in the proof of <Ref id="prop:uflStrength" />.</>}>
+  <PrintExtra interactiveNote />
+  <UflProjection client:load />
+</Figure>
+
+We're minimizing here, so the points from $P_A$ and $P_D$ are lower bounds. Picture running <Ref id="algo:branchAndBound"/> with an <Ref id="def:incumbent" altLabel='incumbent solution'/> of cost $16$ already in hand. With the disaggregated formulation, the root node is pruned immediately and we're done. With the aggregated one we're left with a gap of $6$ and have to branch.
 
 This is the payoff that motivates the entire chapter.
 
@@ -179,78 +186,194 @@ This is the payoff that motivates the entire chapter.
 A <Ref id="def:betterFormulation" textTransform="lowercase"/> is guaranteed to give a bound at least as good, but not necessarily a faster solve. In practice, though, the tighter bound usually prunes enough of the tree to more than pay for the extra work.
 </Remark>
 
-Don't get the idea that $P_D$ is ideal, though. Suppose there are three depots, each costing $1$, and three clients. Each client can be served for free by two of the depots, a different pair for each client, while the third depot costs $10$. We need two open depots to get everyone served for free, for a cost of $2$. But the relaxation can set every $x_j = \tfrac12$ and split each client between its two free depots, for a cost of $\tfrac32$. Those halves look familiar! Closing that last bit of space between a good formulation and the ideal one takes new inequalities, and finding them is what we'll do next.
+Don't get the idea that $P_D$ is <Ref id="def:idealFormulation" altLabel='ideal'/>, though. Suppose there are three depots, each costing $1$ to open, and three clients, with service costs
 
-</Revisit>
+$$
+C = \begin{bmatrix} 0 & 0 & 10 \\ 10 & 0 & 0 \\ 0 & 10 & 0 \end{bmatrix}.
+$$
+
+Each client can be served for free by two of the depots, a different pair for each client. We need two open depots to get everyone served for free, for a cost of $2$. But the relaxation can set every $x_j = \tfrac12$ and split each client between its two free depots, for a cost of $\tfrac32$.<Footnote>We've seen something like this before: just as with the triangle in <Ref id="fig:indSetEx" />, we have three things that conflict in pairs, and the relaxation gets ahead by taking half of each. This is a common failure mode.</Footnote> Closing that last bit of space between a good formulation and the ideal one takes new inequalities, and finding them is what we'll do next.
 
 ## Valid inequalities and cuts {/* sec:validInequalities */}
 
-- Definitions: valid inequality, cutting plane, separation problem.
-- Opening example on the chapter 1 independent set instance (edge formulation bound: 17):
-  - adding the triangle inequality $x_d + x_f + x_g \leq 1$ lowers the bound to 15.5;
-    - This is the clique inequality from <Ref id="fig:cliqueFormulation"/>, on the triangle $d$, $f$, $g$.
-  - adding instead the 5-cycle inequality $x_b + x_c + x_d + x_e + x_f \leq 2$ lowers it to 16;
-  - adding both gives the integer optimum $\{a,c,f\}$, value 15, with no branching.
-  - Call back to <Ref id="sec:totalUnimodularity"/>, where the all-halves point (value 17) showed that this LP relaxation isn't integral on a non-bipartite graph. These inequalities cut that point off.
-- Interactive idea: students pick cuts and watch the bound drop.
+<Revisit reason="Drafted section, needs review">
 
-## The cutting plane algorithm {/* sec:cuttingPlaneAlgo */}
+To shrink a <Ref id="def:formulation" textTransform="lowercase"/> we add inequalities to it. We can't add just any inequality, though. Whatever else it does, it had better not throw away any of the solutions we're actually after.
 
-- Solve the relaxation, find a violated inequality, add it, repeat.
-- 2D picture of cuts trimming a polytope down toward the integer hull.
+<Definition id="def:validInequality" title="Valid Inequality">
+Given a set $X \subseteq \R^n$, an inequality $\pi x \leq \pi_0$ is a **valid inequality** for $X$ if every $x \in X$ satisfies it.
+</Definition>
 
-## General-purpose cuts {/* sec:generalCuts */}
+Here $\pi$ is a row vector and $\pi_0$ is a number. A $\geq$ inequality counts too, since we can multiply it by $-1$. Note that a valid inequality for $X$ also holds on all of <Ref id="def:convexHull" textTransform="lowercase" altLabel="the convex hull"/> $\conv(X)$, since a <Ref id="def:convexCombo" textTransform="lowercase"/> of points that satisfy it satisfies it too.
 
-- Chvátal–Gomory procedure: combine, round the coefficients, round the right-hand side.
-- Every valid inequality for a bounded pure IP can be obtained by repeating it.
-- Gomory's fractional cuts from the simplex tableau, with finite convergence and practical weaknesses.
-- Brief mention of mixed integer rounding.
+So if $P$ is a formulation for $X$, then adding a valid inequality to $P$ leaves us with a formulation for $X$. It's never a worse one, and it's a <Ref id="def:betterFormulation" textTransform="lowercase"/> exactly when the inequality removes at least one point of $P$. Not every valid inequality does that. Adding up inequalities of $P$ with nonnegative weights (<Ref id="rem:inequalityCombos"/>) gives an inequality that's perfectly valid, and perfectly useless, since every point of $P$ already satisfies it. The ones we want use the fact that our solutions are integers.
 
-## Problem-specific cuts {/* sec:strongInequalities */}
+Usually we don't care about shrinking $P$ just anywhere, either. We've solved the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/>, we got a fractional point $x^*$, and _that_ is the point we'd like to get rid of. An inequality that does the job is called a _cutting plane_.
 
-- Strength: dominance, faces and facets.
-  - Dominance, assuming $x \geq 0$: $\pi x \leq \pi_0$ dominates $\mu x \leq \mu_0$ if for some $u > 0$ we have $\pi \geq u\mu$ and $\pi_0 \leq u\mu_0$, with at least one difference. Then the first implies the second for every $x \geq 0$, not just on $P$ (where all valid inequalities hold anyway). The easy, intuitive notion of "stronger".
-  - Dominance is only a partial order and many inequalities are incomparable, so we want a notion of "can't be improved".
-  - Dimension, affine independence and full-dimensional are already defined (<Ref id="sec:affineIndependence"/>), so just ref them.
-  - Definitions: face (the set where a valid inequality, <Ref id="sec:validInequalities"/>, is tight), facet (a face of dimension $\dim P - 1$), facet-defining inequality. Picture: in $\R^2$ facets are edges, in $\R^3$ the flat sides, reusing <Ref id="fig:polytopeExample2d"/> and <Ref id="fig:polytopeExample3d"/>.
-  - Vertices are the 0-dimensional faces. Callback: <Ref id="lem:vertexTight"/>.
-  - Why facets matter: every inequality in a minimal description of a full-dimensional polyhedron is facet-defining, so none can be dropped. Facet-defining cuts are the target for the rest of the section.
-  - Full-dimensional versus not: IP polytopes with equality constraints are not, so keep the general definition and mention full-dimensional only in passing.
-- Knapsack: cover inequalities and lifting (lifting as a way to push an inequality toward a facet).
-  - Running instance (<Ref id="tab:knapsackExampleTable"/>, $b=7$): minimal covers are $\{1,3\}$, $\{3,4\}$ and $\{1,2,4\}$. The LP bound is 36.2; adding $x_1+x_2+x_4\leq 2$ lowers it to 35.17, and adding all three cover inequalities gives 34.67 (optimum 34).
-  - Lifting payoff: $x_3$ lifts into $x_1+x_2+x_4\leq 2$, giving $x_1+x_2+x_3+x_4\leq 2$. The original is not a facet and the lifted one is. With it and the other two cover inequalities, the LP gives the integer optimum $(1,0,0,1)$, value 34.
-- Independent set: clique and odd-cycle inequalities.
-  - The triangle in <Ref id="fig:cliqueFormulation"/> is the smallest interesting case, and $x_1 + x_2 + x_3 \leq 1$ defines a facet there (the slanted face of the tetrahedron).
-<Revisit reason="New: subtour separation and max-flow min-cut, moved from chapter 5">
+<Definition id="def:cuttingPlane" title="Cutting Plane" alt="Cut">
+Given a set $X \subseteq \Z^n$ and a point $x^* \in \R^n$, a **cutting plane**, or **cut**, is a <Ref id="def:validInequality" textTransform="lowercase"/> $\pi x \leq \pi_0$ for $X$ that $x^*$ violates, meaning $\pi x^* > \pi_0$.
+</Definition>
 
-- TSP: subtour elimination as cuts generated on demand, with min cut as the separation routine.
-  - Separate <Ref id="eq:subtourElim"/> at an LP solution $x^*$ satisfying the degree constraints. Since $\sum_{e \in E(S)} x^*_e = |S| - \tfrac{1}{2} x^*(\delta(S))$, the constraint for $S$ is violated exactly when $x^*(\delta(S)) < 2$.
-  - So find a minimum cut with capacities $x^*_e$. Below $2$ gives a violated constraint; otherwise none exists. Exponentially many constraints, checked in polynomial time.
-  - Needs definitions: flow, maximum flow, $s$-$t$ cut and cut capacity (here or in <Ref id="sec:graphTheory"/>).
+The name is quite literal. The hyperplane $\pi x = \pi_0$ slices between $x^*$ and everything in $X$, and we discard the side that $x^*$ is on. <Revisit reason="Attribution check: Wolsey ch. 8, Notes, section 8.5, ref. [93], p. 161, calls this the first reported cutting plane proof. It says 54-city, but the paper itself has 49 cities (as in chapter 2).">The idea goes back to the earliest days of the subject, with a cutting plane proof that a certain tour is optimal for a 49-city <Ref id="prob:tsp"/> instance, found in <Cite id="dantzigFulkersonJohnson1954"/>.</Revisit>
 
-<Theorem id="thm:maxFlowMinCut" title="Max-Flow Min-Cut Theorem">
-The maximum amount of flow that can be sent from $s$ to $t$ equals the minimum capacity of an $s$-$t$ cut.
-</Theorem>
+### Cutting down the independent set bound {/* sec:indSetCuts */}
 
-- Credit Ford and Fulkerson in the lead-in <Cite id="fordFulkerson1956"/>.
-- State without proof, or note it is strong duality plus TU, like <Ref id="thm:konig"/>.
-- Max flow is a special case of <Ref id="prob:minCostFlow"/> (add an arc from $t$ back to $s$ with cost $-1$ and a large capacity), so it is easy.
-- To use it here: replace each edge by two opposite arcs with capacity $x^*_e$, fix $s$, and try every other vertex as $t$. The capacities are fractional, so say that they can be scaled to integers.
+Let's try it on our old friend, the <Ref id="prob:maxWeightIndSet"/> instance of <Ref id="fig:indSetEx"/>. Its best solution is $\{a, c, f\}$, with weight $15$. But the LP relaxation of <Ref id="eq:indSetIp"/> has value $17$, achieved by setting every $x_v = \tfrac12$. We ran into this point in <Ref id="sec:totalUnimodularity"/>, as evidence that the relaxation need not be integral when the graph isn't bipartite. Now we can do something about it. <Ref id="fig:indSetCuts"/> marks two places in the graph to look.
+
+<Figure id="fig:indSetCuts" caption={<>The graph of <Ref id="fig:indSetEx"/>, with the triangle on $d$, $f$, $g$ in orange and the 5-cycle on $b$, $c$, $d$, $f$, $e$ in blue. The purple edge belongs to both.</>}>
+  <Graph
+    width={320} height={320}
+    nodeRadius={22}
+    nodes={[
+      { id: "a", x: 160, y: 40 },
+      { id: "b", x: 245, y: 75 },
+      { id: "c", x: 280, y: 160 },
+      { id: "d", x: 245, y: 245 },
+      { id: "e", x: 160, y: 280 },
+      { id: "f", x: 75, y: 245 },
+      { id: "g", x: 40, y: 160 },
+      { id: "h", x: 75, y: 75 },
+    ]}
+    edges={[
+      { from: "a", to: "b" },
+      { from: "b", to: "c" },
+      { from: "b", to: "e" },
+      { from: "c", to: "d" },
+      { from: "d", to: "f" },
+      { from: "d", to: "g" },
+      { from: "e", to: "f" },
+      { from: "f", to: "h" },
+      { from: "f", to: "g" },
+    ]}
+    edgeStyles={{
+      "b,c": { stroke: '#2563eb', strokeWidth: 3.5 },
+      "b,e": { stroke: '#2563eb', strokeWidth: 3.5 },
+      "c,d": { stroke: '#2563eb', strokeWidth: 3.5 },
+      "d,f": { stroke: '#7c3aed', strokeWidth: 3.5 },
+      "d,g": { stroke: '#ea580c', strokeWidth: 3.5 },
+      "e,f": { stroke: '#2563eb', strokeWidth: 3.5 },
+      "f,g": { stroke: '#ea580c', strokeWidth: 3.5 },
+    }}
+  />
+</Figure>
+
+First, the <Ref id="def:triangle" textTransform="lowercase"/>. Its three vertices are all adjacent to one another, so an <Ref id="def:independentSet" textTransform="lowercase"/> can use at most one of them, and
+
+$${#eq:indSetTriangleCut}
+x_d + x_f + x_g \leq 1
+$$
+
+is valid. It's the single <Ref id="def:clique" textTransform="lowercase"/> inequality from <Ref id="fig:cliqueFormulation"/> again. The all-halves point gives the left side a value of $\tfrac32$, so it's a cut. Adding it lowers the LP bound from $17$ to $15.5$.
+
+Next, the <Ref id="def:cycle" textTransform="lowercase"/> $b - c - d - f - e - b$. Going around it we can pick every other vertex, but since there's an odd number of them we can't get more than two, so
+
+$${#eq:indSetCycleCut}
+x_b + x_c + x_d + x_e + x_f \leq 2
+$$
+
+is valid too. All halves gives $\tfrac52$ on the left, so this is another cut. Added to the original relaxation on its own, it lowers the bound to $16$.
+
+Neither one is enough by itself. <Ref id="tab:indSetCuts"/> shows what happens when we use both.
+
+<Table id="tab:indSetCuts" caption="LP bounds for the independent set instance with different cuts added to the edge formulation.">
+| Cuts added | LP bound | An optimal LP solution |
+|---|---|---|
+| none | 17 | every $x_v = \tfrac12$ |
+| triangle | 15.5 | $x_g = 0$, the rest $\tfrac12$ |
+| 5-cycle | 16 | $x_e = 0$, the rest $\tfrac12$ |
+| both | 15 | $x_a = x_c = x_f = 1$, the rest $0$ |
+</Table>
+
+With both cuts the LP hands us $\{a, c, f\}$ on its own. It's an integer solution and its value matches the bound, so it's optimal. No branching! Compare that with <Ref id="fig:bnbIndSetTree"/>, where we had to build a tree to prove the same thing.
+
+Where did these inequalities come from? We found them by staring at the graph, but there's a pattern hiding here. Add up the three edge constraints of the triangle and divide by $2$ to get $x_d + x_f + x_g \leq \tfrac32$. The left side is an integer for any solution we care about, so we may as well round the right side down to $1$. The same trick on the five edges of the cycle turns $\tfrac52$ into $2$. We'll see much more of this idea in <Ref id="sec:generalCuts"/>.
+
+<Revisit reason="TODO figure">
+
+Interactive version of the example: students switch cuts on and off (the triangle, the 5-cycle, maybe some that don't help) and watch the LP bound and the fractional solution change on the graph.
 
 </Revisit>
 
-## Polyhedral combinatorics {/* sec:polCombo */}
+### The separation problem {/* sec:separation */}
 
-- Goal: describe the convex hull of a combinatorial problem exactly.
-- Successes: matroid polytope, matching polytope (blossom inequalities).
-  - Matroid polytope: callback to <Ref id="def:matroid"/> and <Ref id="thm:matroidGreedy"/>.
-  - Matching polytope: for bipartite graphs, the constraints of <Ref id="eq:maxMatchingIp"/> with $x \geq 0$ already suffice (<Ref id="sec:konig"/>). The triangle shows why general graphs need more.
-    - <Ref id="fig:cliqueFormulation"/> has the same picture for matchings on a triangle: relabel the variables as edges, and the clique inequality becomes the blossom inequality.
-- Separation and optimization are polynomially equivalent (ellipsoid method, from chapter 5).
-- Why we should not expect a tractable full description for $\NP$-hard problems.
+On an eight-vertex graph we can spot cuts by eye. A computer needs a procedure for it. We could try listing every valid inequality we know about up front, but there may be far too many. A graph can have exponentially many cycles, for instance, and most of them will never matter. It's better to wait until we have an $x^*$ and then go looking for an inequality that it violates. That search is a problem in its own right.
+
+<Problem id="prob:separation" title="Separation Problem" label="SEPARATION">
+<ProblemInstance>
+A set $X \subseteq \Z^n$, described implicitly (say, by a graph whose independent sets it encodes), and a point $x^* \in \R^n$.
+</ProblemInstance>
+<ProblemQuestion>
+Is $x^* \in \conv(X)$? If not, find a <Ref id="def:validInequality" textTransform="lowercase"/> for $X$ that $x^*$ violates.
+</ProblemQuestion>
+</Problem>
+
+When $X$ is finite and $x^* \notin \conv(X)$, there's always something to find. By <Ref id="thm:minkowskiWeylBounded"/>, $\conv(X)$ is described by finitely many inequalities, and $x^*$ has to violate one of them.
+
+In practice we often settle for less, and only search one family of inequalities at a time: given $x^*$, either find a member of the family that it violates or report that there isn't one. How hard that is depends on the family. For the inequalities $x_u + x_v \leq 1$ we can just check every edge. For clique inequalities we'd need to find a clique whose values in $x^*$ sum to more than $1$, and that's as hard as solving <Ref id="prob:clique"/>.<Footnote>Given a graph and an integer $k \geq 3$, set $x^*_v = 1/(k-1)$ for every vertex $v$. Some clique inequality is violated exactly when the graph has a clique with at least $k$ vertices. Note that this $x^*$ even satisfies all of the edge constraints.</Footnote> That doesn't make clique inequalities worthless, since we can search for violated ones heuristically and still use whatever we find.
+
+So we now know what a cut is, and what it means to look for one. Next we'll see how to manufacture cuts for any <Ref id="prob:ip"/>, and then put the search in a loop with the LP solver.
+
+</Revisit>
+
+## Cuts by rounding {/* sec:generalCuts */}
+
+<Revisit reason="Expanded outline. Question for this section: where can cuts come from when we know nothing about the problem?">
+
+- Lead-in: the triangle and 5-cycle cuts of <Ref id="sec:indSetCuts"/> came from adding constraints, dividing, and rounding. Nothing there used the graph.
+- Chvátal–Gomory procedure for $X = \{x \in \Z^n_{\geq 0} : Ax \leq b\}$ and weights $u \geq 0$:
+  - $uAx \leq ub$ is valid for $P$ (<Ref id="rem:inequalityCombos"/>).
+  - $\lfloor uA \rfloor x \leq ub$ is still valid, since $x \geq 0$.
+  - $\lfloor uA \rfloor x \leq \lfloor ub \rfloor$ is valid for $X$, since the left side is an integer. Only this step uses integrality.
+- First example: half of $2x_1 + 4x_2 \leq 15$ in <Ref id="eq:ipExample2d"/> gives $x_1 + 2x_2 \leq 7$. The next section finds this same cut automatically.
+- Repeating: a cut can be used to build further cuts. Example with four mutually adjacent vertices (<Ref id="def:clique" textTransform="lowercase"/> $K_4$):
+  - One round on the edge constraints gives the triangle inequalities, but cannot give $x_1 + x_2 + x_3 + x_4 \leq 1$ (every one-round cut holds at $x_v = \tfrac13$).
+  - A second round can: add the four triangle inequalities and divide by 3 to get $\sum_v x_v \leq \tfrac43$, then round down.
+- Theorem: every valid inequality for a bounded pure <Ref id="prob:ip"/> can be obtained by applying the procedure finitely many times. State without proof. So in principle rounding alone reaches <Ref id="def:convexHull" textTransform="lowercase" altLabel="the convex hull"/>.
+- The catch: it says nothing about which $u$ to use, and the number of rounds can be large. We need a way to aim at $x^*$, which leads into the next section.
+
+<Revisit reason="TODO source">
+
+Credit for the theorem: Wolsey ch. 8, Notes, section 8.3, refs. [70] (Chvátal 1973, Discrete Mathematics 4, 305–337) and [153] (<Cite id="gomory1958"/>), p. 161. Chvátal 1973 is not yet in the bibliography.
+
+</Revisit>
+
+</Revisit>
+
+## The cutting plane algorithm {/* sec:cuttingPlaneAlgo */}
+
+<Revisit reason="Expanded outline. Question for this section: how do we use cuts to solve an IP?">
+
+### The basic loop {/* sec:cuttingPlaneLoop */}
+
+- Algorithm: solve the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/>; if $x^*$ is integer, stop; otherwise solve <Ref id="prob:separation"/>, add a cut, repeat. Works with any source of cuts.
+- Two ways to stop: an integer solution (optimal), or no cut found in the family we search. In the second case we still have a better formulation and a better bound to hand to <Ref id="def:branchAndBound" textTransform="lowercase"/>.
+- Picture: 2D polytope with cuts trimming it toward the integer hull.
+- The independent set example of <Ref id="sec:indSetCuts"/> was two passes of this loop (<Ref id="tab:indSetCuts"/>).
+
+### Gomory's fractional cuts {/* sec:gomoryCuts */}
+
+- Problem: a loop that can stall isn't a general <Ref id="prob:ip"/> algorithm. Gomory's idea: the simplex tableau always hands us a Chvátal–Gomory cut that $x^*$ violates.
+- Derivation: take a tableau row $x_B + \sum_{j} a_j x_j = a_0$ (sum over nonbasic $j$) with $a_0$ fractional. Rounding and subtracting from the row gives $\sum_j f_j x_j \geq f_0$, where $f_j = a_j - \lfloor a_j \rfloor$. At $x^*$ the left side is 0 and $f_0 > 0$, so it is a cut.
+- Requires integer $A$ and $b$, so that slacks are integer too.
+- Worked example, reusing <Ref id="eq:ipExample2d"/> and the root tableau from <Ref id="sec:bnbReoptimize"/>:
+  - Row: $x_1 + 2 s_1 - \tfrac12 s_2 = \tfrac52$. Cut: $\tfrac12 s_2 \geq \tfrac12$.
+  - In the original variables this is $x_1 + 2 x_2 \leq 7$. The $x_2$ row gives the same cut.
+  - Reoptimize with <Ref id="def:dualSimplex" textTransform="lowercase"/>: $x^* = (3, 2)$, value 54. Integer, so done after one cut, where <Ref id="def:branchAndBound" textTransform="lowercase"/> needed a tree (<Ref id="fig:bnbSmallTree"/>).
+- Finite convergence, if the source rows are chosen properly. No proof.
+- Practice: many cuts, each shaving off less and less, plus numerical trouble. Cuts are used inside branch and cut (<Ref id="sec:branchAndCut"/>) instead of on their own.
+- Brief mention: mixed integer rounding and Gomory mixed integer cuts, which handle continuous variables.
+
+<Revisit reason="TODO source">
+
+Finite convergence: Wolsey ch. 8, Notes, section 8.6, refs. [153] (<Cite id="gomory1958"/>) and [155] (Gomory 1963), p. 161. The notes credit the convergence result to [155], which is not yet in the bibliography.
+
+</Revisit>
+
+</Revisit>
 
 ## Branch and cut {/* sec:branchAndCut */}
 
 - Cuts at the root and inside the tree. Global versus local cuts.
 - Trade-off between time spent cutting and time spent branching.
-- Lazy constraints, using TSP as the example.
+- Solvers lean on problem-specific families too, such as cover and clique cuts. Point ahead to <Ref id="sec:strongInequalities"/>.
+- Lazy constraints, using <Ref id="prob:tsp"/> as the example. Only integer solutions need checking, so a violated <Ref id="eq:subtourElim"/> constraint is found from the connected components. No min cut needed.
