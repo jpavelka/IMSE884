@@ -7,6 +7,7 @@ export const symbols: SymbolEntry[] = [
   { latex: '\\in', description: 'set membership: $x\\in S$ means $x$ is an element of set $S$', category: 'Sets & Logic', aliases: ['in', 'element', '∈'] },
   { latex: '\\not\\in', description: 'not a member of the set: $x\\not\\in S$ means $x$ is not an element of set $S$', category: 'Sets & Logic', aliases: ['∉', 'notin', 'not in'] },
   { latex: '\\subseteq', description: 'subset: $S \\subseteq T$ means $S$ is a subset of $T$ (i.e. every element of $S$ is also in $T$)', category: 'Sets & Logic', aliases: ['subseteq', 'subset'] },
+  { latex: '\\subsetneq', description: 'strict subset: $S \\subsetneq T$ means $S \\subseteq T$ and $S \\neq T$ (i.e. $T$ has at least one element that is not in $S$)', category: 'Sets & Logic', aliases: ['subsetneq', 'strict subset', 'proper subset', '⊊'] },
   { latex: '\\cup', description: 'set union: $S \\cup T=\\{x: x\\in S\\text{ or } x\\in T\\}$, the union of sets $S$ and $T$; $\\bigcup_{i} S_i$ for a collection of sets', category: 'Sets & Logic', aliases: ['cup', 'union'] },
   { latex: '\\cap', description: 'set intersection: $S \\cap T=\\{x: x\\in S\\text{ and } x\\in T\\}$, the intersection of sets $S$ and $T$; $\\bigcap_{i} S_i$ for a collection of sets', category: 'Sets & Logic', aliases: ['cap', 'intersection'] },
   { latex: '\\setminus', description: 'set difference: $S \\setminus T=\\{x: x\\in S \\text{ and } x\\not\\in T\\}$', category: 'Sets & Logic', aliases: ['setminus', 'difference'] },

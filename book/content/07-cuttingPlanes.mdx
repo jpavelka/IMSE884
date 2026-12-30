@@ -5,26 +5,183 @@ chapterId: sec:cuttingPlanes
 draft: true
 ---
 
-import { Cite, Ref, Theorem, Revisit } from '@/components';
+import { AnnotatedAlign, Cite, Definition, Footnote, FootnoteBody, Problem, ProblemInstance, ProblemQuestion, Proof, Proposition, Ref, Remark, Theorem, Revisit } from '@/components';
 
-{/*
-Original notes:
+<Revisit reason="Drafted section, needs review">
 
-Wolsey chapters 8/9
+<Ref id="sec:branchAndBound"/> gave us a way to solve any <Ref id="prob:ip"/>, as long as we're patient. It splits the problem into pieces and throws away whole pieces whenever a <Ref id="def:dualBound" textTransform="lowercase"/> shows they can't improve on a known solution. So the better our bounds, the more we get to throw away. Our main source of bounds is the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/>, and so far we've mostly taken whatever it gave us. When a bound wasn't good enough, we branched.
 
-Formulation strength
+But there's something else we can do. Back in <Ref id="fig:cliqueFormulation"/> we saw two ways to write down the same <Ref id="def:independentSet" altLabel="independent sets"/> on a triangle, one with an inequality for each edge and one with a single inequality for all three vertices. The integer solutions were identical, but the LP relaxations weren't, and only one of them gave a tight bound. That means the constraints we start with are a choice, and some choices are better than others. In fact, we need not be limited to what we started with. We may decide to add new inequalities that trim away fractional solutions, so long as we don't lose any integer ones.
 
-polyhedral combinatorics (cutting planes to fully define convex hull of comb opt solutions)
-*/}
+We'll start by making precise what it means for one set of constraints to be stronger than another. Then we'll see how to find inequalities worth adding (<Ref id="sec:validInequalities" />), how to generate them when we need them (<Ref id="sec:cuttingPlaneAlgo" />), and how to combine all this with <Ref id="def:branchAndBound" /> (<Ref id="sec:branchAndCut"/>). Along the way we'll ask when we can write down the perfect set of inequalities for a <Ref id="prob:combOpt"/> (<Ref id="sec:polCombo"/>).
+
+</Revisit>
 
 ## Formulation strength {/* sec:formulationStrength */}
 
-- Many formulations can have the same integer points but very different LP relaxations.
-- Formulation $P_1$ is better than $P_2$ if $P_1 \subset P_2$.
-- The ideal formulation is the convex hull of the feasible integer points. Connect to integral polyhedra from chapter 5.
-  - Callback: <Ref id="fig:cliqueFormulation"/>, where the single clique constraint gives the convex hull and the edge constraints do not.
-- Example: uncapacitated facility location, with aggregated versus disaggregated linking constraints.
-- Link to branch and bound: tighter bounds give smaller trees.
+<Revisit reason="Drafted section, needs review">
+
+Ever since <Ref id="sec:ipForms"/> we've been "formulating" problems, meaning we wrote down variables and constraints whose integer solutions are the solutions we want. Usually there's more than one way to do that, as the triangle showed. To compare the options we need to separate the set we're trying to describe from the inequalities we use to describe it. A _formulation_ is the second of these. The definitions in this section follow <Cite id="wolsey2020"/>.
+
+<Definition id="def:formulation" title="Formulation">
+Given a set $X \subseteq \Z^n$, a <Ref id="def:polyhedron" textTransform="lowercase"/> $P \subseteq \R^n$ is a **formulation** for $X$ if $X = P \cap \Z^n$.
+</Definition>
+
+In words, $P$ contains every point of $X$, and it contains no other integer point. It's the feasible region of the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/>. What it does in between the integer points is up to us, and that freedom is where all the difference lies. A set can have many formulations with very different LP relaxations.
+
+We'll stick to integer sets for simplicity, but we could just as well consider mixed-integer sets $X \subseteq \Z^n \times \R^p$, where a formulation is a polyhedron $P \subseteq \R^{n+p}$ with $X = P \cap (\Z^n \times \R^p)$. The ideas carry over.
+
+Given multiple formulations, which one should we prefer? We want the relaxation to hug $X$ as closely as it can.
+
+<Definition id="def:betterFormulation" title="Better Formulation" alt="Stronger Formulation">
+Given two <Ref id="def:formulation" altLabel="formulations"/> $P_1$ and $P_2$ for the same set $X$, $P_1$ is a **better formulation** than $P_2$ if $P_1 \subsetneq P_2$.
+</Definition>
+
+On the triangle, the <Ref id="def:clique" textTransform="lowercase"/> inequality gives a better formulation than the edge inequalities, since its tetrahedron sits strictly inside the other solid. Note that not every pair can be compared. It's entirely possible for each of two formulations to contain points that the other doesn't. When one is better, though, we know what it buys us.
+
+<Proposition id="prop:formulationBounds" title="Better Formulations Give Better Bounds">
+Let $P_1$ be a <Ref id="def:betterFormulation" textTransform="lowercase"/> than $P_2$ for $X$. For an objective $c$, let $z^* = \max\{cx : x \in X\}$ and $z_i = \max\{cx : x \in P_i\}$, assuming all three maxima exist. Then $z^* \leq z_1 \leq z_2$.
+</Proposition>
+
+<Proof>
+Maximizing over $P_1$ is a <Ref id="def:relaxation" textTransform="lowercase"/> of maximizing over $X$, so $z^* \leq z_1$ by <Ref id="prop:relaxationBounds"/>. Also $P_1 \subsetneq P_2$, so the maximum over $P_2$ has at least as many points to choose from, and $z_1 \leq z_2$.
+</Proof>
+
+If smaller is better, how small can we go? A formulation is a polyhedron containing $X$, and polyhedra are convex, so it has to contain every <Ref id="def:convexCombo" textTransform="lowercase"/> of points in $X$. That is, it contains the <Ref id="def:convexHull" textTransform="lowercase"/> $\conv(X)$. Nothing can beat a formulation that stops right there.
+
+<Definition id="def:idealFormulation" title="Ideal Formulation">
+A <Ref id="def:formulation" textTransform="lowercase"/> $P$ for a set $X$ is **ideal** if $P = \conv(X)$.
+</Definition>
+
+The name is well earned.<Footnote>We'll prove this for finitely many integer points, which covers any bounded <Ref id="prob:ip"/>. Something similar holds for unbounded and mixed integer sets with rational data, but it takes more work.</Footnote>
+
+<Proposition id="prop:idealFormulation" title="The Ideal Formulation">
+Suppose a nonempty finite set $X \subseteq \Z^n$ has a <Ref id="def:formulation" textTransform="lowercase"/>. Then $\conv(X)$ is a formulation for $X$, it is contained in every other one, and it is an <Ref id="def:integralPolyhedron" textTransform="lowercase"/>.
+</Proposition>
+
+<Proof>
+By <Ref id="thm:minkowskiWeylBounded"/>, $\conv(X)$ is a polytope. Every formulation $P$ is convex and contains $X$, so $\conv(X) \subseteq P$. Then
+
+$$
+X \subseteq \conv(X) \cap \Z^n \subseteq P \cap \Z^n = X,
+$$
+
+so $\conv(X)$ is a formulation too. Finally, a <Ref id="def:lpVertex" textTransform="lowercase"/> of $\conv(X)$ can't lie between other points of $\conv(X)$, so it must be one of the points we took the hull of. Those are all integer.
+</Proof>
+
+This is the dream. With an ideal formulation in hand, we solve one <Ref id="prob:lp"/>, ask for a vertex solution, and we're done (<Ref id="thm:optimalVertex"/>). No branching at all! We've actually met some already. A bounded LP relaxation that is <Ref id="def:integralPolyhedron" altLabel="integral"/> is the convex hull of its integer vertices, so <Ref id="sec:totalUnimodularity"/> was handing us ideal formulations, for instance the relaxation of <Ref id="eq:assignIp"/> for <Ref id="prob:assignment"/>. The clique inequality on the triangle gives another. The catch is that for most problems, describing $\conv(X)$ takes an enormous number of inequalities, and we may not even know what they all are.
+
+### An example: facility location {/* sec:facilityLocation */}
+
+Even when the ideal formulation is out of reach, there can be a lot of room between good and bad. Here's a classic problem where the difference is dramatic.
+
+<Problem id="prob:ufl" title="Uncapacitated Facility Location" label="UFL">
+<ProblemInstance>
+A set $N$ of $n$ potential depots and a set $M$ of $m$ clients, a cost $f_j$ of opening each depot $j \in N$, and a cost $c_{ij}$ of serving client $i$ from depot $j$.
+</ProblemInstance>
+<ProblemQuestion>
+Decide which depots to open, and which open depot serves each client, so that every client is served at minimum total cost.
+</ProblemQuestion>
+</Problem>
+
+"Uncapacitated" means an open depot can serve as many clients as we like. To model <Ref id="prob:ufl"/>, let $x_j \in \{0,1\}$ say whether depot $j$ is open, and let $y_{ij} \in \{0,1\}$ say whether client $i$ is served by depot $j$. Every client has to be served, and a closed depot can't serve anyone. That second requirement is a fixed charge, and since depot $j$ can serve at most all $m$ clients, we can write it just like we did for the juice lines in <Ref id="eq:juiceIPFixedCharge" />:
+
+<AnnotatedAlign
+  id="eq:uflAggregatedIp"
+  rows={[
+    { math: "\\min&&\\sum_{i\\in M}\\sum_{j\\in N}c_{ij}y_{ij} &+ \\sum_{j\\in N}f_jx_j" },
+    { math: "\\st&&\\sum_{j\\in N}y_{ij}&=1 & \\forall\\ i\\in M", annotation: "Every client is served.", id: "eq:uflDemand" },
+    { math: "&&\\sum_{i\\in M}y_{ij}&\\leq m x_j & \\forall\\ j\\in N", annotation: "Only open depots serve anyone.", id: "eq:uflAggregated" },
+    { math: "&&y_{ij}&\\in\\{0,1\\} & \\forall\\ i\\in M,\\ j\\in N" },
+    { math: "&&x_j&\\in\\{0,1\\} & \\forall\\ j\\in N" },
+  ]}
+/>
+
+That's $m$ constraints from <Ref id="eq:uflDemand" /> and $n$ <Ref id="eq:uflAggregated" />: $m+n$ constraints total, nice and compact.
+
+But we could formulate this in a different way. Instead of a constraint per depot in <Ref id="eq:uflAggregated" />, we could constrain each client/depot pair on its own: if depot $j$ is closed, then client _i_ gets nothing from it. That replaces <Ref id="eq:uflAggregated"/> with
+
+$${#eq:uflDisaggregated}
+y_{ij} \leq x_j \qquad \forall\ i \in M,\ j \in N,
+$$
+
+which is $mn$ constraints instead of $n$. These two are often called the _aggregated_ and _disaggregated_ formulations. Call their LP relaxations (where $0 \leq x_j \leq 1$ and $y_{ij} \geq 0$) $P_A$ ("$A$" for "aggregated", using <Ref id="eq:uflAggregated" />) and $P_D$ ("disaggregated", using <Ref id="eq:uflDisaggregated" />).
+
+Both are formulations for the same set, since with binary variables they forbid exactly the same things. But they aren't equally good. To compare them, take two depots and four clients. For depot 1, the disaggregated formulation has four inequalities,
+
+$$
+y_{11} \leq x_1, \qquad y_{21} \leq x_1, \qquad y_{31} \leq x_1, \qquad y_{41} \leq x_1.
+$$
+
+Any point that satisfies all four also satisfies what we get by adding the left sides together and the right sides together,
+
+$$
+y_{11} + y_{21} + y_{31} + y_{41} \leq 4 x_1,
+$$
+
+which is exactly <Ref id="eq:uflAggregated"/> for depot 1. The same goes for every depot, however many clients there are.
+
+That observation is all we need to compare the two relaxations in general.
+
+<Proposition id="prop:uflStrength" title="UFL Disaggregation Gives a Better Formulation">
+For <Ref id="prob:ufl"/> with at least two depots and at least two clients, $P_D \subsetneq P_A$. That is, the disaggregated formulation is <Ref id="def:betterFormulation" textTransform="lowercase" altLabel="better"/> than the aggregated one.
+</Proposition>
+
+<Proof>
+First we show that $P_D \subseteq P_A$, meaning every point of $P_D$ is also in $P_A$. Pick any point $(x, y) \in P_D$. It satisfies $y_{ij} \leq x_j$ for every client $i$ and depot $j$. For a fixed depot $j$, adding these over all $m$ clients (in the style of <Ref id="rem:inequalityCombos"/>) gives
+
+$$
+\sum_{i \in M} y_{ij} \leq m x_j,
+$$
+
+so $(x, y)$ satisfies <Ref id="eq:uflAggregated"/>. The other constraints are the same in both relaxations, so $(x, y) \in P_A$.
+
+To show that the containment is strict, we need a point of $P_A$ that isn't in $P_D$. Serve client 1 from depot 1 and the other $m - 1$ clients from depot 2. Open each of these two depots only as much as <Ref id="eq:uflAggregated"/> requires, with $x_1 = \tfrac1m$ and $x_2 = \tfrac{m-1}{m}$, and set every other variable to zero. Every client is served and every aggregated constraint holds, so this point is in $P_A$. But $y_{11} = 1 > \tfrac1m = x_1$, so it isn't in $P_D$.
+</Proof>
+
+<Ref id="prop:uflStrength" /> tells us that every solution to $P_D$ is also a solution to $P_A$, while $P_A$ contains solutions that lie outside $P_D$. So the disaggregated formulation $P_D$ is <Ref id="def:betterFormulation" altLabel='better'/>, even though it's much bigger (by number of inequalities).
+
+How much does that matter? Let's go back to two depots and four clients. Each depot costs $f_j = 6$ to open, and the service costs $c_{ij}$ are
+
+$$
+C = \begin{bmatrix} 1 & 5 \\ 1 & 5 \\ 5 & 1 \\ 5 & 1 \end{bmatrix},
+$$
+
+with a row for each client and a column for each depot. So clients 1 and 2 are cheap to serve from depot 1, and clients 3 and 4 are cheap to serve from depot 2. If we open only one depot, we pay $6$ to open it and $1 + 1 + 5 + 5 = 12$ for service, for a total of $18$. If we open both, we pay $12$ to open them but only $4$ for service. So the optimal value of this <Ref id="prob:ip"/> is $16$.
+
+Now relax it. In $P_A$, depot $j$ only needs to be open enough to satisfy <Ref id="eq:uflAggregated"/>, so we set $x_j = \tfrac14 \sum_{i \in M} y_{ij}$. That means a client served by depot $j$ pays only a quarter of its opening cost, for a total of $c_{ij} + \tfrac64$. The best choice for each client is then its cheap depot, at a cost of $\tfrac52$ apiece. In other words, set
+
+$$
+y_{11} = y_{21} = y_{32} = y_{42} = 1, \qquad x_1 = x_2 = \tfrac12,
+$$
+
+with all other $y_{ij} = 0$. This costs only $10$. We've bought half of each depot and gotten full service out of it!
+
+$P_D$ won't let us get away with that. The point above violates $y_{11} \leq x_1$, so a half-open depot can now give each client at most half of its service. Keeping $x_1 = x_2 = \tfrac12$ forces every client to split evenly between the two depots, which costs $3$ apiece plus $6$ for the depots, or $18$. In fact, nothing in $P_D$ costs less than $16$. Client 1 pays
+
+$$
+y_{11} + 5 y_{12} = y_{11} + 5 (1 - y_{11}) = 5 - 4 y_{11} \geq 5 - 4 x_1,
+$$
+
+and the same goes for client 2. Clients 3 and 4 each pay at least $5 - 4 x_2$. Adding in the opening costs, the total is at least
+
+$$
+2 (5 - 4 x_1) + 2 (5 - 4 x_2) + 6 x_1 + 6 x_2 = 20 - 2 (x_1 + x_2) \geq 16,
+$$
+
+since neither $x_j$ can exceed $1$. So this relaxation has the same optimal value as the integer program.
+
+We're minimizing here, so these are lower bounds. Picture running <Ref id="algo:branchAndBound"/> with a solution of cost $16$ already in hand. With the disaggregated formulation, the root node is pruned immediately and we're done. With the aggregated one we're left with a gap of $6$ and have to branch.
+
+This is the payoff that motivates the entire chapter.
+
+<Remark id="rem:strongFormulations" title="Stronger Is Usually Faster">
+A <Ref id="def:betterFormulation" textTransform="lowercase"/> is guaranteed to give a bound at least as good, but not necessarily a faster solve. In practice, though, the tighter bound usually prunes enough of the tree to more than pay for the extra work.
+</Remark>
+
+Don't get the idea that $P_D$ is ideal, though. Suppose there are three depots, each costing $1$, and three clients. Each client can be served for free by two of the depots, a different pair for each client, while the third depot costs $10$. We need two open depots to get everyone served for free, for a cost of $2$. But the relaxation can set every $x_j = \tfrac12$ and split each client between its two free depots, for a cost of $\tfrac32$. Those halves look familiar! Closing that last bit of space between a good formulation and the ideal one takes new inequalities, and finding them is what we'll do next.
+
+</Revisit>
 
 ## Valid inequalities and cuts {/* sec:validInequalities */}
 
@@ -52,14 +209,16 @@ polyhedral combinatorics (cutting planes to fully define convex hull of comb opt
 ## Problem-specific cuts {/* sec:strongInequalities */}
 
 - Strength: dominance, faces and facets.
-  - Dominance: $\pi x \leq \pi_0$ dominates $\mu x \leq \mu_0$ if it implies it over $P$, e.g. a nonnegative scaling of the second plus slack. The easy, intuitive notion of "stronger".
+  - Dominance, assuming $x \geq 0$: $\pi x \leq \pi_0$ dominates $\mu x \leq \mu_0$ if for some $u > 0$ we have $\pi \geq u\mu$ and $\pi_0 \leq u\mu_0$, with at least one difference. Then the first implies the second for every $x \geq 0$, not just on $P$ (where all valid inequalities hold anyway). The easy, intuitive notion of "stronger".
   - Dominance is only a partial order and many inequalities are incomparable, so we want a notion of "can't be improved".
-  - Definitions: dimension (via affine independence, <Ref id="sec:linearAlgebra"/>), face (the set where a valid inequality, <Ref id="sec:validInequalities"/>, is tight), facet (a face of dimension $\dim P - 1$), facet-defining inequality. Picture: in $\R^2$ facets are edges, in $\R^3$ the flat sides, reusing <Ref id="fig:polytopeExample2d"/> and <Ref id="fig:polytopeExample3d"/>.
+  - Dimension, affine independence and full-dimensional are already defined (<Ref id="sec:affineIndependence"/>), so just ref them.
+  - Definitions: face (the set where a valid inequality, <Ref id="sec:validInequalities"/>, is tight), facet (a face of dimension $\dim P - 1$), facet-defining inequality. Picture: in $\R^2$ facets are edges, in $\R^3$ the flat sides, reusing <Ref id="fig:polytopeExample2d"/> and <Ref id="fig:polytopeExample3d"/>.
   - Vertices are the 0-dimensional faces. Callback: <Ref id="lem:vertexTight"/>.
   - Why facets matter: every inequality in a minimal description of a full-dimensional polyhedron is facet-defining, so none can be dropped. Facet-defining cuts are the target for the rest of the section.
   - Full-dimensional versus not: IP polytopes with equality constraints are not, so keep the general definition and mention full-dimensional only in passing.
 - Knapsack: cover inequalities and lifting (lifting as a way to push an inequality toward a facet).
   - Running instance (<Ref id="tab:knapsackExampleTable"/>, $b=7$): minimal covers are $\{1,3\}$, $\{3,4\}$ and $\{1,2,4\}$. The LP bound is 36.2; adding $x_1+x_2+x_4\leq 2$ lowers it to 35.17, and adding all three cover inequalities gives 34.67 (optimum 34).
+  - Lifting payoff: $x_3$ lifts into $x_1+x_2+x_4\leq 2$, giving $x_1+x_2+x_3+x_4\leq 2$. The original is not a facet and the lifted one is. With it and the other two cover inequalities, the LP gives the integer optimum $(1,0,0,1)$, value 34.
 - Independent set: clique and odd-cycle inequalities.
   - The triangle in <Ref id="fig:cliqueFormulation"/> is the smallest interesting case, and $x_1 + x_2 + x_3 \leq 1$ defines a facet there (the slanted face of the tetrahedron).
 <Revisit reason="New: subtour separation and max-flow min-cut, moved from chapter 5">
@@ -67,7 +226,7 @@ polyhedral combinatorics (cutting planes to fully define convex hull of comb opt
 - TSP: subtour elimination as cuts generated on demand, with min cut as the separation routine.
   - Separate <Ref id="eq:subtourElim"/> at an LP solution $x^*$ satisfying the degree constraints. Since $\sum_{e \in E(S)} x^*_e = |S| - \tfrac{1}{2} x^*(\delta(S))$, the constraint for $S$ is violated exactly when $x^*(\delta(S)) < 2$.
   - So find a minimum cut with capacities $x^*_e$. Below $2$ gives a violated constraint; otherwise none exists. Exponentially many constraints, checked in polynomial time.
-  - Needs definitions: $s$-$t$ cut and cut capacity (here or in <Ref id="sec:graphTheory"/>).
+  - Needs definitions: flow, maximum flow, $s$-$t$ cut and cut capacity (here or in <Ref id="sec:graphTheory"/>).
 
 <Theorem id="thm:maxFlowMinCut" title="Max-Flow Min-Cut Theorem">
 The maximum amount of flow that can be sent from $s$ to $t$ equals the minimum capacity of an $s$-$t$ cut.

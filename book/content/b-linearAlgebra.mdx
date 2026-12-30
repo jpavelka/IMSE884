@@ -4,7 +4,7 @@ chapter: B
 chapterId: "sec:linearAlgebra"
 ---
 
-import { Theorem, Lemma, Corollary, Definition, Proof, Remark, Ref, Figure, Table, AnnotatedAlign, Revisit, PrintFallback } from '@/components';
+import { Theorem, Lemma, Corollary, Definition, Proof, Ref, Figure, Table, AnnotatedAlign, Revisit, PrintFallback } from '@/components';
 import { DeterminantWalkthrough } from '@/components/DeterminantWalkthrough';
 
 Linear algebra is the study of math involving matrices, vectors, and linear transformations. A _matrix_ (the basic object of linear algebra) is a rectangular array of numbers. We denote the size of the matrix as $m\times n$ where $m$ is the number of rows and $n$ is the number of columns. For example,
@@ -215,7 +215,21 @@ x_1 \\ x_2
 \end{bmatrix}
 $$
 
-There are certain elementary operations one can perform on a system of linear equations that don't have an effect on the solution of the system. I'll state these operations in terms of rows, but similar operations exist for columns as well:
+There are certain elementary operations one can perform on a system of linear equations that don't have an effect on the solution of the system.
+
+<Definition id="def:elementaryRowOps" title="Elementary Row Operations">
+The **elementary row operations** on a system of linear equations $Ax = b$ are:
+
+<ul>
+  <li>interchanging two rows,</li>
+  <li>multiplying a row by a nonzero number, and</li>
+  <li>adding a multiple of one row to another.</li>
+</ul>
+
+Each is applied to $A$ and $b$ together, and none of them changes the set of solutions.
+</Definition>
+
+Here is each one in action:
 
 - Interchange two rows:
 
@@ -300,6 +314,8 @@ There are certain elementary operations one can perform on a system of linear eq
   7 \\ 20
   \end{bmatrix}
   $$
+
+There is a similar notion for systems of linear _inequalities_, described in <Ref id="rem:inequalityCombos"/>.
 
 ## Linear independence and rank {/* sec:rank */}
 

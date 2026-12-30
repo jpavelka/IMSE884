@@ -4,7 +4,7 @@ chapter: 5
 chapterId: sec:easyOpt
 ---
 
-import { AnnotatedAlign, Theorem, Definition, Lemma, Proof, Ref, Figure, PrintExtra, PrintFallback, Cite, Problem, ProblemInstance, ProblemInEnglish, ProblemQuestion, Algorithm, AlgoInput, AlgoOutput, AlgoStep, AlgoFor, AlgoIf, AlgoReturn, Footnote, FootnoteBody, Revisit, Table, Corollary } from '@/components';
+import { AnnotatedAlign, Theorem, Definition, Lemma, Proof, Ref, Figure, PrintExtra, PrintFallback, Cite, Problem, ProblemInstance, ProblemInEnglish, ProblemQuestion, Algorithm, AlgoInput, AlgoOutput, AlgoStep, AlgoFor, AlgoIf, AlgoReturn, Footnote, FootnoteBody, Remark, Revisit, Table, Corollary } from '@/components';
 import { Halfspace2d, Halfspace3d } from '@/components/HalfspaceFigures';
 import { InteriorPath3d, LogPlot } from '@/components/LpMethodFigures';
 import { OptimalVertexProof } from '@/components/OptimalVertexFigure';
@@ -204,9 +204,17 @@ $${#eq:lpExample2d}
 \end{align*}
 $$
 
-Before attempting to solve this, we might ask ourselves "what do those constraints imply about the optimal solution?" From past linear algebra classes, you're probably accustomed to taking linear equalities, multiplying them by scalars, and adding them together (like you might do while performing Gaussian elimination). Such elementary row operations generate equations that are true in the system, implied by the previous equations.
+Before attempting to solve this, we might ask ourselves "what do those constraints imply about the optimal solution?" From past linear algebra classes, you're probably accustomed to taking linear equalities, multiplying them by scalars, and adding them together (like you might do while performing Gaussian elimination). Such <Ref id="def:elementaryRowOps" textTransform="lowercase"/> generate equations that are true in the system, implied by the previous equations.
 
-We can perform similar operations on systems of linear inequalities, so long as the multipliers we choose are nonnegative (to preserve the direction of the inequalities). For example, take 6 times the first inequality ($6x_1 + 6x_2 \leq 30$) and add to it 2 times the second inequality ($4x_1 + 8x_2 \leq 30$). You end up with an inequality
+We can perform similar operations on systems of linear inequalities, so long as the multipliers we choose are nonnegative (to preserve the direction of the inequalities):
+
+<Remark id="rem:inequalityCombos" title="Combining Inequalities">
+If $x$ satisfies $Ax \leq b$, then it also satisfies $(uA)x \leq ub$ for any row vector $u \geq \zeros$, since scaling by nonnegative numbers and adding both preserve the direction of the inequalities. That is, any point satisfying the original system also satisfies every nonnegative combination of its inequalities.
+
+This is analagous to using <Ref id="def:elementaryRowOps" textTransform='lowercase'/> for systems of equations, but importantly the implication only runs one way. Adding the new inequality to the system leaves the solutions unchanged, but using it to _replace_ one of the originals may let in new solutions.
+</Remark>
+
+For example, take 6 times the first inequality ($6x_1 + 6x_2 \leq 30$) and add to it 2 times the second inequality ($4x_1 + 8x_2 \leq 30$). You end up with an inequality
 
 $${#eq:dualExposition1}
 10x_1+14x_2\leq 60.
@@ -219,6 +227,7 @@ Note that we need $x_2\geq 0$ for that to hold (and it is, as part of our defini
 </FootnoteBody>
 
 Can we do better? Take 8 times the first inequality and add the second inequality to recover $10x_1+12x_2\leq 55$. An even better bound!
+
 What is the _best_ such bound we can find? Let's formalize the little game we were playing here by setting it up as another <Ref id="prob:lp" /> instance:
 
 $${#eq:lpExample2dDual}
@@ -451,7 +460,7 @@ x_1 + 2x_2 + 2x_3 + s_4 &= 10
 \end{align*}
 $$
 
-with all seven variables $x_1, x_2, x_3, s_1, \ldots, s_4 \geq 0$. Slack $s_i$ is zero exactly when constraint $i$ is tight, and $x_j = 0$ is exactly the nonnegativity constraint $x_j \geq 0$ being tight. So <Ref id="lem:vertexTight" /> says<Footnote/> that a vertex is a feasible point where three of these seven variables are zero. Simplex calls those three the _nonbasic_ variables, and the other four, which are then determined by the equations, the _basis_. A pivot swaps one variable into the basis (the _entering_ variable) and one out (the _leaving_ variable), which moves us along an edge to a neighboring vertex. <Ref id="fig:simplexPath" /> illustrates how Simplex iterates to solve this problem.
+with all seven variables $x_1, x_2, x_3, s_1, \ldots, s_4 \geq 0$. Slack $s_i$ is zero exactly when constraint $i$ is tight, and $x_j = 0$ is exactly the nonnegativity constraint $x_j \geq 0$ being tight. So <Ref id="lem:vertexTight" /> says<Footnote/> that a vertex is a feasible point where three of these seven variables are zero. Simplex calls those three the _nonbasic_ variables, and the other four, which are then determined by the equations, the _basis_. A pivot swaps one variable into the basis (the _entering_ variable) and one out (the _leaving_ variable), which moves us along an edge to a neighboring vertex. Computationally, a pivot is nothing more than a few <Ref id="def:elementaryRowOps" textTransform="lowercase"/> on the equations: we scale one row so the entering variable has coefficient 1 there, then add multiples of that row to the others to eliminate the variable from them. <Ref id="fig:simplexPath" /> illustrates how Simplex iterates to solve this problem.
 
 <FootnoteBody>
 Assuming any three constraints that are tight at the same point are linearly independent, which is true here.

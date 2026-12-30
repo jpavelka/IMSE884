@@ -565,11 +565,12 @@ function unicodePdfString(text: string): PDFString {
 }
 
 // Replace characters Helvetica (Windows-1252) cannot render cleanly.
-// NFKD normalization maps mathematical Unicode variants to ASCII base letters
-// before the non-ASCII strip (e.g. 𝒫→P, 𝒩𝒫→NP, ℝ→R).
+// NFKC normalization maps mathematical Unicode variants to ASCII base letters
+// (e.g. 𝒫→P, 𝒩𝒫→NP, ℝ→R) while keeping accented letters precomposed (ö stays
+// one code point, which WinAnsi can encode; a combining diaeresis it cannot).
 function sanitizeText(text: string): string {
   return text
-    .normalize("NFKD")
+    .normalize("NFKC")
     .replace(//g, '–')    // Chrome PDF misencodes en-dash as 0x13
     .replace(/[–—]/g, '-') // en/em dash
     .replace(/[‘’]/g, "'")

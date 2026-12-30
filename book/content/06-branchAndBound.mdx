@@ -2,7 +2,6 @@
 title: "Branch and Bound"
 chapter: 6
 chapterId: sec:branchAndBound
-draft: true
 ---
 
 import { Definition, Ref, Revisit, Proof, Proposition, Theorem, Figure, Table, PrintExtra, PrintFallback, Footnote, FootnoteBody, Cite, Algorithm, AlgoInput, AlgoOutput, AlgoStep, AlgoWhile, AlgoIf, AlgoElseIf, AlgoElse, AlgoReturn } from '@/components';
@@ -644,13 +643,13 @@ Instead of changing fractional variables as much as possible, what would really 
 
 Compare that with what <Ref id="def:mostFractionalBranching" textTransform="lowercase"/> goes after. By picking the value closest to $1/2$, it looks for the variable we can force to move the most in both directions. It has the right instinct about balance, but it measures the wrong thing. Moving a variable doesn't prune anything; only moving the bound does. And the two needn't go together. We might force a variable a long way and find that the LP shuffles the other variables around to make up nearly all of the difference, while a small nudge to another variable is very expensive. In <Ref id="tab:indSetBranching"/>, every variable starts at $1/2$, so every branch moves its variable exactly as far as any other. Yet starting from 17, branching on $d$ brings the children down to 15 and 14, while branching on $h$ only gets them to 16 and 14.
 
-So we'd like to know, before committing to a variable, how far each child's bound will fall. One way to guess is to remember how far it fell the last time. In <Ref id="eq:ipExample2d"/>, the root had value 55 and $x_1 = 2.5$. Forcing $x_1$ down by $0.5$ cost us 2 units of objective (the child's value was 53), and forcing it up by $0.5$ cost us 1. That's a loss of 4 per unit going down and 2 per unit going up. We call these values _pseudo-costs_, which go back to <Revisit reason="New source. Cited as the origin of pseudo-costs. Existence and details confirmed through Crossref, but I haven't read it. The attribution rests on Achterberg, Koch and Martin, section 2.2, ref. [3]. Wolsey's ch. 7 Notes don't credit pseudo-costs."><Cite id="benichou1971"/></Revisit>.
+So we'd like to know, before committing to a variable, how far each child's bound will fall. One way to guess is to remember how far it fell the last time. In <Ref id="eq:ipExample2d"/>, the root had value 55 and $x_1 = 2.5$. Forcing $x_1$ down by $0.5$ cost us 2 units of objective (the child's value was 53), and forcing it up by $0.5$ cost us 1. That's a loss of 4 per unit going down and 2 per unit going up. We call these values _pseudo-costs_, which go back to <Cite id="benichou1971"/>.
 
 <Definition id="def:pseudoCost" title="Pseudo-Cost">
 An estimate of how much the optimal value of the <Ref id="def:lpRelaxation" altLabel="LP relaxation"/> degrades, per unit change in a variable $x_j$, when we <Ref id="def:branching" altLabel="branch"/> on it. Each variable has two, one for rounding down and one for rounding up, typically averaged over the earlier branchings on $x_j$.
 </Definition>
 
-So suppose that somewhere else in the tree $x_j$ has a fractional part $f_j$, and its pseudo-costs are $P_j^-$ going down and $P_j^+$ going up. Rounding down moves $x_j$ by $f_j$ and rounding up moves it by $1 - f_j$, so we'd predict that the two children lose about $f_j P_j^-$ and $(1 - f_j) P_j^+$. To compare variables, we combine the two predictions into a single score<Footnote>There are several ways to do this. With predicted losses $q^-$ and $q^+$, we could keep only the smaller one, which guards the weaker side but can't separate two variables that tie there. We could add them, which rewards total movement but rates losses of 0 and 6 as highly as 3 and 3. A compromise is the weighted sum $(1 - \mu) \min\{q^-, q^+\} + \mu \max\{q^-, q^+\}$ with $\mu \in [0, 1]$, for which <Revisit reason="Check against Achterberg, Koch and Martin that they use this weighted sum with mu = 1/6. Written from memory, not checked against the paper."><Cite id="achterberg2005"/></Revisit> use $\mu = 1/6$, putting most of the weight on the weaker side. The same choices work for the measured losses in strong branching.</Footnote>, such as their product
+So suppose that somewhere else in the tree $x_j$ has a fractional part $f_j$, and its pseudo-costs are $P_j^-$ going down and $P_j^+$ going up. Rounding down moves $x_j$ by $f_j$ and rounding up moves it by $1 - f_j$, so we'd predict that the two children lose about $f_j P_j^-$ and $(1 - f_j) P_j^+$. To compare variables, we combine the two predictions into a single score<Footnote>There are several ways to do this. With predicted losses $q^-$ and $q^+$, we could keep only the smaller one, which guards the weaker side but can't separate two variables that tie there. We could add them, which rewards total movement but rates losses of 0 and 6 as highly as 3 and 3. A compromise is the weighted sum $(1 - \mu) \min\{q^-, q^+\} + \mu \max\{q^-, q^+\}$ with $\mu \in [0, 1]$, for which <Cite id="achterberg2005"/> use $\mu = 1/6$, putting most of the weight on the weaker side. The same choices work for the measured losses in strong branching.</Footnote>, such as their product
 
 $$
 s_j = \left( f_j P_j^- \right) \left( (1 - f_j) P_j^+ \right),
@@ -667,7 +666,7 @@ The predictions cost almost nothing, but we don't have any until we've actually 
 The other option is to stop guessing and go find out, through a method known as _strong branching_<Footnote/>.
 
 <FootnoteBody>
-<Ref id="def:strongBranching" useTitle/> comes from work on solving large instances of <Ref id="prob:tsp"/> <Revisit reason="New source. Cited as the origin of strong branching, following Wolsey ch. 7, Notes (section 7.5), ref. [13], p. 134. Existence confirmed on the DIMACS site, but I haven't read it."><Cite id="applegate1995"/></Revisit>.
+<Ref id="def:strongBranching" useTitle/> comes from work on solving large instances of <Ref id="prob:tsp"/> <Cite id="applegate1995"/>.
 </FootnoteBody>
 
 <Definition id="def:strongBranching" title="Strong Branching">
@@ -829,7 +828,7 @@ Given a <Ref id="def:gubConstraint" /> $\sum_{j=1}^k x_j = 1$, **GUB branching**
 Every solution has its single "1" in one group or the other, so nothing is lost. If we choose the groups so that each gets some of the positive values in the current LP solution, ideally about half of the total each, then that solution is cut off from both children, and the two sides are much more balanced<Footnote/>.
 
 <FootnoteBody>
-Solvers know this idea as branching on a _special ordered set_ of type 1 (SOS1). You can declare that at most one of a set of variables may be nonzero, and the solver enforces this by branching, with no extra binary variables needed<Revisit reason="New source. Cited for introducing special ordered sets. I haven't read it. Citation details confirmed through a web search only."><Cite id="bealeTomlin1970"/></Revisit>. <Revisit reason="TODO: chapter 9 only has an outline bullet for this so far.">We'll come back to these in <Ref id="sec:solvingInPractice"/>.</Revisit>
+Solvers know this idea as branching on a _special ordered set_ of type 1 (SOS1), an idea that goes back to <Cite id="bealeTomlin1970"/>. You can declare that at most one of a set of variables may be nonzero, and the solver enforces this by branching, with no extra binary variables needed. We'll come back to these in <Ref id="sec:solvingInPractice"/>.
 </FootnoteBody>
 
 More generally, we can branch on a constraint.
@@ -842,7 +841,7 @@ When $x$ is integer, $\pi x$ is an integer too, so again every integer solution 
 
 ## The worst case {/* sec:bnbWorstCase */}
 
-With good choices, <Ref id="def:branchAndBound" textTransform="lowercase"/> often looks at only a tiny fraction of the tree. Can a clever enough rule guarantee that? Here's a humbling example, adapted from <Revisit reason="New source. Cited for this parity instance. I haven't read it. Schrijver, Theory of Linear and Integer Programming, section 24.1, p. 362, describes Jeroslow's instance without the slack variable y, so it is infeasible. We added y to make it feasible. The proof here is ours."><Cite id="jeroslow1974"/></Revisit>. Let $n$ be odd, and consider the <Ref id="prob:ip"/>
+With good choices, <Ref id="def:branchAndBound" textTransform="lowercase"/> often looks at only a tiny fraction of the tree. Can a clever enough rule guarantee that? Here's a humbling example, adapted from <Cite id="jeroslow1974"/>. Let $n$ be odd, and consider the <Ref id="prob:ip"/>
 
 $${#eq:ipParity}
 \begin{align*}
