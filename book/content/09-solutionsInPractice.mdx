@@ -5,15 +5,8 @@ chapterId: sec:solvingInPractice
 draft: true
 ---
 
-{/*
-Original notes:
-
-Talk about SOTA solvers (gurobi/cplex of course. SAT solvers, Condor TSP, other specialty solvers)
-How to use with Python
-Reading a solver log
-Ideas from Wolsey chp 14
-If you can't solve - heuristics! (Wolsey chp 13)
-*/}
+import { Definition, Problem, ProblemInstance, ProblemQuestion, Proposition, Proof, Figure, Table, Ref, Revisit, Cite, Footnote, FootnoteBody } from '@/components';
+import { Graph } from '@/components/Graph';
 
 ## The solver landscape {/* sec:solvers */}
 
@@ -26,6 +19,7 @@ If you can't solve - heuristics! (Wolsey chp 13)
 - Solver APIs versus modeling layers (e.g. gurobipy versus Pyomo or PuLP).
 - Build and solve the chapter 1 independent set instance.
 - Separating data from model.
+- Declaring special ordered sets (SOS1), so the solver branches on the set (callback to GUB branching in chapter 6).
 - Callbacks for lazy constraints, using TSP subtours.
 
 ## What happens inside a solver {/* sec:solverInternals */}
@@ -43,9 +37,133 @@ If you can't solve - heuristics! (Wolsey chp 13)
 ## When a model is too slow {/* sec:tuning */}
 
 - Strengthen the formulation. Tighten big-M values.
-- Break symmetry.
 - Watch for numerical trouble.
 - Time limits, gap tolerances, warm starts and parameter tuning.
+
+### Symmetry {/* sec:symmetry */}
+
+<Revisit reason="Drafted section, needs review">
+
+Sometimes a formulation is perfectly correct and still painfully slow, because it describes every solution many times over. The classic example is coloring a graph.
+
+<Definition id="def:properColoring" title="Proper Coloring">
+Given a <Ref id="def:graph" useTitle textTransform="lowercase"/> $G=(V,E)$, an assignment of a color to each vertex such that no two <Ref id="def:adjacent" altLabel="adjacent"/> vertices get the same color.
+</Definition>
+
+<Problem id="prob:graphColoring" title="Graph Coloring">
+<ProblemInstance>
+A <Ref id="def:graph" useTitle textTransform="lowercase"/> $G=(V,E)$.
+</ProblemInstance>
+<ProblemQuestion>
+What is a <Ref id="def:properColoring" textTransform="lowercase"/> of $G$ that uses as few colors as possible?
+</ProblemQuestion>
+</Problem>
+
+Let's color the graph we've been picking independent sets from since <Ref id="fig:indSetEx"/>, ignoring the weights. The vertices $d$, $f$ and $g$ form a <Ref id="def:triangle" textTransform="lowercase"/>, so we need at least three colors, and <Ref id="fig:coloringEx"/> shows that three are enough.
+
+<Figure id="fig:coloringEx" caption={<>A <Ref id="def:properColoring" textTransform="lowercase"/> of the graph from <Ref id="fig:indSetEx"/> with three colors. The number next to each vertex is its color.</>}>
+  <Graph
+    width={360} height={240}
+    nodes={[
+      { id: "a", x: 40,  y: 60,  note: "2" },
+      { id: "b", x: 110, y: 60,  note: "1" },
+      { id: "c", x: 180, y: 60,  note: "2" },
+      { id: "d", x: 250, y: 60,  note: "1" },
+      { id: "e", x: 110, y: 170, note: "3", notePosition: "below" },
+      { id: "f", x: 210, y: 170, note: "2", notePosition: "below" },
+      { id: "g", x: 310, y: 120, note: "3" },
+      { id: "h", x: 290, y: 200, note: "1", notePosition: "below" },
+    ]}
+    edges={[
+      { from: "a", to: "b" }, { from: "b", to: "c" }, { from: "b", to: "e" },
+      { from: "c", to: "d" }, { from: "d", to: "f" }, { from: "d", to: "g" },
+      { from: "e", to: "f" }, { from: "f", to: "h" }, { from: "f", to: "g" },
+    ]}
+  />
+</Figure>
+
+To write this as a <Ref id="prob:bip"/>, suppose we have $K$ colors available, at least as many as we'll need. Let $x_{ic} = 1$ if vertex $i$ gets color $c$, and $y_c = 1$ if color $c$ gets used at all:
+
+$${#eq:coloring}
+\begin{align*}
+    \min && \sum_{c=1}^K y_c \\
+    \st  && \sum_{c=1}^K x_{ic} &= 1 && i \in V \\
+         && x_{ic} + x_{jc} &\leq y_c && \{i,j\} \in E, \ c = 1, \ldots, K \\
+         && x_{ic}, y_c &\in \{0,1\}.
+\end{align*}
+$$
+
+Every vertex gets exactly one color, neighbors can't share one, and we pay for each color we touch.
+
+Now look at <Ref id="fig:coloringEx"/> again and swap the names of colors 1 and 2. We get a different vector $(x, y)$ that describes essentially the same coloring, with the same objective value.
+
+<Definition id="def:symmetry" title="Symmetry">
+Given an <Ref id="prob:ip"/>, a way of permuting its variables that turns every <Ref id="def:feasibleSolution" textTransform="lowercase"/> into a <Ref id="def:feasibleSolution" textTransform="lowercase"/> with the same objective value. Two solutions are _equivalent_ if such permutations turn one into the other.
+</Definition>
+
+In <Ref id="eq:coloring"/>, any reshuffling of the color names is a symmetry. With $K = 4$ there are $4 \cdot 3 \cdot 2 = 24$ ways to name the three colors in <Ref id="fig:coloringEx"/>, and in general a coloring with $k$ colors shows up at least $k!$ times. For $k = 10$, that's over three and a half million copies.
+
+#### Why it hurts {/* sec:symmetryWhy */}
+
+Start with the <Ref id="def:lpRelaxation" textTransform="lowercase"/> of <Ref id="eq:coloring"/>. We can give every vertex $1/K$ of every color, $x_{ic} = 1/K$, and pay only $y_c = 2/K$, for a total of 2. (We can't do any better: as long as there's an edge $\{i,j\}$, adding up its constraints over all the colors gives $\sum_c y_c \geq 2$.) So the <Ref id="def:lpRelaxation" altLabel="relaxation"/> says two colors, no matter how many the graph really needs.
+
+Branching doesn't help much. Say we <Ref id="def:branching" altLabel="branch"/> on $x_{a1}$. In the child with $x_{a1} = 0$, we've told $a$ that it can't have color 1, so the <Ref id="prob:lp"/> moves its weight to the other colors and the bound stays at 2. Forbidding one name means little when there are other names that are just as good. Further down the <Ref id="def:enumerationTree" textTransform="lowercase"/>, we end up exploring the same colorings again and again under different names.
+
+#### Breaking the symmetry {/* sec:symmetryBreaking */}
+
+We only need one copy of each coloring, so let's get rid of the others.
+
+<Definition id="def:symmetryBreaking" title="Symmetry-Breaking Constraint">
+A constraint added to a formulation that may cut off some <Ref id="def:feasibleSolution" altLabel="feasible solutions"/>, but keeps at least one optimal solution out of each set of equivalent ones.
+</Definition>
+
+Note that this is allowed to do something a valid inequality never does: cut off integer solutions.
+
+The first idea most people have is to use the colors in order, with $y_c \geq y_{c+1}$. That helps, but not as much as you might hope. It says _which_ names get used, but we can still shuffle those names among themselves.
+
+We can go further. Number the vertices $1, \ldots, n$. Vertex 1 may as well get color 1, vertex 2 color 1 or 2, and so on, which means setting $x_{ic} = 0$ whenever $c > i$. To remove every last copy, we allow a color only if the one before it already appears on an earlier vertex.
+
+<Proposition id="prop:colorOrder" title="One Labeling per Coloring">
+Number the vertices $1, \ldots, n$, and add to <Ref id="eq:coloring"/> the constraints
+
+$$
+x_{ic} \leq \sum_{j=1}^{i-1} x_{j,c-1} \qquad i = 1, \ldots, n, \quad c = 2, \ldots, K.
+$$
+
+Then of all the ways to name the colors of a <Ref id="def:properColoring" textTransform="lowercase"/> with at most $K$ colors, exactly one satisfies these constraints.
+</Proposition>
+
+<Proof>
+Split the vertices into groups of equal color. The constraints say that if vertex $i$ has color $c \geq 2$, then some earlier vertex has color $c-1$. Apply this to the first vertex with color $c$: color $c-1$ is used, and it first appears before color $c$ does. So the colors used are $1, \ldots, k$, numbered in the order in which their groups first appear. There is only one such numbering, and it satisfies the constraints: if vertex $i$ has color $c \geq 2$, the first vertex of color $c-1$ comes before the first vertex of color $c$, which is no later than $i$.
+</Proof>
+
+There's another trick that's often easy to apply. The vertices of a <Ref id="def:clique" textTransform="lowercase"/> all need different colors, so we may as well name the colors after them. For our triangle, fix $x_{d1} = x_{f2} = x_{g3} = 1$. Something nice happens to the bound here: the edge constraints now force $y_1 = y_2 = y_3 = 1$, so the <Ref id="def:lpRelaxation" textTransform="lowercase"/> jumps from 2 to 3. We already have a coloring with three colors, so we're done at the root.
+
+<Ref id="tab:coloringSymmetry"/> counts how many labelings of three-color solutions survive each idea when $K = 4$. There are 20 really different ways to split this graph into three color groups, so 20 is the best we can do.
+
+<Table id="tab:coloringSymmetry" caption="Three-color labelings of our graph that remain feasible, with four colors available and vertices numbered alphabetically.">
+
+| Added constraints | Labelings left |
+|---|---|
+| None | 480 |
+| $y_c \geq y_{c+1}$ | 120 |
+| $x_{ic} = 0$ for $c > i$ | 30 |
+| <Ref id="prop:colorOrder"/> | 20 |
+| Fix the triangle $d, f, g$ | 20 |
+
+</Table>
+
+#### Letting the solver do it {/* sec:symmetrySolver */}
+
+Modern solvers look for symmetry on their own. Gurobi, for instance, has a `Symmetry` parameter that controls how hard it tries<Footnote>It runs from 0 (off) to 2 (aggressive), and the default of $-1$ lets Gurobi decide.</Footnote>. There are also <Ref id="def:branchingRule" altLabel="branching rules"/> that exploit symmetry instead of cutting it away<Footnote/>.
+
+<FootnoteBody>
+One is _orbital branching_ <Revisit reason="New source. Cited as the origin of orbital branching, following Wolsey section 7.7 Notes, ref. [238], p. 135. Existence confirmed through Crossref, but I haven't read it."><Cite id="ostrowski2011"/></Revisit>. For a survey of ways to handle symmetry, see <Revisit reason="New source. Cited as a survey of symmetry breaking, following Wolsey section 7.7 Notes, ref. [223], p. 135. Existence confirmed through Crossref, but I haven't read it."><Cite id="margot2010"/></Revisit>.
+</FootnoteBody>
+
+Still, the solver only sees the variables and constraints. You know that the colors, identical machines or identical trucks in your problem are interchangeable, so it's worth saying so in the model. When a small model takes surprisingly long to solve, it's one of the first things to check.
+
+</Revisit>
 
 ## Heuristics {/* sec:heuristics */}
 

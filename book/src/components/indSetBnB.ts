@@ -117,13 +117,13 @@ export function solve(search: Search, id: number): Search {
   return { nodes, incumbent, selected: id };
 }
 
-/** Split an open node on a fractional vertex: first taking it, then leaving it out. */
+/** Split an open node on a fractional vertex: first leaving it out, then taking it. */
 export function branch(search: Search, id: number, vertex: string): Search {
   const node = search.nodes[id];
   if (node.status !== 'open' || node.lp?.x[vertex] !== 0.5) return search;
 
   const first = search.nodes.length;
-  const children = ([1, 0] as const).map((v, i): TreeNode => ({
+  const children = ([0, 1] as const).map((v, i): TreeNode => ({
     id: first + i,
     parent: id,
     fix: { ...node.fix, [vertex]: v },

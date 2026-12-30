@@ -44,6 +44,11 @@ Draft only what was asked for. Leave neighboring outlines alone.
 - State the setting inside the box ("Given a graph $G=(V,E)$, ..."), so it
   makes sense on its own in a tooltip or the glossary.
 - Motivate it in the prose first, and follow with what it means or an example.
+- Never drop a definition in without a transition. The sentence or two before it
+  should say what it will give us: the question it answers or the gap it fills.
+  Don't shy away from naming the term there, in italics, just before the box:
+  "How do we select the variable to branch on? A process for making this
+  decision is known as a _branching rule_."
 
 ### Cross-references
 
@@ -65,6 +70,31 @@ Draft only what was asked for. Leave neighboring outlines alone.
   type, so don't write "Theorem <Ref .../>".
 - Ref only ids that exist, or that this draft creates. If something needs a
   target that doesn't exist, say so in the report.
+
+### Anchors for lines
+
+- Feel free to add ids to individual algorithm lines and equation lines, in new
+  text and in existing blocks the draft talks about, even if only some future
+  draft might ref them. An unused anchor costs nothing.
+  - Algorithm lines: `id="algoStep:camelCase"` on `<AlgoStep>`, `<AlgoWhile>`,
+    `<AlgoFor>`, `<AlgoIf>`, `<AlgoElse>` and so on.
+  - Equation lines: `id: "eq:camelCase"` on a row of `<AnnotatedAlign>` or
+    `<SubEquations>`. A `$$` block only takes one id, for the whole block
+    (`$${#eq:...}`).
+- If a sentence should point at one line of a `$$` block, rewrite the block as
+  an `<AnnotatedAlign>`, following the conversion rules in
+  `.claude/commands/to-annotated-align.md`. This applies to existing blocks
+  too. Keep the block's `{#eq:...}` id as the component's `id` prop so refs to
+  it still work, leave the math itself unchanged, and mention the conversion in
+  the report.
+- When a sentence is about a particular line (a step of an algorithm, one
+  constraint of a formulation), ref that line, not just the whole thing.
+- A line ref renders as "<Algorithm name>, line N". Add `short` ("line N") if
+  the algorithm is named in the same paragraph or proof, or sits directly
+  above. Leave it off otherwise.
+- On a line that opens a block, `showChildren` covers the whole block (renders
+  as "lines M-N"). An `<AlgoElse>` isn't part of its `<AlgoIf>`, so ref both
+  if you mean both.
 
 ### Citations
 
@@ -119,12 +149,22 @@ for what.
   (`def:`, `thm:`, `lem:`, `prop:`, `cor:`, `prob:`, `algo:`, `fig:`, `tab:`,
   `eq:`, `sec:`). Keep the ids an outline already has: others may ref them.
 - Headings are sentence case with `{/* sec:camelCase */}`. Label an equation
-  (`$${#eq:...}`) only if it is referred to.
+  block (`$${#eq:...}`) if it is referred to or likely to be later. See
+  "Anchors for lines" for single lines.
 - Put opening and closing tags of numbered environments on their own lines, or
   they get no registry entry.
-- Asides go in footnotes: `<Footnote>short</Footnote>`, or `<Footnote/>` with a
-  `<FootnoteBody>` for longer ones.
 - Add any new component to the file's import line.
+
+### Parentheticals and footnotes
+
+- A short parenthetical inside the exposition is good. As one gets longer, lean
+  toward a footnote instead, so the aside doesn't distract from the main thread.
+- A full-sentence aside is usually a footnote. For example, after "so $s_1$
+  enters", the remark "With more than one candidate, a ratio test would pick the
+  one that keeps the objective row dual feasible." is a footnote, not a
+  parenthetical.
+- Write them as `<Footnote>short</Footnote>`, or `<Footnote/>` with a
+  `<FootnoteBody>` for longer ones.
 
 ### Voice and pedagogy
 

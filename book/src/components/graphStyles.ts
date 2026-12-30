@@ -1,6 +1,6 @@
 // Vertex and edge styles for the interactive graph figures, following the
 // chapter 2 algorithm figures: blue is work in progress, green is the optimal
-// answer, red is a mistake.
+// answer, red is a mistake (or, in branch and bound trees, a pruned node).
 
 export const NODE_STYLES = {
   plain:   { fill: 'var(--bg)', stroke: 'currentColor', text: 'currentColor', sw: 1.5 },

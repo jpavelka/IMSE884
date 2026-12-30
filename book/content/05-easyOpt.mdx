@@ -964,7 +964,7 @@ Now suppose each element $e \in E$ has a weight $w_e$, and we want a basis with 
 <Algorithm id="algo:matroidGreedy" caption="Greedy Algorithm for a Maximum-Weight Basis">
   <AlgoInput>Ground set $E$, hereditary family $\mathcal{I}$ containing $\emptyset$, weights $w_e$</AlgoInput>
   <AlgoOutput>A maximal independent set $S$</AlgoOutput>
-  <AlgoStep>Sort $E$ as $e_1, \ldots, e_{|E|}$ by non-increasing weight</AlgoStep>
+  <AlgoStep id="algoStep:greedySort">Sort $E$ as $e_1, \ldots, e_{|E|}$ by non-increasing weight</AlgoStep>
   <AlgoStep>$S \gets \emptyset$</AlgoStep>
   <AlgoFor each="$i = 1, \ldots, |E|$">
     <AlgoIf cond="$S \cup \{e_i\} \in \mathcal{I}$">
@@ -983,7 +983,7 @@ Let $\mathcal{I}$ be a hereditary family of subsets of $E$ containing $\emptyset
 <Proof>
 First note that the output $S$ is always maximal: an element is rejected only if it can't be added to the current set, and by the hereditary property it then can't be added to any larger set either.
 
-($\Leftarrow$) Suppose $(E, \mathcal{I})$ is a matroid. Let $S = \{s_1, \ldots, s_r\}$ be the output of the algorithm and $T = \{t_1, \ldots, t_r\}$ a maximum-weight basis, both listed from heaviest to lightest (with $S$ in the order its elements were chosen). We claim $w_{s_k} \geq w_{t_k}$ for every $k$, which shows that $S$ weighs at least as much as $T$. Suppose not, and let $k$ be the first position with $w_{t_k} > w_{s_k}$. Apply exchange to $A = \{s_1, \ldots, s_{k-1}\}$ and $B = \{t_1, \ldots, t_k\}$: some $t_i \in B \setminus A$ can be added to $A$ while keeping independence. Now $w_{t_i} \geq w_{t_k} > w_{s_k}$, so the algorithm considered $t_i$ before $s_k$. At that moment its set was contained in $A$, so adding $t_i$ was allowed, and the algorithm must have taken it. Then $t_i$ was chosen before $s_k$, so $t_i \in A$, a contradiction.
+($\Leftarrow$) Suppose $(E, \mathcal{I})$ is a matroid. Let $S = \{s_1, \ldots, s_r\}$ be the output of the algorithm and $T = \{t_1, \ldots, t_r\}$ a maximum-weight basis, both listed from heaviest to lightest (with $S$ in the order its elements were chosen). We claim $w_{s_k} \geq w_{t_k}$ for every $k$, which shows that $S$ weighs at least as much as $T$. Suppose not, and let $k$ be the first position with $w_{t_k} > w_{s_k}$. Apply exchange to $A = \{s_1, \ldots, s_{k-1}\}$ and $B = \{t_1, \ldots, t_k\}$: some $t_i \in B \setminus A$ can be added to $A$ while keeping independence. Now $w_{t_i} \geq w_{t_k} > w_{s_k}$, so the algorithm considered $t_i$ before $s_k$ (due to <Ref id="algoStep:greedySort" short/>). At that moment its set was contained in $A$, so adding $t_i$ was allowed, and the algorithm must have taken it. Then $t_i$ was chosen before $s_k$, so $t_i \in A$, a contradiction.
 
 ($\Rightarrow$) By contrapositive. If $(E, \mathcal{I})$ is not a matroid, then exchange fails: there are $A, B \in \mathcal{I}$ with $|A| < |B|$ such that no element of $B \setminus A$ can be added to $A$. Let $k = |A|$. Give each element of $A$ weight $k + 2$, each element of $B \setminus A$ weight $k + 1$, and every other element weight $0$. The algorithm takes all of $A$ first and then must reject all of $B \setminus A$, ending with total weight $k(k+2)$. But a maximal independent set containing $B$ weighs at least
 

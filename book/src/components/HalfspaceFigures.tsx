@@ -199,11 +199,15 @@ interface OrbitProps {
   label: string;
   /** The view shown at first and after a reset, in radians */
   start?: View;
+  /** Size of the lettering in drawing units. Raise it if the picture is shown small. */
+  fontSize?: number;
+  /** For a picture too narrow for the drag hint: leaves only a reset button */
+  small?: boolean;
   children: (view: ReturnType<typeof camera>) => ReactNode;
 }
 
 /** An SVG whose 3D contents can be dragged to rotate them. */
-export function Orbit({ centre, zoom, label, start = START, children }: OrbitProps) {
+export function Orbit({ centre, zoom, label, start = START, fontSize = svgStyle.fontSize, small = false, children }: OrbitProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const lastPointer = useRef<Vec2 | null>(null);
   const [view, setView] = useState(start);
@@ -233,7 +237,7 @@ export function Orbit({ centre, zoom, label, start = START, children }: OrbitPro
         width={440}
         height={400}
         viewBox="0 0 440 400"
-        style={{ ...svgStyle, cursor: 'grab', userSelect: 'none', touchAction: gestureBlocked ? 'auto' : 'none' }}
+        style={{ ...svgStyle, fontSize, cursor: 'grab', userSelect: 'none', touchAction: gestureBlocked ? 'auto' : 'none' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={stopDrag}
@@ -245,8 +249,8 @@ export function Orbit({ centre, zoom, label, start = START, children }: OrbitPro
       </svg>
       </Gated>
       <div className="polytope-viz-controls" style={{ justifyContent: 'center' }}>
-        <span>Drag to rotate</span>
-        <button type="button" className="polytope-viz-reset" onClick={() => setView(start)}>Reset view</button>
+        {!small && <span>Drag to rotate</span>}
+        <button type="button" className="polytope-viz-reset" onClick={() => setView(start)}>{small ? 'Reset' : 'Reset view'}</button>
       </div>
     </div>
   );

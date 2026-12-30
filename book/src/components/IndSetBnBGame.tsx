@@ -11,6 +11,12 @@ import {
   type Search, type TreeNode,
 } from './indSetBnB';
 
+// Blue for the best solution and a dashed outline for anything still to be done,
+// so that no state depends on telling red from green.
+const BEST = { ...NODE_STYLES.active, sw: 3 };
+const PENDING = { ...NODE_STYLES.plain, sw: 2 };
+const DASH = '4 3';
+
 const SIZE = 300;
 const CENTER = SIZE / 2;
 const RADIUS = 23;
@@ -65,7 +71,7 @@ function Instance({ node, onBranch }: { node: TreeNode; onBranch: (v: string) =>
         const x = node.lp?.x[id];
         const fixed = id in node.fix;
         const canBranch = node.status === 'open' && x === 0.5;
-        const style = x === 1 ? NODE_STYLES.optimal : canBranch ? NODE_STYLES.active : NODE_STYLES.plain;
+        const style = x === 1 ? BEST : canBranch ? PENDING : NODE_STYLES.plain;
         const shown = x === undefined ? (fixed ? String(node.fix[id]) : '') : x === 0.5 ? '½' : String(x);
         return (
           <g key={id}
@@ -77,7 +83,7 @@ function Instance({ node, onBranch }: { node: TreeNode; onBranch: (v: string) =>
             <circle cx={p.x} cy={p.y} r={RADIUS} fill="var(--bg)" />
             <g opacity={x === 0 ? DIMMED_OPACITY : 1}>
               <circle cx={p.x} cy={p.y} r={RADIUS} fill={style.fill} stroke={style.stroke}
-                strokeWidth={fixed ? 4 : style.sw} />
+                strokeWidth={fixed ? 4 : style.sw} strokeDasharray={canBranch ? DASH : undefined} />
               <text x={p.x} y={p.y - 5} textAnchor="middle" dominantBaseline="middle" fontSize={17}
                 fill={style.text} style={{ userSelect: 'none' }}>{id}</text>
               <text x={p.x} y={p.y + 11} textAnchor="middle" dominantBaseline="middle" fontSize={11}
@@ -111,21 +117,26 @@ function Tree({ search, onSelect }: { search: Search; onSelect: (id: number) => 
           const from = at[n.parent!];
           const to = at[n.id];
           const vertex = nodes[n.parent!].branchedOn!;
-          const label = `${vertex} ${n.fix[vertex] ? 'in' : 'out'}`;
           const x = (from.x + to.x) / 2;
           const y = (from.y + to.y) / 2;
           return (
             <g key={n.id}>
               <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="currentColor" strokeWidth={1.2} />
               <rect x={x - 19} y={y - 9} width={38} height={18} fill="var(--bg)" />
-              <text x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize={12} fill="currentColor">{label}</text>
+              <text x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize={12} fill="currentColor">
+                <tspan fontStyle="italic">x</tspan>
+                <tspan fontStyle="italic" fontSize={9} dy={3}>{vertex}</tspan>
+                <tspan dy={-3}>={n.fix[vertex]}</tspan>
+              </text>
             </g>
           );
         })}
         {nodes.map(n => {
           const p = at[n.id];
-          const style = incumbent?.node === n.id ? NODE_STYLES.optimal
-            : n.status === 'open' || n.status === 'unsolved' ? NODE_STYLES.active
+          const pending = n.status === 'open' || n.status === 'unsolved';
+          const style = incumbent?.node === n.id ? BEST
+            : pending ? PENDING
+            : n.status === 'bound' || n.status === 'optimality' ? NODE_STYLES.wrong
             : NODE_STYLES.plain;
           const under = n.lp ? String(n.lp.value) : `≤ ${n.bound}`;
           return (
@@ -137,7 +148,7 @@ function Tree({ search, onSelect }: { search: Search; onSelect: (id: number) => 
               )}
               <circle cx={p.x} cy={p.y} r={TREE_R} fill="var(--bg)" />
               <circle cx={p.x} cy={p.y} r={TREE_R} fill={style.fill} stroke={style.stroke} strokeWidth={style.sw}
-                strokeDasharray={n.status === 'unsolved' ? '4 3' : undefined} />
+                strokeDasharray={pending ? DASH : undefined} />
               <text x={p.x} y={p.y} textAnchor="middle" dominantBaseline="middle" fontSize={14}
                 fill={style.text} style={{ userSelect: 'none' }}>
                 {n.order ?? (n.status === 'unsolved' ? '?' : '✕')}
@@ -153,7 +164,9 @@ function Tree({ search, onSelect }: { search: Search; onSelect: (id: number) => 
 
 export function IndSetBnBGame() {
   const [choice, setChoice] = useState(1);
-  const [search, setSearch] = useState(() => start(1));
+  // Every tree so far, newest last, so that moves can be undone.
+  const [history, setHistory] = useState(() => [start(1)]);
+  const search = history[history.length - 1];
 
   const { nodes, incumbent, selected } = search;
   const node = nodes[selected];
@@ -161,7 +174,16 @@ export function IndSetBnBGame() {
 
   function restart(next: number) {
     setChoice(next);
-    setSearch(start(next));
+    setHistory([start(next)]);
+  }
+
+  // Looking at another node isn't a move, so only a changed tree is remembered.
+  function act(move: (s: Search) => Search) {
+    setHistory(h => {
+      const last = h[h.length - 1];
+      const next = move(last);
+      return [...(next.nodes === last.nodes ? h.slice(0, -1) : h), next];
+    });
   }
 
   return (
@@ -177,8 +199,8 @@ export function IndSetBnBGame() {
       </div>
 
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start', width: '100%' }}>
-        <Instance node={node} onBranch={v => setSearch(s => branch(s, selected, v))} />
-        <Tree search={search} onSelect={id => setSearch(s => solve(s, id))} />
+        <Instance node={node} onBranch={v => act(s => branch(s, selected, v))} />
+        <Tree search={search} onSelect={id => act(s => solve(s, id))} />
       </div>
 
       <div aria-live="polite" style={{ fontSize: '0.875em', textAlign: 'center', maxWidth: 520, minHeight: '7em' }}>
@@ -188,18 +210,21 @@ export function IndSetBnBGame() {
         </div>
         <div style={{ marginTop: 6 }}>{node.note}</div>
         {finished ? (
-          <div style={{ marginTop: 6, color: NODE_STYLES.optimal.text, fontWeight: 600 }}>
+          <div style={{ marginTop: 6, color: BEST.stroke, fontWeight: 600 }}>
             Done! {setName(incumbent!.set)} is optimal, proved with {nodes.length} nodes.
             {nodes.length === 3 ? " That's the fewest possible." : ' Can you do it with fewer?'}
           </div>
         ) : (
           <div style={{ marginTop: 6, color: 'var(--text-muted)' }}>
-            Click a dashed node to solve it, or a blue node and then a ½ vertex to branch.
+            Click a dashed ? node to solve it, or a dashed numbered node and then a ½ vertex to branch.
           </div>
         )}
       </div>
 
-      <button onClick={() => restart(choice)} disabled={nodes.length === 1}>Start over</button>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button onClick={() => setHistory(h => h.slice(0, -1))} disabled={history.length === 1}>Undo</button>
+        <button onClick={() => restart(choice)} disabled={history.length === 1}>Start over</button>
+      </div>
     </div>
   );
 }

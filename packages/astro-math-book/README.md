@@ -367,6 +367,20 @@ In the dev server, each `<Revisit>` also has a "remove" button. After you confir
 
 A floating panel in the dev server also shows how many `<Revisit>` items are on the page, with arrows to step through them.
 
+## Copying IDs (dev server)
+
+In the dev server, Ctrl + right-click copies the `id` of what is under the pointer to the clipboard, so you can paste it into a `<Ref>`. It does nothing in production builds.
+
+| Ctrl + right-click on | Copies |
+|---|---|
+| A theorem-like environment, figure, table, problem, algorithm or equation | Its `id` (the innermost one, if nested) |
+| A row of aligned equations, or an algorithm line | The row's or line's `id`, else the enclosing one |
+| A chapter title or section heading | Its `chapterId` or section id |
+| A `<Ref>` link or its popup | The target's `id` |
+| A citation or bibliography entry | The cite key |
+
+Add Shift to copy the whole tag, `<Ref id="..." />` or `<Cite id="..." />`. Firefox always shows its own menu on Shift + right-click, so the Shift variant does not work there. A block without an `id` shows "This block has no ID".
+
 ## Drafts
 
 Unfinished content can live in the repo without being published. Drafts are visible in `npm run dev` and hidden from `astro build`, which covers the website, the search index, the PDFs, and all draft content from the registry except a bare label. A `<Ref>` from published content to something in a draft still renders its number or label (e.g. "§5.1") as plain text, with no link or tooltip, and draft entries are left out of search and the glossary.

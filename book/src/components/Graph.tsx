@@ -2,16 +2,17 @@ import React, { useId } from 'react';
 
 type Node = {
   id: string; x: number; y: number;
+  label?: string;                 // text inside the circle in place of `id`
   note?: string;                  // extra text outside the circle, e.g. a supply
   notePosition?: 'above' | 'below';  // default 'above'
 };
 type Edge = {
   from: string; to: string; weight?: number;
-  label?: string;  // text shown on the edge in place of `weight`
+  label?: string;  // text shown on the edge in place of `weight`; a leading "x_e" is set as a subscripted variable
   curve?: number;  // px the edge midpoint bows sideways; positive = to the right when travelling from `from` to `to` on screen
 };
 type EdgeStyle = { stroke?: string; strokeWidth?: number };
-type NodeStyle = { fill?: string; stroke?: string; strokeWidth?: number };
+type NodeStyle = { fill?: string; stroke?: string; strokeWidth?: number; strokeDasharray?: string };
 
 type GraphProps = {
   width: number;
@@ -27,10 +28,14 @@ type GraphProps = {
   edgeWeightOnTop?: boolean;
   printScale?: number;  // fraction of content width in print, e.g. 0.6 → 60%
   onNodeClick?: (id: string) => void;
+  onNodeHover?: (id: string | null) => void;  // also fires on keyboard focus and blur
   onEdgeClick?: (from: string, to: string) => void;
 };
 
 const CURVE_OFFSET = 25;
+
+// Splits a label such as "x_e=0" into variable, subscript and the rest.
+const SUBSCRIPTED = /^([A-Za-z])_([A-Za-z0-9])(.*)$/;
 
 export function Graph({
   width,
@@ -46,6 +51,7 @@ export function Graph({
   edgeWeightOnTop = false,
   printScale = 0.8,
   onNodeClick,
+  onNodeHover,
   onEdgeClick,
 }: GraphProps) {
   const uid = useId().replace(/:/g, '');
@@ -193,7 +199,8 @@ export function Graph({
 
         const bgPad = 3;
         const charWidth = edgeWeightFontSize * 0.6;
-        const bgW = label.length * charWidth + bgPad * 2;
+        const sub = label.match(SUBSCRIPTED);
+        const bgW = (label.length - (sub ? 1 : 0)) * charWidth + bgPad * 2;
         const bgH = edgeWeightFontSize + bgPad * 2;
 
         return (
@@ -210,7 +217,13 @@ export function Graph({
               textAnchor="middle" dominantBaseline="middle"
               fontSize={edgeWeightFontSize} fill={stroke}
             >
-              {label}
+              {sub ? (
+                <>
+                  <tspan fontFamily="KaTeX_Math, serif" fontStyle="italic">{sub[1]}</tspan>
+                  <tspan fontFamily="KaTeX_Math, serif" fontStyle="italic" fontSize="70%" dy={3}>{sub[2]}</tspan>
+                  <tspan dy={-3}>{sub[3]}</tspan>
+                </>
+              ) : label}
             </text>
           </g>
         );
@@ -222,12 +235,19 @@ export function Graph({
         return (
           <g key={node.id}
             {...(onNodeClick ? { onClick: () => onNodeClick(node.id), style: { cursor: 'pointer', userSelect: 'none' } } : {})}
+            {...(onNodeHover ? {
+              tabIndex: 0,
+              'aria-label': `Node ${node.id}`,
+              onMouseEnter: () => onNodeHover(node.id), onMouseLeave: () => onNodeHover(null),
+              onFocus: () => onNodeHover(node.id), onBlur: () => onNodeHover(null),
+            } : {})}
           >
             <circle
               cx={p.x} cy={p.y} r={nodeRadius}
               fill={ns.fill ?? 'var(--bg)'}
               stroke={ns.stroke ?? 'currentColor'}
               strokeWidth={ns.strokeWidth ?? 1.5}
+              strokeDasharray={ns.strokeDasharray}
             />
             <text
               x={p.x} y={p.y}
@@ -235,7 +255,7 @@ export function Graph({
               fontSize={labelFontSize}
               fill="currentColor"
             >
-              {node.id}
+              {node.label ?? node.id}
             </text>
             {node.note !== undefined && (
               <text

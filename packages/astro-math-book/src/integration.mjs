@@ -18,6 +18,7 @@ import { bibliographyIntegration } from './plugins/bibliography.mjs';
 import { revisitWarningsIntegration } from './plugins/revisit-warnings.mjs';
 import { rehypeCodeCopy } from './plugins/rehype-code-copy.mjs';
 import { revisitRemoveIntegration } from './plugins/revisit-remove.mjs';
+import { copyIdIntegration } from './plugins/copy-id.mjs';
 import { findCitations, remarkCiteAnchors } from './plugins/citations.mjs';
 import './plugins/katex-cache.mjs';
 
@@ -139,6 +140,7 @@ export function mathBook(options = {}) {
             bibliographyIntegration(),
             revisitWarningsIntegration({ contentDir: resolvedContentDir }),
             revisitRemoveIntegration({ getContentDir: getChaptersDir }),
+            copyIdIntegration({ getRegistryPath }),
             // Astro 7's default Markdown processor (satteri) ignores remark/rehype
             // plugins, so the numbering pipeline must run on the unified processor.
             mdx({

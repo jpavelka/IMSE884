@@ -168,11 +168,11 @@ So, does the decision version of <Ref id="prob:mst"/> have a polynomial-time alg
 
 What about the other algorithms we've discussed so far? <Ref id="algo:tsp2Approx"/> does run in polynomial time, but is only an approximation algorithm. It therefore is not guaranteed to solve <Ref id="prob:tsp"/> or its decision variant, so we can't get any information from that one.
 
-<Ref id="algo:dijkstra"/> is an exact algorithm for <Ref id="prob:shortestPath"/>. Let's check if it runs in polynomial time with respect to input length. Similar to <Ref id="prob:mst"/>, the inputs are a graph and some edge weights, so the input length is a (no more than polynomial) function of $|V|,|E|,$ and $\log C$ (where $C=\max_{e\in E}\{c_e\}$). The main iteration of the algorithm requires at most $|V|$ loops. Inside the main iteration we require a check on all vertices ($\O{|V|}$ checks) and there is a nested loop inside the main iteration again looping through a subset of the vertices ($\O{|V|}$). There is only a constant number of operations inside this nested loop, so the action in there does not matter for the asymptotic analysis.
+<Ref id="algo:dijkstra"/> is an exact algorithm for <Ref id="prob:shortestPath"/>. Let's check if it runs in polynomial time with respect to input length. Similar to <Ref id="prob:mst"/>, the inputs are a graph and some edge weights, so the input length is a (no more than polynomial) function of $|V|,|E|,$ and $\log C$ (where $C=\max_{e\in E}\{c_e\}$). The main iteration of the algorithm (<Ref id="algoStep:dijkstraMainLoop" short/>) requires at most $|V|$ loops. Inside the main iteration we require a check on all vertices ($\O{|V|}$ checks) in <Ref id="algoStep:uSelection" short/> and there is a nested loop inside the main iteration (<Ref id="algoStep:neighborUpdates" showChildren short/>) again looping through a subset of the vertices ($\O{|V|}$). There is only a constant number of operations inside this nested loop, so the action in there does not matter for the asymptotic analysis.
 
 So, recap: $\O{|V|}$ loops in the main iteration, each requiring $\O{|V|}$ operations. So we require $\O{|V|^2}$ operations total. This is clearly (asymptotically bounded by) a polynomial in the input length. So we can find the optimal value in a polynomial number of steps, then simply check how the output compares with $k$, proving the decision version of  <Ref id="prob:shortestPath"/> is in $\P$.
 
-Lastly, let's check <Ref id="algo:knapsackDP"/>. As we discussed earlier (and gave an example in <Ref id="fig:knapsackExampleInstanceRepresentation"/>), the length of an instance of <Ref id="prob:knapsack"/> is on the order of $|J|\log C$, where $C$ is the maximum of the $v_j,w_j,$ and $b$ values. The main iteration of the algorithm includes an outer loop with $n=|J|$ iterations, then an inner loop with $b\in\O{C}$ iterations. The number of operations per loop is constant, so the total number of operations is $\O{|J|C}$.
+Lastly, let's check <Ref id="algo:knapsackDP"/>. As we discussed earlier (and gave an example in <Ref id="fig:knapsackExampleInstanceRepresentation"/>), the length of an instance of <Ref id="prob:knapsack"/> is on the order of $|J|\log C$, where $C$ is the maximum of the $v_j,w_j,$ and $b$ values. The main iteration of the algorithm includes an outer loop with $n=|J|$ iterations (<Ref id="algoStep:knapsackOuterLoop" short/>), then an inner loop with $b\in\O{C}$ iterations (<Ref id="algoStep:knapsackInnerLoop" short/>). The number of operations per loop is constant, so the total number of operations is $\O{|J|C}$.
 
 That looks like a polynomial in the input size, doesn't it? But actually, it's not. $C$ is a factor in the number of operations, but $\log C$ is the factor in the input size. Recall that by the definition of logarithms, for any base $a$ we have:
 
@@ -616,8 +616,8 @@ That's really the core of the reduction. Let's write up some very loose pseudoco
 
 <Algorithm id="algo:3sat2clique" caption="3-SAT to CLIQUE reduction">
 <AlgoStep>Set $k$ to be the number of clauses in $\phi$.</AlgoStep>
-<AlgoStep>Create a graph $G=(V,E)$ with three vertices per clause, each vertex representing one of the clause's literals.</AlgoStep>
-<AlgoFor each="distinct vertices $v_i,v_j\in V$ (representing clauses $c_i,c_j$, literals $l_i,l_j$, and variables $x_i,x_j$)">
+<AlgoStep id="algoStep:satVertices">Create a graph $G=(V,E)$ with three vertices per clause, each vertex representing one of the clause's literals.</AlgoStep>
+<AlgoFor id="algoStep:satEdgeLoop" each="distinct vertices $v_i,v_j\in V$ (representing clauses $c_i,c_j$, literals $l_i,l_j$, and variables $x_i,x_j$)">
   <AlgoIf cond="$c_i\neq c_j$">
     <AlgoIf cond="$x_i\neq x_j$">
       <AlgoStep>Add edge $(v_i,v_j)$ to $E$.</AlgoStep>

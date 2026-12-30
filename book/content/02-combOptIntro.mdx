@@ -411,7 +411,7 @@ We continue on like this. Continuing out of $a$, we find a path from $s$ to $c$ 
 The algorithm continues like this until we eventually reach vertex $t$ and hence find a shortest $s$-$t$ path<Footnote/>.
 
 <FootnoteBody>
-In some versions of <Ref id="algo:dijkstra"/>, we actually don't stop when we get to vertex $t$. Instead it continues on until shortest paths have been identified from $s$ to _all_ vertices in the graph. But since our version of <Ref id="prob:shortestPath"/> only wants an $s$-$t$ path, we will stop short in this course.
+In some versions of <Ref id="algo:dijkstra"/>, we actually don't stop when we get to vertex $t$ (<Ref id="algoStep:dijkstraMainLoop" short/>). Instead it continues on until shortest paths have been identified from $s$ to _all_ vertices in the graph. But since our version of <Ref id="prob:shortestPath"/> only wants an $s$-$t$ path, we will stop short in this course.
 </FootnoteBody>
 
 For a formal specification of the algorithm, we'll need to define a few more objects used for bookkeeping. We'll let $U\subseteq V$ be the set of "unexplored" vertices, for which we have _not_ yet found a shortest path from $s$. We'll define functions $d:V\rightarrow \R$ and $p:V\rightarrow V$ where $d(v)$ is the distance of the currently-best-known path from $s$ to $v$, and $p(v)$ is the _predecessor_ vertex for $v$ in the currently-best-known $s$-$v$ path (i.e. the vertex $u$ such that our currently-best-known $s$-$v$ path concludes by taking the edge between $u$ and $v$). Finally, at the end we will return a list of vertices $P$ as the final path. The full algorithm is as follows:
@@ -423,7 +423,7 @@ For a formal specification of the algorithm, we'll need to define a few more obj
 <AlgoStep>Set $d(s)\leftarrow 0$</AlgoStep>
 <AlgoStep>Set $d(v)\leftarrow\infty$ for all $v\in V$, $v\neq s$</AlgoStep>
 <AlgoComment>Main iteration</AlgoComment>
-<AlgoWhile cond="$t\in U$ and $d(v)<\infty$ for some $v\in U$">
+<AlgoWhile id="algoStep:dijkstraMainLoop" cond="$t\in U$ and $d(v)<\infty$ for some $v\in U$">
   <AlgoStep id="algoStep:uSelection">Set $u$ as a vertex $v\in U$ minimizing $d(v)$<Footnote/></AlgoStep>
   <AlgoStep>Set $U\leftarrow U\setminus\lbrace u\rbrace$</AlgoStep>
   <AlgoFor each="$v\in U: (u, v)\in E$" id="algoStep:neighborUpdates">
@@ -637,7 +637,7 @@ We now turn our attention to <Ref id="prob:mst"/>, which can be solved by a fair
   <AlgoStep>Select an arbitrary vertex $r\in V$</AlgoStep>
   <AlgoStep>Set $U\leftarrow\lbrace r\rbrace$</AlgoStep>
   <AlgoStep>Set $T\leftarrow\emptyset$</AlgoStep>
-  <AlgoWhile cond="$T$ is not a spanning tree of $G$">
+  <AlgoWhile id="algoStep:primMainLoop" cond="$T$ is not a spanning tree of $G$">
     <AlgoStep id="algoStep:primEdgeSelect">Select $(u,v)$ as a minimum-cost edge with $u\in U$ and $v\in V\setminus U$</AlgoStep>
     <AlgoStep>Set $T\leftarrow T\cup\lbrace(u,v)\rbrace$</AlgoStep>
     <AlgoStep>Set $U\leftarrow U\cup\lbrace v\rbrace$</AlgoStep>
@@ -667,7 +667,7 @@ For the inductive step, suppose we are at some point in the algorithm having $T$
 
 If $e\in M$ then we are done, so suppose $e\not\in M$. By <Ref id="thm:newSpanningTree"/>, if we add $e$ to $M$ we create a <Ref id="def:cycle" altLabel="cycle"/> $C$. Since $e$ comes from <Ref id="algoStep:primEdgeSelect" short/> of the algorithm, one end of $e$ is in $U$ while the other is in $V\setminus U$. Since $C$ is a cycle, if we follow around it we must return to $U$ at some point. Therefore there must be some other edge $e'\in C$ which also has one end in $V\setminus U$ and the other in $U$<Footnote/>.
 
-Now consider the set of edges $M'=(M\setminus\lbrace e'\rbrace)\cup\lbrace e\rbrace$ (See <Ref id="fig:primExchange"/> for an illustration). By <Ref id="thm:newSpanningTree"/> (again), $M'$ is a spanning tree. Furthermore, $M$ and $M'$ are both spanning trees, with the only differences being that $M$ contains $e'$ while $M'$ contains $e$. Since both edges have one end in $U$ and one end in $V\setminus U$, the fact that $e$ was selected by the algorithm implies $c_e\leq c_{e'}$. Thus $M'$ has cost no greater than the cost of $M$, i.e. $M'$ is also a minimum spanning tree. Further, $e'\not\in T$, since every edge in $T$ has both ends in $U$. So removing $e'$ keeps all of $T$, and $T\cup\lbrace e\rbrace$ is a subset of $M'$ (a minimum spanning tree) as required.
+Now consider the set of edges $M'=(M\setminus\lbrace e'\rbrace)\cup\lbrace e\rbrace$ (See <Ref id="fig:primExchange"/> for an illustration). By <Ref id="thm:newSpanningTree"/> (again), $M'$ is a spanning tree. Furthermore, $M$ and $M'$ are both spanning trees, with the only differences being that $M$ contains $e'$ while $M'$ contains $e$. Since both edges have one end in $U$ and one end in $V\setminus U$, the fact that $e$ was selected by the algorithm (<Ref id="algoStep:primEdgeSelect" short/>) implies $c_e\leq c_{e'}$. Thus $M'$ has cost no greater than the cost of $M$, i.e. $M'$ is also a minimum spanning tree. Further, $e'\not\in T$, since every edge in $T$ has both ends in $U$. So removing $e'$ keeps all of $T$, and $T\cup\lbrace e\rbrace$ is a subset of $M'$ (a minimum spanning tree) as required.
 
 <Figure id="fig:primExchange" caption={<>The exchange argument in the proof of <Ref id="thm:prim"/>. The blue edges are $T$, the highlighted edges are the rest of $M$, and the shaded region is $U$. Dashed edges are not in the tree shown. On the left, $e$ is not in $M$: adding it to the highlighted path in $M$ creates the cycle $C$. Removing $e'$ breaks the cycle, leaving the spanning tree $M'$ (right).</>}>
   <PrimExchangeFigure />
@@ -799,7 +799,7 @@ The full algorithm looks like this:
 
 <Algorithm id="algo:knapsackDP" caption="Knapsack DP Algorithm" label="Knapsack DP">
   <AlgoComment>Initialize</AlgoComment>
-  <AlgoStep>
+  <AlgoStep id="algoStep:knapsackInit">
     For all $r\in\lbrace0,1,\dots,n\rbrace$ and $s\in\lbrace0,1,\dots,b\rbrace$, set:
     $$
     f_r(s) \leftarrow \begin{cases}
@@ -818,15 +818,15 @@ The full algorithm looks like this:
   <AlgoStep>Set $r\leftarrow 1$</AlgoStep>
   <AlgoStep>Set $s\leftarrow 1$</AlgoStep>
   <AlgoComment>Main iteration</AlgoComment>
-  <AlgoWhile cond="$r\leq n$">
-    <AlgoWhile cond="$s\leq b$">
-      <AlgoIf cond={<>{'$v_r + f_{r-1}(s-w_r) > f_{r-1}(s)$'}<Footnote/></>}>
+  <AlgoWhile id="algoStep:knapsackOuterLoop" cond="$r\leq n$">
+    <AlgoWhile id="algoStep:knapsackInnerLoop" cond="$s\leq b$">
+      <AlgoIf id="algoStep:knapsackInclude" cond={<>{'$v_r + f_{r-1}(s-w_r) > f_{r-1}(s)$'}<Footnote/></>}>
       {/* <AlgoIf cond="$v_r + f_{r-1}(s-w_r) > f_{r-1}(s)$" note={<Footnote/>}> */}
         <AlgoComment>Item $r$ is included in the solution to $P_r(s)$</AlgoComment>
         <AlgoStep>$f_r(s) \leftarrow v_r + f_{r-1}(s-w_r)$</AlgoStep>
         <AlgoStep>$S_r(s) \leftarrow S_{r-1}(s-w_r)\cup\lbrace r\rbrace$</AlgoStep>
       </AlgoIf>
-      <AlgoElse>
+      <AlgoElse id="algoStep:knapsackExclude">
         <AlgoComment>Item $r$ is **not** included in the solution to $P_r(s)$</AlgoComment>
         <AlgoStep>$$f_r(s) \leftarrow f_{r-1}(s)$$</AlgoStep>
         <AlgoStep>$$S_r(s) \leftarrow S_{r-1}(s)$$</AlgoStep>
@@ -874,9 +874,9 @@ We've already touched on why this algorithm works in our discussions on <Ref id=
 <Proof>
 We will show by <Ref id="def:induction" altLabel="induction"/> on $r$ that, for every $0\leq s\leq b$, $f_r(s)$ as computed by <Ref id="algo:knapsackDP"/> is the optimal value of $P_r(s)$, and $S_r(s)$ is a set of items attaining it. Taking $r=n$ and $s=b$ then gives the result.
 
-For the base case $r=0$, there are no items, so the only solution is $\emptyset$, with value 0. This matches the initialization.
+For the base case $r=0$, there are no items, so the only solution is $\emptyset$, with value 0. This matches the initialization (<Ref id="algoStep:knapsackInit" short/>).
 
-For the inductive step, take $r\geq1$ and suppose the claim holds for $r-1$. If $s=0$, then since all weights are positive, the only feasible solution is $\emptyset$, again matching the initialization. If $s>0$, an optimal solution to $P_r(s)$ either includes item $r$ or it does not. The best solution without it has value $f_{r-1}(s)$, attained by $S_{r-1}(s)$. A solution with it is possible only if $w_r\leq s$, and the best one has value $v_r+f_{r-1}(s-w_r)$, attained by $S_{r-1}(s-w_r)\cup\{r\}$. (If $w_r>s$, our convention makes this value $-\infty$.) The algorithm takes the better of the two, which is exactly the recursion <Ref id="eq:knapsackRecursion"/>.
+For the inductive step, take $r\geq1$ and suppose the claim holds for $r-1$. If $s=0$, then since all weights are positive, the only feasible solution is $\emptyset$, again matching the initialization. If $s>0$, an optimal solution to $P_r(s)$ either includes item $r$ or it does not. The best solution without it has value $f_{r-1}(s)$, attained by $S_{r-1}(s)$. A solution with it is possible only if $w_r\leq s$, and the best one has value $v_r+f_{r-1}(s-w_r)$, attained by $S_{r-1}(s-w_r)\cup\{r\}$. (If $w_r>s$, our convention makes this value $-\infty$.) The algorithm takes the better of the two (<Ref id="algoStep:knapsackInclude" showChildren short/> and <Ref id="algoStep:knapsackExclude" showChildren short/>), which is exactly the recursion <Ref id="eq:knapsackRecursion"/>.
 </Proof>
 
 ### TSP approximation {/* sec:tspApprox */}
@@ -1097,9 +1097,9 @@ One way we got lucky: Had we used the other traversal from an earlier footnote, 
 There you have it, your first approximation algorithm! Let's formalize this by presenting the algorithm (at a very high level) and writing the proof of correctness.
 
 <Algorithm id="algo:tsp2Approx" caption="TSP 2-Approximation" label="TSP 2-Approx">
-<AlgoStep>Find a minimum spanning tree $T$ of $G$.</AlgoStep>
-<AlgoStep>Find a traversal $R$ of $T$.</AlgoStep>
-<AlgoStep>Build the final tour $R^{\text{final}}$ by iterating through $R$ and skipping any vertices that have already been visited.</AlgoStep>
+<AlgoStep id="algoStep:tspTree">Find a minimum spanning tree $T$ of $G$.</AlgoStep>
+<AlgoStep id="algoStep:tspTraversal">Find a traversal $R$ of $T$.</AlgoStep>
+<AlgoStep id="algoStep:tspShortcut">Build the final tour $R^{\text{final}}$ by iterating through $R$ and skipping any vertices that have already been visited.</AlgoStep>
 <AlgoReturn>The final tour with cost at most $2z^*$, where $z^*$ is the cost of an optimal tour.</AlgoReturn>
 </Algorithm>
 
